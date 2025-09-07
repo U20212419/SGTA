@@ -102,7 +102,7 @@ export const useAuthStore = create<AuthStore>()(
                 firstName,
                 lastName,
                 email: payload.email!,
-                avatar: "",
+                avatar: payload.picture || "",
                 roles,
               };
               set({
@@ -244,7 +244,7 @@ export const useAuthStore = create<AuthStore>()(
                 firstName,
                 lastName,
                 email: payload.email,
-                avatar: "",
+                avatar: payload.picture || "",
                 roles,
               };
 
@@ -343,7 +343,7 @@ export const useAuthStore = create<AuthStore>()(
                 firstName,
                 lastName,
                 email: payload.email!,
-                avatar: "",
+                avatar: payload.picture || "",
                 roles,
               };
 
