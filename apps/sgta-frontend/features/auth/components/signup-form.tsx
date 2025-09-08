@@ -6,37 +6,82 @@ import { useForm } from "react-hook-form";
 import { useAuth } from "../hooks/use-auth";
 
 type Form = { email: string; password: string; givenName: string; familyName: string };
+type ConfirmForm = { code: string };
 
 export function SignUpForm() {
-  const { signUp, isLoading, error } = useAuth();
-  const [submitted, setSubmitted] = useState(false);
-  const [emailSentTo, setEmailSentTo] = useState<string>("");
+  const { signUp, confirmSignUp, isLoading, error } = useAuth();
+  const [step, setStep] = useState<"signup" | "confirm" | "done">("signup");
+  const [email, setEmail] = useState<string>("");
+
+  // form para registro
   const { register, handleSubmit, formState: { errors } } = useForm<Form>();
 
+  // form para confirmación
+  const { 
+    register: registerConfirm, 
+    handleSubmit: handleConfirm, 
+    formState: { errors: confirmErrors }, 
+    reset: resetConfirm,
+  } = useForm<ConfirmForm>({
+    defaultValues: { code: "" },
+  });
+
+  // acción: registrarse
   const onSubmit = async (data: Form) => {
     const fullName = `${data.givenName} ${data.familyName}`;
     try {
       await signUp(data.email, data.password, fullName);
-      setEmailSentTo(data.email);
-      setSubmitted(true);
-      // show confirmation UI next…
+      setEmail(data.email);
+      setStep("confirm");
+      resetConfirm();
     } catch {}
   };
 
-  if (submitted) {
+  // acción: confirmar cuenta
+  const onConfirm = async (data: ConfirmForm) => {
+    try {
+      await confirmSignUp(email, data.code);
+      setStep("done");
+    } catch {}
+  };
+
+  if (step === "done") {
     return (
       <div className="p-6 text-center space-y-4">
         <p className="text-green-700">
-          ¡Registro exitoso! Hemos enviado un enlace de verificación a <strong>{emailSentTo}</strong>.
-          Revisa tu bandeja de entrada y haz clic en el enlace para activar tu cuenta.
+          ✅ ¡Cuenta confirmada! Ahora ya puedes iniciar sesión.
         </p>
         <Button className="w-full" type="button" onClick={() => window.location.reload()}>
-          Continuar a Iniciar sesión
+          Ir al login
         </Button>
       </div>
     );
   }
 
+  if (step === "confirm") {
+    return (
+      <form className="flex flex-col gap-4" onSubmit={handleConfirm(onConfirm)}>
+        {error && <div className="text-red-600 text-center">{error}</div>}
+
+        <p className="text-sm text-gray-700 text-center">
+          Hemos enviado un código de verificación a <strong>{email}</strong>.  
+          Ingresa el código para activar tu cuenta.
+        </p>
+
+        <div className="grid gap-2">
+          <Label>Código de confirmación</Label>
+          <Input {...registerConfirm("code", { required: "El código es obligatorio" })} />
+          {confirmErrors.code && <span className="text-sm text-red-600">{confirmErrors.code.message}</span>}
+        </div>
+
+        <Button className="w-full mt-4" type="submit" disabled={isLoading}>
+          Confirmar cuenta
+        </Button>
+      </form>
+    );
+  }
+
+  // paso inicial: registro
   return (
     <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
       {error && <div className="text-red-600 text-center">{error}</div>}
