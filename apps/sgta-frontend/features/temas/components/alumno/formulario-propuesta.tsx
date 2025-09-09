@@ -417,10 +417,9 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
             <Label className="mb-2">Área de Investigación</Label>
             <Select
               value={String(formData.areaGeneral) ? String(formData.areaGeneral) : ""}
-              
               onValueChange={handleSelectNumGeneral("areaGeneral")}
             >
-              <SelectTrigger className={errors.areaGeneral ? "border-red-500" : ""}>
+              <SelectTrigger className={`min-w-72 ${errors.areaGeneral ? "border-red-500" : ""}`}>
                 <SelectValue placeholder="Seleccione un área de investigación" />
               </SelectTrigger>
               <SelectContent>
