@@ -236,7 +236,7 @@ export default function ListadoSolicitudesCeseTema({
       setError(null);
 
       const rolesUsuario = [];
-
+      console.log("rol", rol);
       switch (rol) {
         case "alumno":
           rolesUsuario.push("Tesista");
@@ -248,6 +248,10 @@ export default function ListadoSolicitudesCeseTema({
       }
 
       try {
+        if (!rolesUsuario.length) {
+          console.log("No hay rolesUsuario");  
+          return;
+        }
         const data = await getResumenesSolicitudCeseTema(rolesUsuario);
         setSolicitudes(data);
       } catch (err) {
