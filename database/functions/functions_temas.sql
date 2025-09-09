@@ -2411,7 +2411,7 @@ END;
 $function$
 ;
 
-
+--DEPRECATED
 CREATE OR REPLACE FUNCTION obtener_temas_por_alumno(p_id_alumno INTEGER)
     RETURNS TABLE
             (
