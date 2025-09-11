@@ -2430,8 +2430,12 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 		try {
 			// Ejecutar la función que devuelve el tema actual y el ID del asesor
 			List<Object[]> queryRes =  temaRepository.obtenerTemasPorAlumno(idAlumno);
-			if(queryRes.isEmpty())
-				throw new RuntimeException("No se encontró un tema para el alumno");
+			if(queryRes.isEmpty()){
+				log.info("No se encontró un tema para el alumno");
+				return null;
+				//throw new RuntimeException("No se encontró un tema para el alumno");
+			}
+				
 			Object[] result = queryRes.get(0);
 
 			// Mapear a TemaActual
@@ -3330,7 +3334,6 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 			String usuarioId) {
 		// Obtener el ID del asesor (ejemplo usando un servicio, puedes adaptarlo)
 		UsuarioDto usuDto = usuarioService.findByCognitoId(usuarioId);
-
 		// Consulta SQL
 		String sql = "SELECT contar_postulaciones_alumnos_tema_libre(:asesorId, :busqueda, :estado, :fechaLimite)";
 
