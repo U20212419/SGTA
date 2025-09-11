@@ -34,6 +34,7 @@ export default function SolicitudesAcademicas() {
               <AccordionItem
                 value={solicitud.id}
                 className="border border-gray-200 rounded-lg px-6"
+                style={{"borderBottomWidth": "1px"}}
               >
                 <AccordionTrigger className="hover:no-underline py-6">
                   <div className="flex items-start gap-4 text-left">
