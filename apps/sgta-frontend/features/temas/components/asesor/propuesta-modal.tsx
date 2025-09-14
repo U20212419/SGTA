@@ -253,7 +253,7 @@ export function PropuestasModal({
                   <div className="w-full max-w-xl mx-auto p-6 bg-white rounded-sm">
                     <div className="flex items-center text-green-600 gap-2 font-semibold text-lg">
                       <CheckCircle className="h-6 w-6 text-green-600" />
-                      No se han encontrado temas similares
+                      <DialogTitle>No se han encontrado temas similares</DialogTitle>
                     </div>
                     <p className="text-sm text-muted-foreground mt-1 mb-4">
                       Hemos detectado que la propuesta no tiene similitudes con
