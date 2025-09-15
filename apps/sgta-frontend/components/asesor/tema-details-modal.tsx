@@ -10,6 +10,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from "@/components/ui/tooltip";
 import { inscribirTemaPrescrito } from "@/features/temas/types/inscripcion/data";
 import { Coasesor } from "@/features/temas/types/inscripcion/entities";
 import { Tipo } from "@/features/temas/types/inscripcion/enums";
@@ -71,16 +76,21 @@ export const TemaDetailsDialog: React.FC<TemaDetailsDialogProps> = ({
       <Toaster position="bottom-right" richColors />
       <Dialog>
         <DialogTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => {
-              setTemaSeleccionado(tema);
-            }}
-          >
-            <Eye className="h-4 w-4" />
-            <span className="sr-only">Ver detalles</span>
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => {
+                  setTemaSeleccionado(tema);
+                }}
+              >
+                <Eye className="h-4 w-4" />
+                <span className="sr-only">Ver detalle</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Ver detalle</TooltipContent>
+          </Tooltip>
         </DialogTrigger>
         {temaSeleccionado && (
           <DialogContent className="overflow-y-auto max-w-3xl">

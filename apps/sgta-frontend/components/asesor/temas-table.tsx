@@ -11,6 +11,13 @@ import { Tema } from "@/features/temas/types/temas/entidades";
 import { titleCase } from "@/lib/utils";
 import { FilePen, Trash2 } from "lucide-react";
 
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
 import EditarTemaModal from "@/features/temas/components/asesor/editar-tema-modal";
 import { Carrera } from "@/features/temas/types/inscripcion/entities";
 import { AreaConocimiento } from "@/features/temas/types/postulaciones/entidades";
@@ -214,18 +221,23 @@ export function TemasTable({
 
             {/* Edit */}
             {[Tipo.INSCRITO, Tipo.LIBRE].includes(tema.estadoTemaNombre as Tipo) && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-pucp-blue"
-                onClick={() => {
-                  setTemaSeleccionado(tema);
-                  setIsEditarTemaDialogOpen(true);
-                }}
-              >
-                <FilePen className="h-4 w-4" />
-                <span className="sr-only">Editar</span>
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-pucp-blue"
+                    onClick={() => {
+                      setTemaSeleccionado(tema);
+                      setIsEditarTemaDialogOpen(true);
+                    }}
+                  >
+                    <FilePen className="h-4 w-4" />
+                    <span className="sr-only">Editar</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Editar</TooltipContent>
+              </Tooltip>
             )}
 
             {/* Delete */}
@@ -234,9 +246,14 @@ export function TemasTable({
                 temaName={tema.titulo}
                 onConfirmar={() => deleteTema(tema.id)}
                 trigger={
-                  <Button variant="ghost" size="icon" className="text-red-500">
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="ghost" size="icon" className="text-red-500">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Eliminar</TooltipContent>
+                  </Tooltip>
                 }
               />
             )}
@@ -247,7 +264,7 @@ export function TemasTable({
   }
 
   return (
-    <div>
+    <TooltipProvider delayDuration={200}>
       <div className="rounded-md border">
         <Table>
           <TableHeader>
@@ -266,7 +283,6 @@ export function TemasTable({
         </Table>
       </div>
 
-      {/* ÚNICO Dialog para editar (fuera del map) */}
       <Dialog
         open={isEditarTemaDialogOpen}
         onOpenChange={(open) => {
@@ -274,7 +290,6 @@ export function TemasTable({
           if (!open) setTemaSeleccionado(null);
         }}
       >
-        {/* Optional: si quieres usar el disparador del Dialog */}
         <DialogTrigger asChild className="hidden" />
 
         {temaSeleccionado && asesor && areasDisponibles && carreras && (
@@ -292,6 +307,6 @@ export function TemasTable({
           />
         )}
       </Dialog>
-    </div>
+    </TooltipProvider>
   );
 }
