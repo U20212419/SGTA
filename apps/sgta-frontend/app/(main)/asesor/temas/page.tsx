@@ -311,7 +311,7 @@ const Page = () => {
                           setAreaFilter(value === "all" ? null : value)
                         }
                       >
-                        <SelectTrigger>
+                        <SelectTrigger className="w-full">
                           <SelectValue placeholder="Filtrar por área" />
                         </SelectTrigger>
                         <SelectContent>
