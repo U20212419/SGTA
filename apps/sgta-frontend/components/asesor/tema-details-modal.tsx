@@ -75,9 +75,9 @@ export const TemaDetailsDialog: React.FC<TemaDetailsDialogProps> = ({
     <>
       <Toaster position="bottom-right" richColors />
       <Dialog>
-        <DialogTrigger asChild>
-          <Tooltip>
-            <TooltipTrigger asChild>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DialogTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
@@ -88,10 +88,10 @@ export const TemaDetailsDialog: React.FC<TemaDetailsDialogProps> = ({
                 <Eye className="h-4 w-4" />
                 <span className="sr-only">Ver detalle</span>
               </Button>
-            </TooltipTrigger>
-            <TooltipContent>Ver detalle</TooltipContent>
-          </Tooltip>
-        </DialogTrigger>
+            </DialogTrigger>
+          </TooltipTrigger>
+          <TooltipContent>Ver detalle</TooltipContent>
+        </Tooltip>
         {temaSeleccionado && (
           <DialogContent className="overflow-y-auto max-w-3xl">
             <DialogHeader>

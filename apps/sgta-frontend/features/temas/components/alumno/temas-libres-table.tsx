@@ -179,15 +179,20 @@ export function PropuestasTable({
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
                     <Dialog>
-                      <DialogTrigger asChild>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => setSelected(tema)}
-                        >
-                          <Eye className="w-4 h-4" />
-                        </Button>
-                      </DialogTrigger>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <DialogTrigger asChild>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => setSelected(tema)}
+                            >
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                          </DialogTrigger>
+                        </TooltipTrigger>
+                        <TooltipContent>Ver detalle</TooltipContent>
+                      </Tooltip>
                       <DialogContent className="w-[90vw] max-w-3xl sm:max-w-3xl">
                         <DialogHeader>
                           <DialogTitle>Detalles del Tema</DialogTitle>
