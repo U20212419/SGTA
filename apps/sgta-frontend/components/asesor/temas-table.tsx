@@ -3,12 +3,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Coasesor, Tesista } from "@/features/temas/types/inscripcion/entities";
 import { Tipo } from "@/features/temas/types/inscripcion/enums";
@@ -53,8 +48,8 @@ export function TemasTable({
 }: Readonly<PropuestasTableProps>) {
   const [isEditarTemaDialogOpen, setIsEditarTemaDialogOpen] = useState(false);
   const [temaSeleccionado, setTemaSeleccionado] = useState<Tema | null>(null);
+
   const deleteTema = async (temaId: number) => {
-    console.log("Tema eliminado");
     try {
       await EliminarTema(temaId);
       toast.success("Tema eliminado correctamente");
@@ -62,21 +57,15 @@ export function TemasTable({
       console.error("Error al eliminar el tema:", error);
       toast.error("Error al eliminar el tema");
     } finally {
-      if (onTemaInscrito) {
-        onTemaInscrito();
-      }
+      onTemaInscrito?.();
     }
   };
 
-  console.log("Temas: ", temasData);
   let tableBodyContent;
   if (isLoading) {
     tableBodyContent = (
       <TableRow>
-        <TableCell
-          colSpan={9}
-          className="text-center py-8 text-muted-foreground"
-        >
+        <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
           Cargando temas...
         </TableCell>
       </TableRow>
@@ -84,10 +73,7 @@ export function TemasTable({
   } else if (error) {
     tableBodyContent = (
       <TableRow>
-        <TableCell
-          colSpan={9}
-          className="text-center py-8 text-muted-foreground"
-        >
+        <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
           {error}
         </TableCell>
       </TableRow>
@@ -95,10 +81,7 @@ export function TemasTable({
   } else if (temasData.length === 0) {
     tableBodyContent = (
       <TableRow>
-        <TableCell
-          colSpan={9}
-          className="text-center py-8 text-muted-foreground"
-        >
+        <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
           No hay temas disponibles
         </TableCell>
       </TableRow>
@@ -110,8 +93,10 @@ export function TemasTable({
         <TableCell className="font-medium max-w-xs truncate">
           {tema.titulo}
         </TableCell>
+
         {/* Area */}
         <TableCell>{tema.area?.[0]?.nombre ?? "-"}</TableCell>
+
         {/* Asesor */}
         <TableCell>
           {tema.coasesores && tema.coasesores.length > 1 ? (
@@ -122,6 +107,7 @@ export function TemasTable({
             <p className="text-gray-500">Sin asignar</p>
           )}
         </TableCell>
+
         {/* Tesistas */}
         <TableCell>
           {!tema.tesistas || tema.tesistas.length === 0 ? (
@@ -129,7 +115,7 @@ export function TemasTable({
           ) : (
             (() => {
               const tesistasAsignados = tema.tesistas.filter(
-                (e: Tesista) => e.asignado !== false,
+                (e: Tesista) => e.asignado !== false
               );
               return tesistasAsignados.length === 0 ? (
                 <p className="text-gray-400">Sin asignar</p>
@@ -141,26 +127,24 @@ export function TemasTable({
             })()
           )}
         </TableCell>
+
         {/* Postulaciones */}
-        {
-          <TableCell>
-            {" "}
-            {!tema.tesistas || tema.tesistas.length === 0 ? (
-              <p>{tema.cantPostulaciones}</p>
-            ) : (
-              (() => {
-                const tesistasAsignados = tema.tesistas.filter(
-                  (e: Tesista) => e.asignado !== false,
-                );
-                return tesistasAsignados.length === 0 ? (
-                  <p>{tema.cantPostulaciones}</p>
-                ) : (
-                  <p className="text-gray-400">Asignado</p>
-                );
-              })()
-            )}
-          </TableCell>
-        }
+        <TableCell>
+          {!tema.tesistas || tema.tesistas.length === 0 ? (
+            <p>{tema.cantPostulaciones}</p>
+          ) : (
+            (() => {
+              const tesistasAsignados = tema.tesistas.filter(
+                (e: Tesista) => e.asignado !== false
+              );
+              return tesistasAsignados.length === 0 ? (
+                <p>{tema.cantPostulaciones}</p>
+              ) : (
+                <p className="text-gray-400">Asignado</p>
+              );
+            })()
+          )}
+        </TableCell>
 
         {/* Tipo */}
         <TableCell>
@@ -182,6 +166,7 @@ export function TemasTable({
             );
           })()}
         </TableCell>
+
         {/* Estado */}
         <TableCell>
           {(() => {
@@ -216,6 +201,7 @@ export function TemasTable({
             );
           })()}
         </TableCell>
+
         {/* Actions */}
         <TableCell className="text-right">
           <div className="flex justify-end gap-2">
@@ -225,47 +211,28 @@ export function TemasTable({
               asesor={asesor}
               onTemaInscrito={onTemaInscrito}
             />
-            {/* Edit Page */}
-            {[Tipo.INSCRITO, Tipo.LIBRE].includes(
-              tema.estadoTemaNombre as Tipo,
-            ) && (
-              <Dialog
-                open={isEditarTemaDialogOpen}
-                onOpenChange={setIsEditarTemaDialogOpen}
+
+            {/* Edit */}
+            {[Tipo.INSCRITO, Tipo.LIBRE].includes(tema.estadoTemaNombre as Tipo) && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-pucp-blue"
+                onClick={() => {
+                  setTemaSeleccionado(tema);
+                  setIsEditarTemaDialogOpen(true);
+                }}
               >
-                <DialogTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-pucp-blue"
-                    onClick={() => {
-                      setTemaSeleccionado(tema);
-                      setIsEditarTemaDialogOpen(true);
-                    }}
-                  >
-                    <FilePen className="h-4 w-4" />
-                    <span className="sr-only">Editar</span>
-                  </Button>
-                </DialogTrigger>
-                {temaSeleccionado && asesor && areasDisponibles && carreras && (
-                  <EditarTemaModal
-                    setIsEditarTemaDialogOpen={setIsEditarTemaDialogOpen}
-                    areasDisponibles={areasDisponibles}
-                    carreras={carreras}
-                    asesor={asesor}
-                    tema={temaSeleccionado}
-                    onTemaEditado={onTemaInscrito}
-                  />
-                )}
-              </Dialog>
+                <FilePen className="h-4 w-4" />
+                <span className="sr-only">Editar</span>
+              </Button>
             )}
+
             {/* Delete */}
-            {[Tipo.INSCRITO, Tipo.LIBRE].includes(
-              tema.estadoTemaNombre as Tipo,
-            ) && (
+            {[Tipo.INSCRITO, Tipo.LIBRE].includes(tema.estadoTemaNombre as Tipo) && (
               <DeleteTemaPopUp
                 temaName={tema.titulo}
-                onConfirmar={() => deleteTema(tema?.id)}
+                onConfirmar={() => deleteTema(tema.id)}
                 trigger={
                   <Button variant="ghost" size="icon" className="text-red-500">
                     <Trash2 className="h-4 w-4" />
@@ -298,6 +265,33 @@ export function TemasTable({
           <TableBody>{tableBodyContent}</TableBody>
         </Table>
       </div>
+
+      {/* ÚNICO Dialog para editar (fuera del map) */}
+      <Dialog
+        open={isEditarTemaDialogOpen}
+        onOpenChange={(open) => {
+          setIsEditarTemaDialogOpen(open);
+          if (!open) setTemaSeleccionado(null);
+        }}
+      >
+        {/* Optional: si quieres usar el disparador del Dialog */}
+        <DialogTrigger asChild className="hidden" />
+
+        {temaSeleccionado && asesor && areasDisponibles && carreras && (
+          <EditarTemaModal
+            setIsEditarTemaDialogOpen={setIsEditarTemaDialogOpen}
+            areasDisponibles={areasDisponibles}
+            carreras={carreras}
+            asesor={asesor}
+            tema={temaSeleccionado}
+            onTemaEditado={() => {
+              onTemaInscrito?.();
+              setIsEditarTemaDialogOpen(false);
+              setTemaSeleccionado(null);
+            }}
+          />
+        )}
+      </Dialog>
     </div>
   );
 }
