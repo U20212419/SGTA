@@ -81,6 +81,7 @@ export const TemaDetailsDialog: React.FC<TemaDetailsDialogProps> = ({
               <Button
                 variant="ghost"
                 size="icon"
+                className="cursor-pointer"
                 onClick={() => {
                   setTemaSeleccionado(tema);
                 }}

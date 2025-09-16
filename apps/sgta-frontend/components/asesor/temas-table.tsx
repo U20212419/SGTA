@@ -226,7 +226,7 @@ export function TemasTable({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="text-pucp-blue"
+                    className="cursor-pointer text-pucp-blue"
                     onClick={() => {
                       setTemaSeleccionado(tema);
                       setIsEditarTemaDialogOpen(true);
@@ -248,7 +248,7 @@ export function TemasTable({
                 trigger={
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon" className="text-red-500">
+                      <Button variant="ghost" size="icon" className="cursor-pointer text-red-500">
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
