@@ -627,7 +627,7 @@ const EditarTemaDialog: React.FC<EditarTemaDialogProps> = ({
                   <Input
                     type="date"
                     placeholder="mm/dd/yyyy"
-                    defaultValue={temaData.fechaLimite.split("T")[0]}
+                    defaultValue={temaData.fechaLimite?.split("T")[0]}
                     onChange={(e) =>
                       handleChange("fechaLimite", e.target.value)
                     }
