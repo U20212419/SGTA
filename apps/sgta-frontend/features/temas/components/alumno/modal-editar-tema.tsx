@@ -247,12 +247,12 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
         switch (field) {
           case "titulo":
             return {
-              tipo_solicitud_id: 2,
+              tipo_solicitud_id: 5,
               titulo_nuevo: `${formData.titulo}|@@|${justificaciones[field]}`,
             };
           case "resumen":
             return {
-              tipo_solicitud_id: 3,
+              tipo_solicitud_id: 6,
               resumen_nuevo: `${formData.resumen}|@@|${justificaciones[field]}`,
             };
           case "objetivos":
