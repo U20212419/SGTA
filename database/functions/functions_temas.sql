@@ -4939,7 +4939,7 @@ $function$
 
 -- DROP FUNCTION sgtadb.atender_solicitud_alumno_titulo(int4, int4, text);
 
-CREATE OR REPLACE FUNCTION tender_solicitud_alumno_titulo(p_solicitud_id integer, p_coordinador_id integer, p_response text)
+CREATE OR REPLACE FUNCTION atender_solicitud_alumno_titulo(p_solicitud_id integer, p_coordinador_id integer, p_response text)
  RETURNS integer
  LANGUAGE plpgsql
 AS $function$
