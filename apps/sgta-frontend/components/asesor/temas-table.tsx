@@ -211,7 +211,7 @@ export function TemasTable({
 
         {/* Actions */}
         <TableCell className="text-right">
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-center gap-2">
             {/* View Details */}
             <TemaDetailsDialog
               tema={tema}
@@ -276,7 +276,7 @@ export function TemasTable({
               <TableHead>Postulaciones</TableHead>
               <TableHead>Tipo</TableHead>
               <TableHead>Estado</TableHead>
-              <TableHead className="text-right">Acción</TableHead>
+              <TableHead className="text-center">Acción</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>{tableBodyContent}</TableBody>

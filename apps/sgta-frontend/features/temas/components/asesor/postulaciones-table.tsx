@@ -282,7 +282,7 @@ export function PostulacionesTable() {
               <TableHead>Estudiante(s)</TableHead>
               <TableHead>Estado</TableHead>
               <TableHead>Fecha Límite</TableHead>
-              <TableHead className="text-right">Acción</TableHead>
+              <TableHead className="text-center">Acción</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -348,7 +348,7 @@ export function PostulacionesTable() {
                   </TableCell>
                   <TableCell>{postulacion.fechaLimite.split("T")[0]}</TableCell>
                   <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
+                    <div className="flex justify-center gap-2">
                       <Dialog>
                         <DialogTrigger asChild>
                           <Button

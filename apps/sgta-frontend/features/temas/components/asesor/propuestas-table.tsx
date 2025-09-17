@@ -296,7 +296,7 @@ export function PropuestasTable({
                   <TableHead>Postulaciones</TableHead>
                   <TableHead>Fecha límite</TableHead>
                   <TableHead>Tipo</TableHead>
-                  <TableHead className="text-right">Acción</TableHead>
+                  <TableHead className="text-center">Acción</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -367,7 +367,7 @@ export function PropuestasTable({
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
+                        <div className="flex justify-center gap-2">
                           <Dialog>
                             <DialogTrigger asChild>
                               <Button
