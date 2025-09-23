@@ -175,7 +175,7 @@ export function TemaCard() {
         <p className="text-muted-foreground mb-6">Puedes postular a temas libres o proponer un nuevo tema de tesis</p>
         <div className="flex justify-center gap-4">
           <Link href="catalogo-de-temas">
-            <Button variant="outline">Ver temas libres</Button>
+            <Button variant="outline" className="cursor-pointer">Ver temas libres</Button>
           </Link>
         </div>
       </div>

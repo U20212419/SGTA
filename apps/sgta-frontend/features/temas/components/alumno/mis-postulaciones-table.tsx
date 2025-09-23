@@ -168,7 +168,7 @@ export function PostulacionesTable() {
             <TableHead>Coasesor(es)</TableHead>
             <TableHead>Fecha Límite</TableHead>
             <TableHead>Estado</TableHead>
-            <TableHead className="text-right">Acción</TableHead>
+            <TableHead className="text-center">Acción</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

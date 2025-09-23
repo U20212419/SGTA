@@ -291,7 +291,7 @@ export default function DashboardPage() {
             onClick={() => setRolActivo(rol)}
             variant={rolActivo === rol ? "default" : "outline"}
             className={`rounded-full px-4 py-2 capitalize text-sm transition-colors duration-200 ${
-              rolActivo === rol ? "bg-primary text-white" : "hover:bg-muted"
+              rolActivo === rol ? "bg-primary text-white" : "hover:bg-muted cursor-pointer"
             }`}
           >
             {rol}

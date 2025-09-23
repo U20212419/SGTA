@@ -19,15 +19,16 @@ import {
 } from "@/components/ui/sidebar";
 import { User } from "@/features/auth";
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import { titleCase } from "@/lib/utils";
 import { ChevronsUpDown, LogOut, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
-
+ 
 export function NavUser({ user }: { user: User }) {
   const { isMobile } = useSidebar();
   const { logout, redirectToLogin } = useAuth();
   const router = useRouter();
 
-  console.log("user", user);
+  //console.log("user", user);
 
   return (
     <SidebarMenu>
@@ -55,7 +56,7 @@ export function NavUser({ user }: { user: User }) {
                       variant="default"
                       className="text-xs inline-flex"
                     >
-                      {role}
+                      {titleCase(role)}
                     </Badge>
                   ))}
                 </div>

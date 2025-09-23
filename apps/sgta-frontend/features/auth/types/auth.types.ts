@@ -1,10 +1,12 @@
-export type UserRole =
+export type UserRole = string;
+/*export type UserRole =
   | "alumno"
   | "jurado"
   | "asesor"
   | "coordinador"
   | "revisor"
-  | "administrador";
+  | "administrador"
+  | "comité";*/
 
 export interface User {
   id: string;

@@ -71,11 +71,7 @@ export const useAuthStore = create<AuthStore>()(
             onSuccess: (session) => {
               const payload = session.getIdToken().payload;
               const rawGroups = payload["cognito:groups"];
-              const roles: UserRole[] = Array.isArray(rawGroups)
-                ? rawGroups.filter((g): g is UserRole =>
-                    ["administrador", "alumno", "jurado", "asesor", "coordinador", "revisor"].includes(g)
-                  )
-                : [];
+              const roles: UserRole[] = Array.isArray(rawGroups) ? rawGroups as UserRole[] : [];
 
               const rawFirstName = payload["given_name"] as string;
               const rawLastName = payload["family_name"] as string;
@@ -213,11 +209,7 @@ export const useAuthStore = create<AuthStore>()(
               }
 
               const rawGroups = payload["cognito:groups"];
-              const roles: UserRole[] = Array.isArray(rawGroups)
-                ? rawGroups.filter((g): g is UserRole =>
-                    ["administrador", "alumno", "jurado", "asesor", "coordinador", "revisor"].includes(g)
-                  )
-                : [];
+              const roles: UserRole[] = Array.isArray(rawGroups) ? rawGroups as UserRole[] : [];
 
               const rawFirstName = payload["given_name"] as string;
               const rawLastName = payload["family_name"] as string;
@@ -307,17 +299,8 @@ export const useAuthStore = create<AuthStore>()(
               // We have a valid session
               const payload = session.getIdToken().payload;
               const rawGroups = payload["cognito:groups"];
-              const roles: UserRole[] = Array.isArray(rawGroups)
-                ? rawGroups.filter((g): g is UserRole =>
-                    ["administrador",
-                      "alumno",
-                      "jurado",
-                      "asesor",
-                      "coordinador",
-                      "revisor",
-                    ].includes(g),
-                  )
-                : [];
+              const roles: UserRole[] = Array.isArray(rawGroups) ? rawGroups as UserRole[] : [];
+
               const rawFirstName = payload["given_name"] as string;
               const rawLastName = payload["family_name"] as string;
               const fullName = (payload["name"] as string) || payload.email!;

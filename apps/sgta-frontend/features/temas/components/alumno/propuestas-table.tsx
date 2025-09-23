@@ -253,7 +253,7 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
               <TableHead>Postulaciones</TableHead>
               <TableHead>Fecha límite</TableHead>
               <TableHead>Tipo</TableHead>
-              <TableHead className="text-right">Acción</TableHead>
+              <TableHead className="text-center">Acción</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

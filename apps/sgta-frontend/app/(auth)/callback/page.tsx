@@ -50,18 +50,7 @@ function CallbackContent() {
         const rawGroups = tokenPayload["cognito:groups"];
         console.log("👥 User Groups:", rawGroups);
 
-        const roles: UserRole[] = Array.isArray(rawGroups)
-          ? rawGroups.filter((g): g is UserRole =>
-              [
-                "administrador",
-                "alumno",
-                "jurado",
-                "asesor",
-                "coordinador",
-                "revisor",
-              ].includes(g),
-            )
-          : [];
+        const roles: UserRole[] = Array.isArray(rawGroups) ? rawGroups as UserRole[] : [];
 
         const newUser: User = {
           id: tokenPayload.sub,

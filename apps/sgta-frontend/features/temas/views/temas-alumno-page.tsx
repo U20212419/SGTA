@@ -24,6 +24,7 @@ import { useAuthStore } from "@/features/auth/store/auth-store";
 import { PostulacionesTable } from "@/features/temas/components/alumno/mis-postulaciones-table";
 import { PropuestasTable } from "@/features/temas/components/alumno/propuestas-table";
 import { TemaCard } from "@/features/temas/components/alumno/tema-inscrito-card";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -107,8 +108,9 @@ const MisTemasPage = () => {
         </div>
         {!isLoading && !tieneTemaComprometido && (
           <Link href="/alumno/temas/nueva-propuesta">
-            <Button className="bg-[#042354] hover:bg-[#0e2f7a] text-white">
-              + Nueva Propuesta
+            <Button className="bg-[#042354] hover:bg-[#0e2f7a] text-white cursor-pointer">
+              <Plus/>
+              Nueva Propuesta
             </Button>
           </Link>
         )}
@@ -116,9 +118,9 @@ const MisTemasPage = () => {
 
       <Tabs defaultValue="inscrito" className="w-full">
         <TabsList>
-          <TabsTrigger value="inscrito">Inscrito</TabsTrigger>
-          <TabsTrigger value="postulaciones">Postulaciones</TabsTrigger>
-          <TabsTrigger value="propuestas">Propuestas</TabsTrigger>
+          <TabsTrigger value="inscrito" className="cursor-pointer">Inscrito</TabsTrigger>
+          <TabsTrigger value="postulaciones" className="cursor-pointer">Postulaciones</TabsTrigger>
+          <TabsTrigger value="propuestas" className="cursor-pointer">Propuestas</TabsTrigger>
         </TabsList>
 
         <TabsContent value="inscrito">
