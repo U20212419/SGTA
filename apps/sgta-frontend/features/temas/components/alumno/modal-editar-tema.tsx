@@ -263,7 +263,7 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
           case "area":
             return {
               tipo_solicitud_id: 8,
-              subarea_nueva: `${selectedSubareas.map((s) => s.id).join(",")}|@@|${justificaciones[field]}`,
+              area_nueva: `${selectedSubareas.map((s) => s.id).join(",")}|@@|${justificaciones[field]}`,
             };
           default:
             return null;
@@ -284,7 +284,6 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
         }
       );
       if (!res.ok) throw new Error("Error al enviar solicitud");
-
       setCompletedFields(new Set(editingFields));
       setEditingFields(new Set());
       toast.success("Los cambios han sido enviados correctamente.");

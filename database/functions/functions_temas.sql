@@ -4828,6 +4828,10 @@ DECLARE
     v_area_subarea INTEGER;
     v_rol_destinatario_id INTEGER;
     v_existe_subarea BOOLEAN;
+    v_estado_solicitud_aceptada  INTEGER;
+    v_accion_aprobado_id  INTEGER;
+    v_rol_remitente_id INTEGER;
+    v_accion_pendiente_id INTEGER;
 BEGIN
     -- Validar entrada
     IF p_solicitud_id IS NULL THEN
@@ -4854,8 +4858,21 @@ BEGIN
     SET activo = FALSE
     WHERE tema_id = v_tema_id;
 
+    -- Obtener IDs necesarios
+    SELECT accion_solicitud_id INTO v_accion_aprobado_id
+      FROM accion_solicitud WHERE nombre = 'APROBADO';
+
+    SELECT estado_solicitud_id INTO v_estado_solicitud_aceptada
+    FROM estado_solicitud WHERE nombre = 'ACEPTADA';
+
+    SELECT rol_solicitud_id INTO v_rol_remitente_id
+    FROM rol_solicitud WHERE nombre = 'REMITENTE';
+
+    SELECT accion_solicitud_id INTO v_accion_pendiente_id
+    FROM accion_solicitud WHERE nombre = 'PENDIENTE_ACCION';
+
     -- Obtener subáreas nuevas desde el comentario del coordinador
-    SELECT string_to_array(split_part(comentario, '|@@|', 2), ',')
+    SELECT string_to_array(split_part(comentario, '|@@|', 1), ',')
     INTO v_subareas_nuevas
     FROM usuario_solicitud
     WHERE solicitud_id = p_solicitud_id
@@ -4873,17 +4890,17 @@ BEGIN
         SELECT EXISTS (
             SELECT 1
             FROM sub_area_conocimiento_tema
-            WHERE tema_id = v_tema_id AND subarea_id = v_subarea_id::INTEGER
+            WHERE tema_id = v_tema_id AND sub_area_conocimiento_id = v_subarea_id::INTEGER
         ) INTO v_existe_subarea;
 
         IF v_existe_subarea THEN
             -- Reactivar si ya existe
             UPDATE sub_area_conocimiento_tema
             SET activo = TRUE,fecha_modificacion = now()
-            WHERE tema_id = v_tema_id AND subarea_id = v_subarea_id::INTEGER;
+            WHERE tema_id = v_tema_id AND sub_area_conocimiento_id = v_subarea_id::INTEGER;
         ELSE
             -- Insertar nueva si no existe
-            INSERT INTO sub_area_conocimiento_tema (tema_id, subarea_id, activo,fecha_creacion,fecha_modificacion)
+            INSERT INTO sub_area_conocimiento_tema (tema_id, sub_area_conocimiento_id, activo,fecha_creacion,fecha_modificacion)
             VALUES (v_tema_id, v_subarea_id::INTEGER, TRUE,now(),now());
         END IF;
     END LOOP;

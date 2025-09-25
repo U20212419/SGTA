@@ -3821,7 +3821,7 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
                         "SELECT atender_solicitud_alumno_titulo(:solicitudId,:coordinadorId,:respuesta)";
                 case "Solicitud de cambio de objetivos" -> "SELECT atender_solicitud_alumno_objetivos(:solicitudId,:coordinadorId,:respuesta)";
 
-				case "Solicitud de cambio de subárea academica" -> "SELECT atender_solicitud_alumno_subarea(:solicitudId,:coordinadorId,:respuesta)";
+				case "Solicitud de cambio de área" -> "SELECT atender_solicitud_alumno_subarea(:solicitudId,:coordinadorId,:respuesta)";
 
 				default -> throw new RuntimeException("Tipo de solicitud no reconocido: " + tipo);
             }; 
