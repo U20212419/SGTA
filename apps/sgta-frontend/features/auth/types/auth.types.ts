@@ -6,7 +6,7 @@ export type UserRole = string;
   | "coordinador"
   | "revisor"
   | "administrador"
-  | "comité";*/
+  | "comite";*/
 
 export interface User {
   id: string;

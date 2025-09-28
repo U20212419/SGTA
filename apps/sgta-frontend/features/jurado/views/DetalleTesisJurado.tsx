@@ -1,13 +1,13 @@
 "use client";
 import { useParams, useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 
-import { ArrowLeft, CircleUserRound, X } from "lucide-react";
 import type { TesisDetalleExposicion } from "@/features/jurado/types/juradoDetalle.types";
 import { cn } from "@/lib/utils";
+import { ArrowLeft, CircleUserRound, X } from "lucide-react";
 import {
-  getExposicionesTema,
   desasignarJuradoTema,
+  getExposicionesTema,
 } from "../services/jurado-service";
 
 import {
@@ -21,11 +21,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-import { Toaster, toast } from "sonner";
-import { buscarTemaPorId } from "@/features/temas/types/solicitudes/data";
-import { Tema } from "@/features/temas/types/temas/entidades";
 import { DetalleTema } from "@/features/temas/components/asesor/detalle-tema-card";
 import HistorialTemaCard from "@/features/temas/components/asesor/historial-tema-card";
+import { buscarTemaPorId } from "@/features/temas/types/solicitudes/data";
+import { Tema } from "@/features/temas/types/temas/entidades";
+import { Toaster, toast } from "sonner";
 
 // Datos de ejemplo (en producción, estos vendrían de una API)
 

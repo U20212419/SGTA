@@ -6,9 +6,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { BookOpen, Calendar, Check, FileSpreadsheet, FileText, MessageSquare, Users } from "lucide-react";
+import { Calendar, FileSpreadsheet, FileText, MessageSquare, Users } from "lucide-react";
 import Link from "next/link";
-import { title } from "process";
 
 const cards = [
   {
