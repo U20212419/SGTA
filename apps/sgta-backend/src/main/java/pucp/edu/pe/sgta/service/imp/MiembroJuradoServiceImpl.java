@@ -27,10 +27,14 @@ import pucp.edu.pe.sgta.model.*;
 import pucp.edu.pe.sgta.repository.*;
 import pucp.edu.pe.sgta.service.inter.MiembroJuradoService;
 import pucp.edu.pe.sgta.service.inter.UsuarioService;
+import pucp.edu.pe.sgta.mapper.DisponibilidadJuradoMapper;
 import pucp.edu.pe.sgta.util.EstadoExposicion;
 import pucp.edu.pe.sgta.dto.exposiciones.EstadoExposicionDto;
 import pucp.edu.pe.sgta.util.EstadoExposicionUsuario;
-
+import pucp.edu.pe.sgta.dto.exposiciones.ActualizarEstadoDisponibilidadRequest;
+import pucp.edu.pe.sgta.dto.exposiciones.DisponibilidadJuradoDto;
+import pucp.edu.pe.sgta.dto.exposiciones.DisponibilidadJuradoRequest;
+import pucp.edu.pe.sgta.util.DisponibilidadJuradoEstado;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -38,6 +42,10 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
 
 @Service
 public class MiembroJuradoServiceImpl implements MiembroJuradoService {
@@ -64,7 +72,11 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
         private final UsuarioXCarreraRepository usuarioXCarreraRepository;
         private final ExposicionRepository exposicionRepository;
         private final RevisionDocumentoRepository revisionDocumentoRepository;
-
+        private final DisponibilidadJuradoRepository disponibilidadJuradoRepository;
+        private static final EnumSet<EstadoExposicion> ESTADOS_PERMITEN_PLANIFICAR = EnumSet.of(
+                        EstadoExposicion.SIN_PROGRAMAR,
+                        EstadoExposicion.ESPERANDO_RESPUESTA,
+                        EstadoExposicion.ESPERANDO_APROBACION);
         public MiembroJuradoServiceImpl(UsuarioRepository usuarioRepository,
                                         UsuarioXTemaRepository usuarioXTemaRepository,
                                         RolRepository rolRepository,
@@ -84,7 +96,8 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                         UsuarioXAreaConocimientoRepository usuarioXAreaConocimientoRepository,
                                         SubAreaConocimientoRepository subAreaConocimientoRepository,
                                         UsuarioXCarreraRepository usuarioXCarreraRepository, ExposicionRepository exposicionRepository,
-                                        RevisionDocumentoRepository revisionDocumentoRepository) {
+                                        RevisionDocumentoRepository revisionDocumentoRepository,
+                                        DisponibilidadJuradoRepository disponibilidadJuradoRepository) {
                 this.usuarioRepository = usuarioRepository;
                 this.usuarioXTemaRepository = usuarioXTemaRepository;
                 this.rolRepository = rolRepository;
@@ -107,6 +120,7 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                 this.usuarioXCarreraRepository = usuarioXCarreraRepository;
             this.exposicionRepository = exposicionRepository;
             this.revisionDocumentoRepository = revisionDocumentoRepository;
+            this.disponibilidadJuradoRepository = disponibilidadJuradoRepository;
         }
 
         @Override
@@ -1645,6 +1659,373 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                 }
 
                 return response;
+        }
+
+        @Override
+        @Transactional
+        public ResponseEntity<?> registrarDisponibilidad(String usuarioCognito, DisponibilidadJuradoRequest request) {
+                if (request == null) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Los datos de la disponibilidad son obligatorios.");
+                }
+
+                UsuarioDto juradoDto = usuarioService.findByCognitoId(usuarioCognito);
+                if (juradoDto == null) {
+                        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró información del jurado.");
+                }
+
+                if (!usuarioRolRepository.existsByUsuario_IdCognitoAndRol_Nombre(usuarioCognito, "Jurado")) {
+                        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El usuario no cuenta con el rol de jurado.");
+                }
+
+                if (request.getExposicionId() == null) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debe indicar la exposición asociada.");
+                }
+
+                ExposicionXTema exposicionXTema = exposicionXTemaRepository.findById(request.getExposicionId())
+                                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la exposición indicada."));
+
+                validarEstadoExposicionParaGestion(exposicionXTema);
+
+                Map<String, Object> respuesta = new HashMap<>();
+
+                if (Boolean.TRUE.equals(request.getEliminar())) {
+                        if (request.getDisponibilidadId() == null) {
+                                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debe indicar la disponibilidad a eliminar.");
+                        }
+
+                        DisponibilidadJurado disponibilidad = disponibilidadJuradoRepository
+                                        .findByIdAndJurado_Id(request.getDisponibilidadId(), juradoDto.getId())
+                                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                        "No se encontró la disponibilidad indicada."));
+
+                        validarPuedeModificarDisponibilidad(exposicionXTema, disponibilidad);
+
+                        disponibilidad.setActivo(false);
+                        disponibilidad.setEstado(DisponibilidadJuradoEstado.INVALIDA);
+                        disponibilidadJuradoRepository.save(disponibilidad);
+
+                        respuesta.put("mensaje", "La disponibilidad fue desactivada correctamente.");
+                        respuesta.put("disponibilidadId", disponibilidad.getId());
+                        respuesta.put("estado", disponibilidad.getEstado().name());
+                        return ResponseEntity.ok(respuesta);
+                }
+
+                validarDatosRango(request);
+
+                LocalDate fecha = request.getFecha();
+                LocalTime horaInicio = request.getHoraInicio();
+                LocalTime horaFin = request.getHoraFin();
+
+                Optional<DisponibilidadJurado> duplicada = disponibilidadJuradoRepository
+                                .findByJurado_IdAndExposicionXTema_IdAndFechaAndHoraInicioAndHoraFinAndActivoTrue(
+                                                juradoDto.getId(), exposicionXTema.getId(), fecha, horaInicio, horaFin);
+
+                if (request.getDisponibilidadId() != null) {
+                        DisponibilidadJurado disponibilidad = disponibilidadJuradoRepository
+                                        .findByIdAndJurado_Id(request.getDisponibilidadId(), juradoDto.getId())
+                                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                        "No se encontró la disponibilidad indicada."));
+
+                        validarPuedeModificarDisponibilidad(exposicionXTema, disponibilidad);
+
+                        if (!disponibilidad.getExposicionXTema().getId().equals(exposicionXTema.getId())) {
+                                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                                "La disponibilidad no pertenece a la exposición indicada.");
+                        }
+
+                        if (duplicada.isPresent() && !duplicada.get().getId().equals(disponibilidad.getId())) {
+                                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                                                "Ya existe una tentativa registrada para ese rango de horario.");
+                        }
+
+                        validarConflictosHorario(juradoDto.getId(), fecha, horaInicio, horaFin);
+
+                        disponibilidad.setFecha(fecha);
+                        disponibilidad.setHoraInicio(horaInicio);
+                        disponibilidad.setHoraFin(horaFin);
+                        disponibilidad.setEstado(DisponibilidadJuradoEstado.TENTATIVA);
+                        disponibilidad.setActivo(true);
+                        disponibilidadJuradoRepository.save(disponibilidad);
+
+                        respuesta.put("mensaje", "Disponibilidad actualizada correctamente.");
+                        respuesta.put("disponibilidadId", disponibilidad.getId());
+                        respuesta.put("estado", disponibilidad.getEstado().name());
+                        return ResponseEntity.ok(respuesta);
+                }
+
+                if (duplicada.isPresent()) {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                                        "Ya existe una tentativa registrada para ese rango de horario.");
+                }
+
+                validarConflictosHorario(juradoDto.getId(), fecha, horaInicio, horaFin);
+
+                Usuario jurado = usuarioRepository.findById(juradoDto.getId())
+                                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                "No se encontró el jurado especificado."));
+
+                DisponibilidadJurado nuevaDisponibilidad = new DisponibilidadJurado();
+                nuevaDisponibilidad.setJurado(jurado);
+                nuevaDisponibilidad.setExposicionXTema(exposicionXTema);
+                nuevaDisponibilidad.setFecha(fecha);
+                nuevaDisponibilidad.setHoraInicio(horaInicio);
+                nuevaDisponibilidad.setHoraFin(horaFin);
+                nuevaDisponibilidad.setEstado(DisponibilidadJuradoEstado.TENTATIVA);
+                nuevaDisponibilidad.setActivo(true);
+
+                DisponibilidadJurado guardada = disponibilidadJuradoRepository.save(nuevaDisponibilidad);
+
+                respuesta.put("mensaje", "Disponibilidad registrada correctamente.");
+                respuesta.put("disponibilidadId", guardada.getId());
+                respuesta.put("estado", guardada.getEstado().name());
+                return ResponseEntity.ok(respuesta);
+        }
+
+        @Override
+        @Transactional
+        public List<DisponibilidadJuradoDto> listarDisponibilidadesPorJurado(String usuarioCognito) {
+                UsuarioDto juradoDto = usuarioService.findByCognitoId(usuarioCognito);
+                if (juradoDto == null) {
+                        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró información del jurado.");
+                }
+
+                List<DisponibilidadJurado> disponibilidades = disponibilidadJuradoRepository
+                                .findByJurado_Id(juradoDto.getId());
+
+                actualizarDisponibilidadesVencidas(disponibilidades);
+
+                Comparator<DisponibilidadJurado> comparator = obtenerComparadorDisponibilidades();
+
+                return disponibilidades.stream()
+                                .sorted(comparator)
+                                .map(DisponibilidadJuradoMapper::toDto)
+                                .toList();
+        }
+
+        @Override
+        @Transactional
+        public List<DisponibilidadJuradoDto> listarDisponibilidadesPorExposicion(String usuarioCognito, Integer exposicionId,
+                        LocalDate fechaInicio, LocalDate fechaFin) {
+                if (exposicionId == null) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                        "Debe indicar la exposición para consultar disponibilidades.");
+                }
+
+                UsuarioDto usuarioDto = usuarioService.findByCognitoId(usuarioCognito);
+                if (!esCoordinador(usuarioDto)) {
+                        throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                                        "Solo los coordinadores pueden consultar las disponibilidades de los jurados.");
+                }
+
+                ExposicionXTema exposicionXTema = exposicionXTemaRepository.findById(exposicionId)
+                                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                "No se encontró la exposición indicada."));
+
+                List<DisponibilidadJurado> disponibilidades = disponibilidadJuradoRepository
+                                .findByExposicionXTema_Id(exposicionXTema.getId());
+
+                actualizarDisponibilidadesVencidas(disponibilidades);
+
+                Comparator<DisponibilidadJurado> comparator = obtenerComparadorDisponibilidades();
+
+                return disponibilidades.stream()
+                                .filter(disponibilidad -> fechaInicio == null
+                                                || disponibilidad.getFecha() == null
+                                                || !disponibilidad.getFecha().isBefore(fechaInicio))
+                                .filter(disponibilidad -> fechaFin == null
+                                                || disponibilidad.getFecha() == null
+                                                || !disponibilidad.getFecha().isAfter(fechaFin))
+                                .sorted(comparator)
+                                .map(DisponibilidadJuradoMapper::toDto)
+                                .toList();
+        }
+
+        @Override
+        @Transactional
+        public ResponseEntity<?> actualizarEstadoDisponibilidad(String usuarioCognito, Integer disponibilidadId,
+                        ActualizarEstadoDisponibilidadRequest request) {
+                if (disponibilidadId == null) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                        "Debe indicar la disponibilidad cuyo estado será actualizado.");
+                }
+
+                UsuarioDto usuarioDto = usuarioService.findByCognitoId(usuarioCognito);
+                if (!esCoordinador(usuarioDto)) {
+                        throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                                        "Solo los coordinadores pueden actualizar el estado de las disponibilidades.");
+                }
+
+                if (request == null || request.getEstado() == null || request.getEstado().isBlank()) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debe indicar el nuevo estado a registrar.");
+                }
+
+                DisponibilidadJuradoEstado nuevoEstado;
+                try {
+                        nuevoEstado = DisponibilidadJuradoEstado.valueOf(request.getEstado().trim().toUpperCase(Locale.ROOT));
+                } catch (IllegalArgumentException ex) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El estado indicado no es válido.");
+                }
+
+                DisponibilidadJurado disponibilidad = disponibilidadJuradoRepository.findById(disponibilidadId)
+                                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                "No se encontró la disponibilidad indicada."));
+
+                if (nuevoEstado == DisponibilidadJuradoEstado.INVALIDA) {
+                        disponibilidad.setActivo(false);
+                } else {
+                        disponibilidad.setActivo(true);
+                }
+
+                disponibilidad.setEstado(nuevoEstado);
+                disponibilidadJuradoRepository.save(disponibilidad);
+
+                Map<String, Object> respuesta = new HashMap<>();
+                respuesta.put("mensaje", "Estado actualizado correctamente.");
+                respuesta.put("disponibilidadId", disponibilidad.getId());
+                respuesta.put("estado", disponibilidad.getEstado().name());
+                return ResponseEntity.ok(respuesta);
+        }
+
+        private void validarEstadoExposicionParaGestion(ExposicionXTema exposicionXTema) {
+                EstadoExposicion estado = exposicionXTema.getEstadoExposicion();
+                if (estado == null) {
+                        return;
+                }
+
+                if (!ESTADOS_PERMITEN_PLANIFICAR.contains(estado)) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                        "La exposición no permite gestionar disponibilidades en su estado actual.");
+                }
+        }
+
+        private void validarPuedeModificarDisponibilidad(ExposicionXTema exposicionXTema,
+                        DisponibilidadJurado disponibilidad) {
+                validarEstadoExposicionParaGestion(exposicionXTema);
+                if (disponibilidad.getEstado() == DisponibilidadJuradoEstado.CONFIRMADA) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                        "No es posible modificar o eliminar una disponibilidad confirmada por el comité.");
+                }
+        }
+
+        private void validarDatosRango(DisponibilidadJuradoRequest request) {
+                if (request.getFecha() == null || request.getHoraInicio() == null || request.getHoraFin() == null) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                        "Debe indicar la fecha y el rango horario de la disponibilidad.");
+                }
+
+                if (!request.getHoraFin().isAfter(request.getHoraInicio())) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                        "La hora de fin debe ser posterior a la hora de inicio.");
+                }
+
+                ZoneId zoneId = ZoneId.systemDefault();
+                LocalDateTime inicio = request.getFecha().atTime(request.getHoraInicio());
+                LocalDateTime fin = request.getFecha().atTime(request.getHoraFin());
+                LocalDateTime ahora = LocalDateTime.now(zoneId);
+
+                if (fin.isBefore(ahora) || inicio.isBefore(ahora)) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                        "El rango horario proporcionado ya ocurrió.");
+                }
+        }
+
+        private void validarConflictosHorario(Integer juradoId, LocalDate fecha, LocalTime horaInicio, LocalTime horaFin) {
+                if (juradoId == null || fecha == null || horaInicio == null || horaFin == null) {
+                        return;
+                }
+
+                LocalDateTime nuevoInicio = fecha.atTime(horaInicio);
+                LocalDateTime nuevoFin = fecha.atTime(horaFin);
+
+                List<UsuarioXTema> asignaciones = usuarioXTemaRepository.findByUsuarioIdAndActivoTrueAndAsignadoTrue(juradoId);
+                if (asignaciones.isEmpty()) {
+                        return;
+                }
+
+                Set<String> rolesConsiderados = Set.of("Jurado", "Asesor", "Coasesor");
+
+                for (UsuarioXTema usuarioXTema : asignaciones) {
+                        if (usuarioXTema.getRol() == null
+                                        || usuarioXTema.getRol().getNombre() == null
+                                        || !rolesConsiderados.contains(usuarioXTema.getRol().getNombre())) {
+                                continue;
+                        }
+
+                        if (usuarioXTema.getTema() == null) {
+                                continue;
+                        }
+
+                        List<ExposicionXTema> exposiciones = exposicionXTemaRepository
+                                        .findByTemaIdAndActivoTrue(usuarioXTema.getTema().getId());
+
+                        for (ExposicionXTema exposicionXTema : exposiciones) {
+                                List<BloqueHorarioExposicion> bloques = bloqueHorarioExposicionRepository
+                                                .findByExposicionXTemaIdAndActivoTrue(exposicionXTema.getId());
+
+                                for (BloqueHorarioExposicion bloque : bloques) {
+                                        if (bloque.getDatetimeInicio() == null || bloque.getDatetimeFin() == null) {
+                                                continue;
+                                        }
+
+                                        LocalDateTime bloqueInicio = bloque.getDatetimeInicio().toLocalDateTime();
+                                        LocalDateTime bloqueFin = bloque.getDatetimeFin().toLocalDateTime();
+
+                                        if (nuevoFin.isAfter(bloqueInicio) && nuevoInicio.isBefore(bloqueFin)) {
+                                                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                                                                "El rango indicado se solapa con un horario confirmado en la agenda del jurado.");
+                                        }
+                                }
+                        }
+                }
+        }
+
+        private void actualizarDisponibilidadesVencidas(Collection<DisponibilidadJurado> disponibilidades) {
+                if (disponibilidades == null || disponibilidades.isEmpty()) {
+                        return;
+                }
+
+                ZoneId zoneId = ZoneId.systemDefault();
+                LocalDateTime ahora = LocalDateTime.now(zoneId);
+                List<DisponibilidadJurado> vencidas = new ArrayList<>();
+
+                for (DisponibilidadJurado disponibilidad : disponibilidades) {
+                        if (disponibilidad.getFecha() == null || disponibilidad.getHoraFin() == null) {
+                                continue;
+                        }
+
+                        if (disponibilidad.getEstado() != DisponibilidadJuradoEstado.TENTATIVA) {
+                                continue;
+                        }
+
+                        LocalDateTime fin = disponibilidad.getFecha().atTime(disponibilidad.getHoraFin());
+                        if (fin.isBefore(ahora) && Boolean.TRUE.equals(disponibilidad.getActivo())) {
+                                disponibilidad.setActivo(false);
+                                disponibilidad.setEstado(DisponibilidadJuradoEstado.INVALIDA);
+                                vencidas.add(disponibilidad);
+                        }
+                }
+
+                if (!vencidas.isEmpty()) {
+                        disponibilidadJuradoRepository.saveAll(vencidas);
+                }
+        }
+
+        private Comparator<DisponibilidadJurado> obtenerComparadorDisponibilidades() {
+                return Comparator
+                                .comparing(DisponibilidadJurado::getFecha, Comparator.nullsLast(LocalDate::compareTo))
+                                .thenComparing(disponibilidad -> disponibilidad.getEstado() != null
+                                                ? disponibilidad.getEstado().ordinal()
+                                                : Integer.MAX_VALUE)
+                                .thenComparing(DisponibilidadJurado::getHoraInicio,
+                                                Comparator.nullsLast(LocalTime::compareTo));
+        }
+
+        private boolean esCoordinador(UsuarioDto usuarioDto) {
+                if (usuarioDto == null || usuarioDto.getTipoUsuario() == null
+                                || usuarioDto.getTipoUsuario().getNombre() == null) {
+                        return false;
+                }
+                return "coordinador".equalsIgnoreCase(usuarioDto.getTipoUsuario().getNombre());
         }
 
 }

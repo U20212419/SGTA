@@ -6,15 +6,19 @@ import pucp.edu.pe.sgta.dto.calificacion.*;
 import pucp.edu.pe.sgta.dto.coordinador.ExposicionCoordinadorDto;
 import pucp.edu.pe.sgta.dto.coordinador.UpdateLinkGrabacionRequest;
 import pucp.edu.pe.sgta.dto.etapas.EtapasFormativasDto;
+import pucp.edu.pe.sgta.dto.exposiciones.ActualizarEstadoDisponibilidadRequest;
 import pucp.edu.pe.sgta.dto.exposiciones.EstadoControlExposicionRequest;
 import pucp.edu.pe.sgta.dto.exposiciones.EstadoExposicionJuradoRequest;
 import pucp.edu.pe.sgta.dto.exposiciones.ExposicionTemaMiembrosDto;
 import pucp.edu.pe.sgta.dto.temas.DetalleTemaDto;
 import pucp.edu.pe.sgta.dto.exposiciones.EstadoExposicionDto;
+import pucp.edu.pe.sgta.dto.exposiciones.DisponibilidadJuradoRequest;
+import pucp.edu.pe.sgta.dto.exposiciones.DisponibilidadJuradoDto;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.time.LocalDate;
 
 public interface MiembroJuradoService {
 
@@ -73,5 +77,13 @@ public interface MiembroJuradoService {
 
 
         Map<String, Object> actualizarLinkGrabacion(UpdateLinkGrabacionRequest request);
+
+        ResponseEntity<?> registrarDisponibilidad(String usuarioCognito, DisponibilidadJuradoRequest request);
+
+        List<DisponibilidadJuradoDto> listarDisponibilidadesPorJurado(String usuarioCognito);
+
+        List<DisponibilidadJuradoDto> listarDisponibilidadesPorExposicion(String usuarioCognito, Integer exposicionId, LocalDate fechaInicio, LocalDate fechaFin);
+
+        ResponseEntity<?> actualizarEstadoDisponibilidad(String usuarioCognito, Integer disponibilidadId, ActualizarEstadoDisponibilidadRequest request);
 
 }

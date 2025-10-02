@@ -115,6 +115,11 @@ export const navigationItems: Record<string, NavigationItem[]> = {
   jurado: [
     /* { name: "Calendario", href: "/jurado/calendario", icon: CalendarIcon }, */
     { name: "Exposiciones", href: "/jurado/exposiciones", icon: MessageSquare },
+    {
+      name: "Disponibilidad",
+      href: "/jurado/disponibilidad",
+      icon: CalendarIcon,
+    },
     { name: "Revisión", href: "/jurado/revision", icon: Search },
 /*     { name: "Temas de tesis", href: "/jurado/temas", icon: FileText }, */
   ],

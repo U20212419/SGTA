@@ -20,11 +20,16 @@ import pucp.edu.pe.sgta.dto.temas.DetalleTemaDto;
 import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.MiembroJuradoService;
 import pucp.edu.pe.sgta.dto.exposiciones.EstadoExposicionDto;
+import pucp.edu.pe.sgta.dto.exposiciones.ActualizarEstadoDisponibilidadRequest;
+import pucp.edu.pe.sgta.dto.exposiciones.DisponibilidadJuradoDto;
+import pucp.edu.pe.sgta.dto.exposiciones.EstadoExposicionDto;
+import pucp.edu.pe.sgta.dto.exposiciones.DisponibilidadJuradoRequest;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.time.LocalDate;
 
 import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.UsuarioService;
@@ -283,4 +288,60 @@ public class MiembroJuradoController {
         Map<String, Object> resultado = juradoService.actualizarLinkGrabacion(request);
         return ResponseEntity.ok(resultado);
     }
+
+    // Jurado-Asesor
+    @PostMapping("/disponibilidad")
+    public ResponseEntity<?> registrarDisponibilidad(HttpServletRequest request,
+            @RequestBody DisponibilidadJuradoRequest disponibilidadRequest) {
+
+        try {
+            String usuarioCognito = jwtService.extractSubFromRequest(request);
+            return juradoService.registrarDisponibilidad(usuarioCognito, disponibilidadRequest);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+
+    }
+
+    // Jurado lista sus disponibilidades
+    @GetMapping("/disponibilidad/mis")
+    public ResponseEntity<List<DisponibilidadJuradoDto>> listarMisDisponibilidades(HttpServletRequest request) {
+        try {
+            String usuarioCognito = jwtService.extractSubFromRequest(request);
+            List<DisponibilidadJuradoDto> disponibilidades = juradoService.listarDisponibilidadesPorJurado(usuarioCognito);
+            return ResponseEntity.ok(disponibilidades);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+    }
+
+    @GetMapping("/disponibilidad/exposicion/{exposicionId}")
+    public ResponseEntity<List<DisponibilidadJuradoDto>> listarDisponibilidadesPorExposicion(
+            HttpServletRequest request,
+            @PathVariable Integer exposicionId,
+            @RequestParam(value = "fechaInicio", required = false) LocalDate fechaInicio,
+            @RequestParam(value = "fechaFin", required = false) LocalDate fechaFin) {
+        try {
+            String usuarioCognito = jwtService.extractSubFromRequest(request);
+            List<DisponibilidadJuradoDto> disponibilidades = juradoService
+                    .listarDisponibilidadesPorExposicion(usuarioCognito, exposicionId, fechaInicio, fechaFin);
+            return ResponseEntity.ok(disponibilidades);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+    }
+
+    @PatchMapping("/disponibilidad/{disponibilidadId}/estado")
+    public ResponseEntity<?> actualizarEstadoDisponibilidad(
+            HttpServletRequest request,
+            @PathVariable Integer disponibilidadId,
+            @RequestBody ActualizarEstadoDisponibilidadRequest estadoRequest) {
+        try {
+            String usuarioCognito = jwtService.extractSubFromRequest(request);
+            return juradoService.actualizarEstadoDisponibilidad(usuarioCognito, disponibilidadId, estadoRequest);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+    }
+
 }
