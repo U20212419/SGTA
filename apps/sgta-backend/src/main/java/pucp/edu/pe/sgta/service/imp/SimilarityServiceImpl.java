@@ -708,7 +708,8 @@ public class SimilarityServiceImpl implements SimilarityService {
             }
 
             logger.info("Initializing FAISS index with existing temas...");
-            List<TemaDto> allTemas = temaService.listarTemasFinalizados();
+            //List<TemaDto> allTemas = temaService.listarTemasFinalizados();
+            List<TemaDto> allTemas = temaService.listarTemasActivos();
             
             if (!allTemas.isEmpty()) {
                 addTemasToFaissIndex(allTemas);

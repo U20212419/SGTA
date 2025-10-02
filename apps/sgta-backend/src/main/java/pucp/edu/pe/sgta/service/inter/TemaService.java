@@ -182,6 +182,13 @@ public interface TemaService {
 	List<TemaDto> listarTemasSimilares(Integer temaId);
 
     /**
+     * Lists all active temas by calling the stored procedure listar_temas_activos()
+     *
+     * @return List of TemaDto representing active temas
+     */
+    List<TemaDto> listarTemasActivos();
+
+	/**
      * Lists all finalized temas by calling the stored procedure listar_temas_finalizados()
      *
      * @return List of TemaDto representing finalized temas

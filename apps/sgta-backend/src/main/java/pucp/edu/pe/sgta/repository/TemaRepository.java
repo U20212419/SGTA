@@ -168,6 +168,9 @@ public interface TemaRepository extends JpaRepository<Tema, Integer> {
       @Param("offset")                 Integer offset
   );
 
+  @Query(value = "SELECT * FROM listar_temas_activos()", nativeQuery = true)
+  List<Object[]> listarTemasActivos();
+
   @Query(value = "SELECT * FROM listar_temas_finalizados()", nativeQuery = true)
   List<Object[]> listarTemasFinalizados();
 
