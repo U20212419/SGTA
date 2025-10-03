@@ -11,16 +11,16 @@ import Link from "next/link";
 
 const cards = [
   {
-    title: "Catálogo de temas libres",
-    description: "Explora temas propuestos de forma libre",
-    href: "/alumno/temas/catalogo-de-temas",
-    icon: FolderOpen,
-  },
-  {
     title: "Temas",
     description: "Visualiza y gestiona tus temas, postulaciones y propuestas",
     href: "/alumno/temas/temas",
     icon: FileText,
+  },
+  {
+    title: "Catálogo de temas libres",
+    description: "Explora temas propuestos de forma libre",
+    href: "/alumno/temas/catalogo-de-temas",
+    icon: FolderOpen,
   },
   {
     title: "Postulaciones de asesores",

@@ -67,14 +67,14 @@ const estadisticas = [
       },
     ],
     alumno: [
-      { title: "Temas", 
-        description: "Gestiona tus temas de tesis", 
-        href: "/alumno/temas/temas",
+      { title: "Gestión de Temas", 
+        description: "Gestiona tus temas, postulaciones y propuestas de tesis.", 
+        href: "/alumno/temas",
         icon: FileText,
       },
       { title: "Mi Proyecto", 
         description: "Consulta la información de tu proyecto", 
-        href: "/alumno/mi-proyecto/informacion-del-proyecto",
+        href: "/alumno/mi-proyecto",
         icon: FileText,
       },
       { title: "Asesores", 
@@ -226,6 +226,48 @@ const estadisticas = [
         icon: BarChart3 
       },
     ],
+    comite: [
+      { title: "Temas", 
+        description: "Gestiona temas de tesis inscritos", 
+        href: "/comite/temas",
+        icon: FileText,
+      },
+      { title: "Aprobaciones", 
+        description: "Gestiona solicitudes de cambios en tesis", 
+        href: "/comite/aprobaciones",
+        icon: CheckSquare,
+      },
+      { title: "Reasignaciones Pendientes", 
+        description: "Gestiona las solicitudes de cese aprobadas ", 
+        href: "/comite/reasignaciones-pendientes",
+        icon: Shuffle, 
+      },
+      { title: "Exposiciones", 
+        description: "Consulta y planifica las exposiciones", 
+        href: "/comite/exposiciones",
+        icon: MessageSquare, 
+      },
+      { title: "Asesores", 
+        description: "Consulta y gestiona el directorio de asesores", 
+        href: "/comite/asesores/directorio-de-asesores",
+        icon: Users, 
+      },
+      { title: "Jurados", 
+        description: "Consulta y gestiona el directorio de jurados", 
+        href: "/comite/jurados",
+        icon: Users, 
+      },
+      { title: "Reportes", 
+        description: "Visualiza estadísticas y reportes sobre el progreso de las tesis", 
+        href: "/comite/reportes",
+        icon: BarChart3, 
+      },
+      { title: "Configuración", 
+        description: "Configura los parámetros generales del sistema", 
+        href: "/comite/configuracion",
+        icon: Settings, 
+      },
+    ]
   };
 
 export default function DashboardPage() {
@@ -318,15 +360,18 @@ export default function DashboardPage() {
         <h2 className="text-xl font-semibold mb-4">Módulos del Sistema ({rolActivo})</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {(modulosPorRol[rolActivo] || []).map(({ title, description, icon: Icon, href }) => (
-            <Link key={href} href={href} className="group">
-              <Card key={title} className="hover:shadow-md transition-shadow cursor-pointer">
+            <Link key={href} href={href} className="group block">
+              <Card className="hover:shadow-md transition-shadow cursor-pointer h-full">
                 <CardHeader className="flex flex-row items-start gap-4">
-                  <div className="bg-muted p-2 rounded-md">
+                  <div className="bg-muted p-2 rounded-md shrink-0">
                     <Icon className="w-6 h-6 text-primary" />
                   </div>
-                  <div>
-                    <CardTitle className="text-base">{title}</CardTitle>
-                    <CardDescription>{description}</CardDescription>
+
+                  <div className="min-w-0 flex-1">
+                    <CardTitle className="text-base md:truncate">{title}</CardTitle>
+                    <CardDescription className="md:truncate" title={description}>
+                      {description}
+                    </CardDescription>
                   </div>
                 </CardHeader>
               </Card>

@@ -2,19 +2,16 @@
 
 import {
   Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+  CardContent
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import React from "react";
 import { Tema } from "../types/temas/entidades";
 
 import { TemasDetalleExposiciones } from "@/features/jurado/components/temas-detalle-exposiciones";
-import { EstadoTemaNombre } from "../types/temas/enums";
 import { DetalleTema } from "../components/asesor/detalle-tema-card";
 import HistorialTemaCard from "../components/asesor/historial-tema-card";
+import { EstadoTemaNombre } from "../types/temas/enums";
 
 enum TabValues {
   INFO = "informacion",
@@ -41,8 +38,8 @@ const DetalleTemasCoordinadorPage: React.FC<
 
       <Tabs defaultValue={TabValues.INFO} className="w-full">
         <TabsList>
-          <TabsTrigger value={TabValues.INFO}>Información</TabsTrigger>
-          <TabsTrigger value={TabValues.HISTORIAL}>
+          <TabsTrigger value={TabValues.INFO} className="cursor-pointer">Información</TabsTrigger>
+          <TabsTrigger value={TabValues.HISTORIAL} className="cursor-pointer">
             Historial de Cambios
           </TabsTrigger>
           {tema?.estadoTemaNombre === EstadoTemaNombre.EN_PROGRESO && (
