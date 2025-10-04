@@ -1,17 +1,11 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+  CardHeader
 } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-} from "@radix-ui/react-dropdown-menu";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   DropdownMenuContent,
   DropdownMenuLabel,
@@ -19,13 +13,16 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
-import React, { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
-import { TemasTableCoordinador } from "../components/coordinador/temas-table-coordinador";
-import { Search } from "lucide-react";
-import { ciclosService } from "@/features/configuracion/services/etapa-formativa-ciclo";
 import { useAuthStore } from "@/features/auth/store/auth-store";
+import { ciclosService } from "@/features/configuracion/services/etapa-formativa-ciclo";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+} from "@radix-ui/react-dropdown-menu";
+import { Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { TemasTableCoordinador } from "../components/coordinador/temas-table-coordinador";
 
 enum TabValues {
   TODOS = "todos",

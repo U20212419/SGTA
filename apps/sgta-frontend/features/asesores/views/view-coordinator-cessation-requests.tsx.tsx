@@ -1,25 +1,25 @@
 // Page.tsx
-import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { useCessationRequestSearchCriteriaStore } from "@/features/asesores/store/cessation-request-filters";
+import { useMemo, useState } from "react";
 
-import RequestSearchFilters from "@/features/asesores/components/cessation-request/search-filters-request-list";
-import PendingAssessorChangeRequestsList from "@/features/asesores/components/cessation-request/list-pending-requests";
 import CessationRequestHistoryTable from "@/features/asesores/components/cessation-request/list-approved-rejected-requests";
+import PendingAssessorChangeRequestsList from "@/features/asesores/components/cessation-request/list-pending-requests";
+import { NotCessationRequestFound } from "@/features/asesores/components/cessation-request/not-cessation-request-found";
 import CessationRequestPagination from "@/features/asesores/components/cessation-request/pagination-cessation-request";
-import {NotCessationRequestFound} from "@/features/asesores/components/cessation-request/not-cessation-request-found";
-import { Loader2 } from "lucide-react";
+import RequestSearchFilters from "@/features/asesores/components/cessation-request/search-filters-request-list";
 import { useRequestTerminationList } from "@/features/asesores/queries/cessation-request"; // Asumiendo que es el correcto
 import {
-  IRequestTerminationConsultancyListSearchCriteria,
   CessationRequestFrontendStatusFilter,
   ICessationRequestDataTransformed,
+  IRequestTerminationConsultancyListSearchCriteria,
 } from "@/features/asesores/types/cessation-request";
+import { Loader2 } from "lucide-react";
 
 // Importar los modales
-import RejectCessationModal from "@/features/asesores/components/cessation-request/modals/RejectCessationModal"; // Ajusta la ruta
-import CessationRequestDetailModal from "@/features/asesores/components/cessation-request/modals/CessationRequestDetailModal"; // Ajusta la ruta
 import ApproveCessationModal from "@/features/asesores/components/cessation-request/modals/ApproveCessationModal"; // NUEVO - Ajusta la ruta
+import CessationRequestDetailModal from "@/features/asesores/components/cessation-request/modals/CessationRequestDetailModal"; // Ajusta la ruta
+import RejectCessationModal from "@/features/asesores/components/cessation-request/modals/RejectCessationModal"; // Ajusta la ruta
 import ReassignAdvisorModal from "../components/cessation-request/modals/ReassignAdvisorModal";
 // import ReassignAdvisorModal from "@/features/asesores/components/cessation-request/modals/ReassignAdvisorModal"; // NUEVO (comentado por ahora)
 
