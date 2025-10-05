@@ -1,13 +1,13 @@
 import { Badge } from "@/components/ui/badge";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { Clock, User, Calendar, ArrowLeft } from "lucide-react";
-import clsx from "clsx";
-import { mapEstadoSolToClassName } from "../../../types/solicitudes/lib";
-import { SolicitudPendiente } from "../../../types/solicitudes/entities";
-import { joinUsers } from "@/lib/temas/lib";
 import { Button } from "@/components/ui/button";
-import { useRouter } from "next/navigation";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { joinUsers } from "@/lib/temas/lib";
+import clsx from "clsx";
+import { ArrowLeft, Calendar, Clock, User } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { SolicitudPendiente } from "../../../types/solicitudes/entities";
+import { mapEstadoSolToClassName } from "../../../types/solicitudes/lib";
 
 const texts = {
   backButton: "Volver a solicitudes",
@@ -30,7 +30,7 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
       <CardHeader>
         <div className="flex items-center gap-4 mb-4">
           <Link href="/coordinador/aprobaciones">
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" className="cursor-pointer">
               <ArrowLeft className="w-4 h-4 mr-2" />
               {texts.backButton}
             </Button>
