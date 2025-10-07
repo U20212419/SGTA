@@ -306,6 +306,28 @@ export async function EliminarTema(idTema: number) {
   }
 }
 
+export async function SolicitarEliminarTema(idTema: number) {
+  try {
+    const response = await fetch(`${baseUrl}/solicitudes/solicitarDeleteTema`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify(idTema),
+    });
+
+    if (!response.ok) {
+      throw new Error("Error al solicitar la eliminación del tema.");
+    }
+
+    return true;
+  } catch (error) {
+    console.error("La página no responde. No se pudo solicitar la eliminación del tema.", error);
+    throw error;
+  }
+}
+
 export async function editarTema(body: TemaCreateLibre) {
   try {
     const res = await fetch(`${baseUrl}/temas/actualizarTemaLibre`, {

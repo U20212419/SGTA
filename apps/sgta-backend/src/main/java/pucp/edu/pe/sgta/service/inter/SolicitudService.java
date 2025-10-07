@@ -12,6 +12,7 @@ import pucp.edu.pe.sgta.dto.temas.SolicitudTemaDto;
 import pucp.edu.pe.sgta.model.Tema;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 
@@ -47,4 +48,6 @@ public interface SolicitudService {
     List<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaUsuario(String cognitoId, List<String> roles);
 
     DetalleSolicitudCeseTema listarDetalleSolicitudCeseTema(Integer idSolicitud);
+
+	void solicitarDeleteTema(Integer temaId, String cognitoId);
 }

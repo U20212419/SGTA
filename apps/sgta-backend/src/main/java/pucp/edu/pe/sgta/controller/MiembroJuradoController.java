@@ -164,6 +164,19 @@ public class MiembroJuradoController {
     }
 
     // Jurado-Asesor
+    @GetMapping("/{idTema}/exposiciones")
+    public ResponseEntity<List<ExposicionTemaMiembrosDto>> listarExposicionesPorJurado(
+            HttpServletRequest request, @PathVariable Integer idTema) {
+        try {
+            String juradoId = jwtService.extractSubFromRequest(request);
+            List<ExposicionTemaMiembrosDto> exposiciones = juradoService.listarExposicionXJuradoTemaId(juradoId, idTema);
+            return ResponseEntity.ok(exposiciones);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+    }
+
+    // Jurado-Asesor
     @PutMapping("/conformidad")
     public ResponseEntity<?> actualizarEstadoExposicion(@RequestBody EstadoExposicionJuradoRequest request) {
         return juradoService.actualizarEstadoExposicionJurado(request);

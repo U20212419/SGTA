@@ -11,8 +11,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
+
+import org.checkerframework.checker.units.qual.A;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException; // De local
@@ -37,13 +40,6 @@ import pucp.edu.pe.sgta.dto.AprobarSolicitudCambioAsesorResponseDto.AprobarCambi
 import pucp.edu.pe.sgta.dto.RechazoSolicitudCambioAsesorResponseDto.CambioAsignacionDto;
 import pucp.edu.pe.sgta.dto.AprobarSolicitudResponseDto.AprobarAsignacionDto;
 import pucp.edu.pe.sgta.dto.RechazoSolicitudResponseDto.AsignacionDto;
-import pucp.edu.pe.sgta.dto.asesores.DetalleSolicitudCambioAsesorDto;
-import pucp.edu.pe.sgta.dto.asesores.EstudianteSimpleDto;
-import pucp.edu.pe.sgta.dto.asesores.ReasignacionPendienteDto;
-import pucp.edu.pe.sgta.dto.asesores.SolicitudCambioAsesorResumenDto;
-import pucp.edu.pe.sgta.dto.asesores.SolicitudCeseAsesoriaResumenDto;
-import pucp.edu.pe.sgta.dto.asesores.SolicitudCeseDetalleDto;
-import pucp.edu.pe.sgta.dto.asesores.UsuarioSolicitudCambioAsesorDto;
 import pucp.edu.pe.sgta.model.*;
 import pucp.edu.pe.sgta.dto.temas.SolicitudTemaDto;
 import pucp.edu.pe.sgta.repository.*;
@@ -109,6 +105,55 @@ public class SolicitudServiceImpl implements SolicitudService {
     private TemaServiceImpl temaServiceImpl;
     @Autowired
     private UsuarioXSolicitudServiceImp usuarioXSolicitudServiceImp;
+
+    @Transactional
+	private void crearSolicitudEliminarTema(
+			Integer temaId) {
+		try {
+			entityManager
+				.createNativeQuery(
+					"SELECT crear_solicitud_eliminacion_tema(" +
+					"    :p_tema_id " +
+					")")
+				.setParameter("p_tema_id", temaId)
+				.getSingleResult();
+		} catch (Exception ex) {
+			throw new RuntimeException(
+				"Error al crear solicitud de '" + "eliminación" +
+				"' para tema " + temaId + ": " + ex.getMessage(), ex);
+		}
+	}
+
+    public void solicitarDeleteTema(Integer temaId, String cognitoId){
+		crearSolicitudEliminarTema(temaId);
+        /*// Tipo Solicitud
+        TipoSolicitud tipoSolicitud = tipoSolicitudRepository
+                .findByNombre("Solicitud de eliminación")
+                .orElseThrow(
+                        () -> new RuntimeException("Tipo de solicitud no configurado: Solicitud de eliminación"));
+        // Estado solicitud
+        EstadoSolicitud estadoSolicitud = estadoSolicitudRepository
+                .findByNombre(EstadoSolicitudEnum.PENDIENTE.name())
+                .orElseThrow(() -> new RuntimeException("Estado de solicitud no encontrado"));
+
+        // Tema
+        Tema tema = temaRepository
+                .findById(idTema)
+                .orElseThrow(() -> new RuntimeException("Tema no encontrado"));
+
+        // Solicitud
+        Solicitud solicitud = new Solicitud();
+        solicitud.setDescripcion(tipoSolicitud.getDescripcion());
+        solicitud.setTipoSolicitud(tipoSolicitud);
+        solicitud.setTema(tema);
+        solicitud.setEstadoSolicitud(estadoSolicitud);
+        solicitud.setFechaCreacion(OffsetDateTime.now(ZoneId.of("America/Lima")));
+        solicitudRepository.save(solicitud);
+        
+        //Agregar al usuario remitente
+        Usuario usuario = usuarioServiceImpl.buscarUsuarioPorCognito(cognitoId, "Usuario no encontrado");
+        usuarioXSolicitudServiceImp.agregarUsuarioSolicitud(usuario, solicitud,AccionSolicitudEnum.SIN_ACCION,RolSolicitudEnum.REMITENTE);*/
+    }
 
     public SolicitudCambioAsesorDto findAllSolicitudesCambioAsesor(int page, int size) {
         List<Solicitud> allSolicitudes = solicitudRepository.findByTipoSolicitudNombre("Cambio Asesor");

@@ -876,6 +876,119 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
         }
 
         @Override
+        public List<ExposicionTemaMiembrosDto> listarExposicionXJuradoTemaId(String juradoId, Integer temaId) {
+                UsuarioDto userDtoCognito = usuarioService.findByCognitoId(juradoId);
+
+                Optional<Tema> tema = temaRepository.findById(temaId);
+                List<ExposicionTemaMiembrosDto> result = new ArrayList<>();
+
+                List<ExposicionXTema> exposiciones = exposicionXTemaRepository
+                                        .findByTemaIdAndActivoTrue(temaId);
+                for (ExposicionXTema exposicionXTema : exposiciones) {
+                        List<BloqueHorarioExposicion> bloques = bloqueHorarioExposicionRepository
+                                        .findByExposicionXTemaIdAndActivoTrue(exposicionXTema.getId());
+                        for (BloqueHorarioExposicion bloque : bloques) {
+                                OffsetDateTime datetimeInicio = bloque.getDatetimeInicio();
+                                OffsetDateTime datetimeFin = bloque.getDatetimeFin();
+
+                                OffsetDateTime fechaActual = OffsetDateTime.now(ZoneOffset.UTC);
+                                if (fechaActual.isAfter(datetimeFin)) {
+                                        exposicionXTema.setEstadoExposicion(EstadoExposicion.COMPLETADA);
+                                        exposicionXTemaRepository.save(exposicionXTema);
+                                }
+
+                                // Obtener sala desde el bloque -> jornadaExposicionXSala -> sala
+                                String salaNombre = "";
+                                if (bloque.getJornadaExposicionXSala() != null &&
+                                                bloque.getJornadaExposicionXSala()
+                                                                .getSalaExposicion() != null) {
+                                        salaNombre = bloque.getJornadaExposicionXSala().getSalaExposicion()
+                                                        .getNombre();
+                                }
+
+                                Exposicion exposicion = exposicionXTema.getExposicion();
+
+                                // Estado planificación
+                                String estado = exposicionXTema.getEstadoExposicion().toString();
+                                if (exposicionXTema.getEstadoExposicion() == EstadoExposicion.SIN_PROGRAMAR) {
+                                        continue;
+                                }
+
+                                // Etapa formativa
+                                EtapaFormativa etapa = exposicion.getEtapaFormativaXCiclo().getEtapaFormativa();
+                                Integer idEtapaFormativa = etapa.getId();
+                                String nombreEtapaFormativa = etapa.getNombre();
+                                Integer idCiclo = exposicion.getEtapaFormativaXCiclo().getCiclo().getId();
+                                Integer anioCiclo = exposicion.getEtapaFormativaXCiclo().getCiclo().getAnio();
+                                String semestreCiclo = exposicion.getEtapaFormativaXCiclo().getCiclo()
+                                                .getSemestre();
+
+                                // Miembros
+                                List<UsuarioXTema> usuarioTemas = usuarioXTemaRepository
+                                                .findByTemaIdAndActivoTrue(temaId);
+                                List<MiembroExposicionDto> miembros = usuarioTemas.stream().map(ut -> {
+                                        MiembroExposicionDto miembro = new MiembroExposicionDto();
+                                        miembro.setId_persona(ut.getUsuario().getId());
+                                        miembro.setNombre(ut.getUsuario().getNombres() + " "
+                                                        + ut.getUsuario().getPrimerApellido() + " "
+                                                        + ut.getUsuario().getSegundoApellido());
+                                        miembro.setTipo(ut.getRol().getNombre());
+                                        return miembro;
+                                }).toList();
+
+                                // Buscar el usuario x tema
+                                Optional<UsuarioXTema> usuarioXTemaOptional = usuarioXTemaRepository
+                                                .findByUsuarioIdAndActivoTrue(userDtoCognito.getId())
+                                                .stream()
+                                                .filter(u -> u.getTema().getId().equals(temaId))
+                                                .findFirst();
+
+                                // Obtener estado
+                                Optional<ControlExposicionUsuarioTema> controlOptional = controlExposicionUsuarioTemaRepository
+                                                .findByExposicionXTema_IdAndUsuario_Id(exposicionXTema.getId(),
+                                                                usuarioXTemaOptional.get().getId());
+
+                                List<CriterioExposicion> criterios = criterioExposicionRepository
+                                                .findByExposicion_IdAndActivoTrue(exposicion.getId());
+
+                                boolean criteriosCalificados = criterios.stream()
+                                                .map(criterio -> revisionCriterioExposicionRepository
+                                                                .findByExposicionXTema_IdAndCriterioExposicion_IdAndUsuario_Id(
+                                                                                exposicionXTema.getId(),
+                                                                                criterio.getId(),
+                                                                                userDtoCognito.getId()))
+                                                .allMatch(opt -> opt.isPresent()
+                                                                && opt.get().getNota() != null);
+
+                                // Crear DTO
+                                ExposicionTemaMiembrosDto dto = new ExposicionTemaMiembrosDto();
+                                dto.setId_exposicion(exposicionXTema.getId());
+                                dto.setNombre_exposicion(exposicionXTema.getExposicion().getNombre());
+                                dto.setFechahora(datetimeInicio);
+                                dto.setSala(salaNombre);
+                                dto.setEstado(estado);
+                                dto.setId_etapa_formativa(idEtapaFormativa);
+                                dto.setNombre_etapa_formativa(nombreEtapaFormativa);
+                                dto.setTitulo(tema.get().getTitulo());
+                                dto.setCiclo_id(idCiclo);
+                                dto.setCiclo_anio(anioCiclo);
+                                dto.setCiclo_semestre(semestreCiclo);
+                                dto.setEnlace_grabacion(exposicionXTema.getLinkGrabacion());
+                                dto.setEnlace_sesion(exposicionXTema.getLinkExposicion());
+                                dto.setEstado_control(
+                                                controlOptional.map(
+                                                                ControlExposicionUsuarioTema::getEstadoExposicion)
+                                                                .orElse(null));
+                                dto.setMiembros(miembros);
+                                dto.setCriterios_calificados(criteriosCalificados);
+                                result.add(dto);
+                        }
+
+                }
+                return result;
+        }
+
+        @Override
         public ResponseEntity<?> actualizarEstadoExposicionJurado(EstadoExposicionJuradoRequest request) {
                 Map<String, Object> response = new HashMap<>();
 

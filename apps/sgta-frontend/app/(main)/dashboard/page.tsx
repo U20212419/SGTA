@@ -116,6 +116,11 @@ const estadisticas = [
         },
     ],
     asesor: [
+      { title: "Proyectos", 
+        description: "Consulta la información de tus proyectos asesorados", 
+        href: "/asesor/proyectos",
+        icon: FileText,
+      },
       { title: "Temas", 
         description: "Visualiza y gestiona los temas propuestos y asignados", 
         href: "/asesor/temas",
@@ -163,6 +168,11 @@ const estadisticas = [
       },
     ],
     coordinador: [
+      { title: "Proyectos", 
+        description: "Consulta la información de los proyectos en progreso", 
+        href: "/coordinador/proyectos",
+        icon: FileText,
+      },
       { title: "Temas", 
         description: "Gestiona temas de tesis inscritos", 
         href: "/coordinador/temas",

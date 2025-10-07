@@ -18,12 +18,12 @@ import {
 } from "@/components/ui/tooltip";
 import { joinUsersSolicitud } from "@/lib/temas/lib";
 import { titleCase } from "@/lib/utils";
-import { Eye, SquarePen } from "lucide-react";
+import { Eye } from "lucide-react";
+import Link from "next/link";
 import {
   SolicitudGeneral,
   SolicitudState,
 } from "../../types/solicitudes/entities";
-import Link from "next/link";
 
 export function mapEstadoSolToClassName(estado: SolicitudState): string {
   switch (estado) {

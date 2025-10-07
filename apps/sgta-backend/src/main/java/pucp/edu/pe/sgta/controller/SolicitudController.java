@@ -189,4 +189,11 @@ public class SolicitudController {
         DetalleSolicitudCeseTema solicitud = solicitudService.listarDetalleSolicitudCeseTema(idSolicitud);
         return ResponseEntity.ok(solicitud);
     }
+
+    @PostMapping("/solicitarDeleteTema")
+	public void solicitarDeleteTema(@RequestBody Integer temaId, HttpServletRequest request) {
+        String cognitoId = jwtService.extractSubFromRequest(request);
+        System.out.println("Cognito ID: " + cognitoId + ", Tema ID: " + temaId);
+		solicitudService.solicitarDeleteTema(temaId, cognitoId);
+	}
 }

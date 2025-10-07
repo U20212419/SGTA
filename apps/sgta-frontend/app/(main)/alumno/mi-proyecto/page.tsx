@@ -6,16 +6,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Calendar, FileSpreadsheet, FileText, MessageSquare, Users } from "lucide-react";
+import { Calendar, FileSpreadsheet, MessageSquare } from "lucide-react";
 import Link from "next/link";
 
 const cards = [
-  {
+  /*{
     title: "Información del proyecto",
     description: "Visualiza el detalle de tu proyecto",
     href: "/alumno/mi-proyecto/informacion-del-proyecto",
     icon: FileText,
-  },
+  },*/
   {
     title: "Cronograma",
     description: "Consulta y registra tus eventos",
@@ -34,12 +34,12 @@ const cards = [
     href: "/alumno/mi-proyecto/exposiciones",
     icon: MessageSquare,
   },
-  {
+  /*{
     title: "Reuniones",
     description: "Accede al historial de tus reuniones",
     href: "/alumno/mi-proyecto/reuniones",
     icon: Users,
-  },
+  },*/
 ];
 
 export default function AlumnoMiProyectoDashboard() {

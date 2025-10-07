@@ -1213,8 +1213,10 @@ public class TemaServiceImpl implements TemaService {
 				.setParameter("temaId", temaId)
 				.setParameter("comentario", comentario)
 				.getSingleResult();
-
-		saveHistorialTemaChange(aux,aux.getTitulo(),aux.getResumen(),"El asesor " + usuDto.getNombres() + " postuló al tema");
+		
+		String nombreUsuario =  usuDto.getPrimerApellido() + " " + usuDto.getSegundoApellido() + ", " + usuDto.getNombres() + " ("
+				+ usuDto.getCodigoPucp() + ")";
+		saveHistorialTemaChange(aux,aux.getTitulo(),aux.getResumen(),"El asesor " + nombreUsuario + " postuló al tema");
 	}
 
 	@Transactional

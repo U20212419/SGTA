@@ -93,6 +93,13 @@ public class RevisionDocumentoController {
         return revisionDocumentoService.listarRevisionDocumentosPorAsesor(asesorId);
     }
 
+    @GetMapping("/asesor/{temaId}")
+    public List<RevisionDocumentoAsesorDto> listarRevisionDocumentosPorAsesorTema(HttpServletRequest request, @PathVariable Integer temaId) {
+        String asesorId = jwtService.extractSubFromRequest(request);
+        System.out.println("AsesorId extraído del token: " + asesorId);
+        return revisionDocumentoService.listarRevisionDocumentosPorAsesorTema(asesorId, temaId);
+    }
+
     @GetMapping("/revisor")
     public List<RevisionDocumentoRevisorDto> listarRevisionDocumentosPorRevisor(HttpServletRequest request) {
         String revisorId = jwtService.extractSubFromRequest(request);
