@@ -1,4 +1,4 @@
-import { BookOpen, CalendarRange, FileText, School } from "lucide-react";
+import { BookOpen, CalendarRange, FileText, School, ShieldUser } from "lucide-react";
 import Link from "next/link";
 
 export default function ConfiguracionAdminPage() {
@@ -63,6 +63,21 @@ export default function ConfiguracionAdminPage() {
             <h2 className="font-semibold text-lg mb-1">Gestión de Temas</h2>
             <p className="text-gray-500 text-sm">
               Configure embeddings, integraciones OAI y herramientas para la gestión de temas de proyectos de fin de carrera.
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          href="/administrador/configuracion/roles-permisos"
+          className="bg-white rounded-lg shadow p-6 flex items-start gap-4 hover:shadow-md transition-shadow"
+        >
+          <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-[#0F1A3A]">
+            <ShieldUser size={24} />
+          </div>
+          <div>
+            <h2 className="font-semibold text-lg mb-1">Gestión de Roles y Permisos</h2>
+            <p className="text-gray-500 text-sm">
+              Asigne, modifique y revoque roles y permisos a los usuarios para controlar el acceso a las funciones del sistema.
             </p>
           </div>
         </Link>

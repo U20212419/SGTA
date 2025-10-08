@@ -2,9 +2,14 @@ package pucp.edu.pe.sgta.service.inter;
 
 import pucp.edu.pe.sgta.dto.QueryRolResponse;
 import pucp.edu.pe.sgta.dto.RolDto;
+import pucp.edu.pe.sgta.dto.UsuarioDto;
+import pucp.edu.pe.sgta.model.UsuarioXRol;
 
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface RolService {
     
@@ -40,4 +45,20 @@ public interface RolService {
      * @return El rol si existe
      */
     Optional<RolDto> findRolByNombre(String nombre);
+
+    /**
+     * Obtiene todos los usuarios que tienen un rol específico sin paginar
+     * 
+     * @param id ID del rol
+     * @return Lista de IDs de usuarios con ese rol
+     */
+    Page<UsuarioDto> findUsuariosByRolId(Integer id, Pageable pageable);
+
+    /**
+     * Obtiene todos los usuarios que tienen un rol específico
+     * 
+     * @param id ID del rol
+     * @return Lista de IDs de usuarios con ese rol
+     */
+    //Page<UsuarioDto> findUsuariosByRolId(Integer id, Pageable pageable);
 }

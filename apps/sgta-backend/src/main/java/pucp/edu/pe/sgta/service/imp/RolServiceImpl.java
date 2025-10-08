@@ -1,14 +1,20 @@
 package pucp.edu.pe.sgta.service.imp;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import pucp.edu.pe.sgta.dto.QueryRolResponse;
 import pucp.edu.pe.sgta.dto.RolDto;
+import pucp.edu.pe.sgta.dto.UsuarioDto;
 import pucp.edu.pe.sgta.mapper.RolMapper;
+import pucp.edu.pe.sgta.mapper.UsuarioMapper;
 import pucp.edu.pe.sgta.model.Rol;
+import pucp.edu.pe.sgta.model.UsuarioXRol;
 import pucp.edu.pe.sgta.repository.RolRepository;
+import pucp.edu.pe.sgta.repository.UsuarioXRolRepository;
 import pucp.edu.pe.sgta.service.inter.RolService;
 
 import java.util.List;
@@ -17,6 +23,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class RolServiceImpl implements RolService {
+    @Autowired
+    private UsuarioXRolRepository usuarioXRolRepository;
 
     private final RolRepository rolRepository;
 
@@ -70,4 +78,29 @@ public class RolServiceImpl implements RolService {
         return rolRepository.findByNombre(nombre)
                 .map(RolMapper::toDto);
     }
+
+    @Override
+    public Page<UsuarioDto> findUsuariosByRolId(Integer id, Pageable pageable) {
+        Optional<Rol> rolOpt = rolRepository.findById(id);
+        if (rolOpt.isPresent()) {
+            List<UsuarioXRol> usuarioXRols = usuarioXRolRepository.findByRolIdAndActivoTrue(id);
+            List<UsuarioDto> usuarios = usuarioXRols.stream()
+                    .map(UsuarioXRol::getUsuario)
+                    .map(UsuarioMapper::toDto)
+                    .collect(Collectors.toList());
+            
+            return new PageImpl<>(usuarios, pageable, usuarios.size());
+        }
+        return Page.empty(pageable);
+    }
+
+    /*@Override
+    public Page<UsuarioDto> findUsuariosByRolId(Integer id, Pageable pageable) {
+        Optional<Rol> rolOpt = rolRepository.findById(id);
+        if (rolOpt.isPresent()) {
+            Page<UsuarioXRol> usuarioXRolesPage = usuarioXRolRepository.findByRolIdAndActivoTrue(id, pageable);
+            return usuarioXRolesPage.map(usuarioXRol -> UsuarioMapper.toDto(usuarioXRol.getUsuario()));
+        }
+        return Page.empty(pageable);
+    }*/
 }

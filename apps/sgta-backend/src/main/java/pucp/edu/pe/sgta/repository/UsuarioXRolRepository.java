@@ -1,9 +1,13 @@
 package pucp.edu.pe.sgta.repository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import pucp.edu.pe.sgta.dto.temas.SolicitudTemaDto.Usuario;
 import pucp.edu.pe.sgta.model.UsuarioXRol;
 
 import java.util.Collection;
@@ -26,6 +30,8 @@ public interface UsuarioXRolRepository extends JpaRepository<UsuarioXRol, Intege
     );
     List<UsuarioXRol> findByUsuarioIdAndActivoTrue(Integer usuarioId);
     List<UsuarioXRol> findByUsuarioId(Integer usuarioId);
+    List<UsuarioXRol> findByRolIdAndActivoTrue(Integer rolId);
+    //Page<UsuarioXRol> findByRolIdAndActivoTrue(Integer rolId, Pageable pageable);
     @Modifying
     @Query("DELETE FROM UsuarioXRol ur WHERE ur.usuario.id = :usuarioId")
     void deleteByUsuarioId(@Param("usuarioId") Integer usuarioId);
