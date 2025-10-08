@@ -232,6 +232,3 @@ extensionUninstalled.js
 kerberos.node
 tree-sitter-*.wasm
 codicon.css
-
-# Spring config
-application*.properties
