@@ -136,12 +136,23 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                         .map(obj -> (String) obj[1])
                                         .collect(Collectors.toList());
 
-                        Instant fechaAsignacionInstant = (Instant) row[9];
-                        OffsetDateTime fechaAsignacion = fechaAsignacionInstant
-                                        .atOffset(OffsetDateTime.now().getOffset());
+                        OffsetDateTime fechaAsignacion = null;
+                        Object fechaAsignacionRaw = row[9];
+                        if (fechaAsignacionRaw instanceof OffsetDateTime) {
+                                fechaAsignacion = (OffsetDateTime) fechaAsignacionRaw;
+                        } else if (fechaAsignacionRaw instanceof Instant) {
+                                fechaAsignacion = ((Instant) fechaAsignacionRaw).atOffset(ZoneOffset.UTC);
+                        } else if (fechaAsignacionRaw instanceof java.sql.Timestamp) {
+                                fechaAsignacion = ((java.sql.Timestamp) fechaAsignacionRaw).toInstant().atOffset(ZoneOffset.UTC);
+                        }
 
                         Usuario usuarioEncontrado = usuarioRepository.findById(((Number) row[0]).intValue())
                                         .orElse(null);
+
+                        String tipoDedicacionIniciales = null;
+                        if (usuarioEncontrado != null && usuarioEncontrado.getTipoDedicacion() != null) {
+                                tipoDedicacionIniciales = usuarioEncontrado.getTipoDedicacion().getIniciales();
+                        }
 
                         MiembroJuradoDto dto = new MiembroJuradoDto(
                                         ((Number) row[0]).intValue(), // usuario_id
@@ -152,7 +163,7 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                         (String) row[5], // correo_electronico
                                         (String) row[6], // nivel_estudios
                                         ((Number) row[7]).intValue(), // cantidad_temas_asignados
-                                        usuarioEncontrado.getTipoDedicacion().getIniciales(),
+                                        tipoDedicacionIniciales,
                                         (boolean) row[8],
                                         fechaAsignacion, // fecha_asignacion convertida a OffsetDateTime
                                         especialidades);
@@ -179,12 +190,23 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                         .map(obj -> (String) obj[1])
                                         .collect(Collectors.toList());
 
-                        Instant fechaAsignacionInstant = (Instant) row[9];
-                        OffsetDateTime fechaAsignacion = fechaAsignacionInstant
-                                        .atOffset(OffsetDateTime.now().getOffset());
+                        OffsetDateTime fechaAsignacion = null;
+                        Object fechaAsignacionRaw = row[9];
+                        if (fechaAsignacionRaw instanceof OffsetDateTime) {
+                                fechaAsignacion = (OffsetDateTime) fechaAsignacionRaw;
+                        } else if (fechaAsignacionRaw instanceof Instant) {
+                                fechaAsignacion = ((Instant) fechaAsignacionRaw).atOffset(ZoneOffset.UTC);
+                        } else if (fechaAsignacionRaw instanceof java.sql.Timestamp) {
+                                fechaAsignacion = ((java.sql.Timestamp) fechaAsignacionRaw).toInstant().atOffset(ZoneOffset.UTC);
+                        }
 
                         Usuario usuarioEncontrado = usuarioRepository.findById(((Number) row[0]).intValue())
                                         .orElse(null);
+
+                        String tipoDedicacionIniciales = null;
+                        if (usuarioEncontrado != null && usuarioEncontrado.getTipoDedicacion() != null) {
+                                tipoDedicacionIniciales = usuarioEncontrado.getTipoDedicacion().getIniciales();
+                        }
 
                         MiembroJuradoDto dto = new MiembroJuradoDto(
                                         ((Number) row[0]).intValue(), // usuario_id
@@ -195,7 +217,7 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                         (String) row[5], // correo_electronico
                                         (String) row[6], // nivel_estudios
                                         ((Number) row[7]).intValue(), // cantidad_temas_asignados
-                                        usuarioEncontrado.getTipoDedicacion().getIniciales(),
+                                        tipoDedicacionIniciales,
                                         (boolean) row[8],
                                         fechaAsignacion, // fecha_asignacion convertida a OffsetDateTime
                                         especialidades);
@@ -217,12 +239,23 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                         .map(obj -> (String) obj[1])
                                         .collect(Collectors.toList());
 
-                        Instant fechaAsignacionInstant = (Instant) row[9];
-                        OffsetDateTime fechaAsignacion = fechaAsignacionInstant
-                                        .atOffset(OffsetDateTime.now().getOffset());
+                        OffsetDateTime fechaAsignacion = null;
+                        Object fechaAsignacionRaw = row[9];
+                        if (fechaAsignacionRaw instanceof OffsetDateTime) {
+                                fechaAsignacion = (OffsetDateTime) fechaAsignacionRaw;
+                        } else if (fechaAsignacionRaw instanceof Instant) {
+                                fechaAsignacion = ((Instant) fechaAsignacionRaw).atOffset(ZoneOffset.UTC);
+                        } else if (fechaAsignacionRaw instanceof java.sql.Timestamp) {
+                                fechaAsignacion = ((java.sql.Timestamp) fechaAsignacionRaw).toInstant().atOffset(ZoneOffset.UTC);
+                        }
 
                         Usuario usuarioEncontrado = usuarioRepository.findById(((Number) row[0]).intValue())
                                         .orElse(null);
+
+                        String tipoDedicacionIniciales = null;
+                        if (usuarioEncontrado != null && usuarioEncontrado.getTipoDedicacion() != null) {
+                                tipoDedicacionIniciales = usuarioEncontrado.getTipoDedicacion().getIniciales();
+                        }
 
                         MiembroJuradoDto dto = new MiembroJuradoDto(
                                         ((Number) row[0]).intValue(), // usuario_id
@@ -233,7 +266,7 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                         (String) row[5], // correo_electronico
                                         (String) row[6], // nivel_estudios
                                         ((Number) row[7]).intValue(), // cantidad_temas_asignados
-                                        usuarioEncontrado.getTipoDedicacion().getIniciales(),
+                                        tipoDedicacionIniciales,
                                         (boolean) row[8],
                                         fechaAsignacion, // fecha_asignacion convertida a OffsetDateTime
                                         especialidades);
