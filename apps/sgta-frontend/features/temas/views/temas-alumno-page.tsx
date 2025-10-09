@@ -24,10 +24,9 @@ import { useAuthStore } from "@/features/auth/store/auth-store";
 import { PostulacionesTable } from "@/features/temas/components/alumno/mis-postulaciones-table";
 import { PropuestasTable } from "@/features/temas/components/alumno/propuestas-table";
 import { TemaCard } from "@/features/temas/components/alumno/tema-inscrito-card";
-import { Plus } from "lucide-react";
+import { CheckSquare, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-
 export interface Tesista {
   id: number;
   nombres: string;
@@ -154,8 +153,18 @@ const MisTemasPage = () => {
         <TabsContent value="propuestas">
           <Card>
             <CardHeader>
-              <CardTitle>Mis Propuestas</CardTitle>
-              <CardDescription>Temas que has propuesto</CardDescription>
+              <div className="flex justify-between items-center">
+                <div className="block">
+                <CardTitle>Mis Propuestas</CardTitle>
+                <CardDescription>Temas que has propuesto</CardDescription>
+                </div>
+                <Link href="/alumno/temas/postulaciones-de-asesores">
+                  <Button variant="outline" >
+                    <CheckSquare/>
+                    Ver postulaciones
+                  </Button>
+                </Link>
+              </div>
             </CardHeader>
             <CardContent>
               <PropuestasTable />
