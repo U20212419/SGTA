@@ -210,9 +210,79 @@ export default function ConfiguracionUsuariosPage() {
   return allWordsInFullName || exactNameMatch || codeOrEmailMatch;
 });
 
+  // Generar Excel de ejemplo para descargar
+  const descargarEjemploExcel = () => {
+    let csvContent = "";
+    let filename = "";
+
+    if (activeTab === "alumnos") {
+      // Para alumnos (sin columna de dedicación)
+      csvContent = "Nombres,Primer Apellido,Segundo Apellido,Correo Electrónico,Código PUCP\n";
+      csvContent += "Juan,Pérez,García,juan.perez@pucp.edu.pe,20201234\n";
+      csvContent += "María,López,Sánchez,maria.lopez@pucp.edu.pe,20201235\n";
+      csvContent += "Pedro,Ramírez,Torres,pedro.ramirez@pucp.edu.pe,20201236\n";
+      filename = "ejemplo_alumnos.csv";
+    } else {
+      // Para profesores (con columna de dedicación)
+      csvContent = "Nombres,Primer Apellido,Segundo Apellido,Correo Electrónico,Código PUCP,Iniciales Dedicación\n";
+      csvContent += "Carlos,González,Ruiz,carlos.gonzalez@pucp.edu.pe,20151234,TC\n";
+      csvContent += "Ana,Martínez,Flores,ana.martinez@pucp.edu.pe,20151235,TP\n";
+      csvContent += "Luis,Fernández,Vega,luis.fernandez@pucp.edu.pe,20151236,TPA\n";
+      filename = `ejemplo_${activeTab}.csv`;
+    }
+
+    // Crear blob y descargar
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", filename);
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const uploadUsuariosMasivo = async (file: File) => {
     const formData = new FormData();
     formData.append("archivo", file);
+
+    // Configurar datosExtra según el tab activo
+    let tipoUsuarioNombre = "alumno";
+    let rolesIds: number[] = [];
+
+    switch (activeTab) {
+      case "alumnos":
+        tipoUsuarioNombre = "alumno";
+        rolesIds = [6]; // Rol Alumno
+        break;
+      case "asesores":
+        tipoUsuarioNombre = "profesor";
+        rolesIds = [1]; // Rol Asesor
+        break;
+      case "jurados":
+        tipoUsuarioNombre = "profesor";
+        rolesIds = [2]; // Rol Jurado
+        break;
+      case "revisores":
+        tipoUsuarioNombre = "profesor";
+        rolesIds = [3]; // Rol Revisor
+        break;
+    }
+
+    // Usar la carrera del coordinador automáticamente
+    const datosExtra = {
+      tipoUsuarioNombre,
+      carreras: carreras.length > 0 ? carreras : [{ carreraId: 1, esCoordinador: false }],
+      rolesIds,
+      tipoDedicacionId: tipoUsuarioNombre === "profesor" ? 1 : undefined,
+    };
+
+    // Agregar datosExtra como JSON blob
+    const datosExtraBlob = new Blob([JSON.stringify(datosExtra)], {
+      type: "application/json",
+    });
+    formData.append("datosExtra", datosExtraBlob);
 
     try {
       const response = await axiosInstance.post(
@@ -224,8 +294,6 @@ export default function ConfiguracionUsuariosPage() {
           },
         },
       );
-      // Manejar la respuesta, por ejemplo:
-      // setUsers([...users, ...response.data]);
       return response.data;
     } catch (error) {
       console.error("Error al cargar usuarios masivamente:", error);
@@ -450,13 +518,17 @@ export default function ConfiguracionUsuariosPage() {
     }
 
     try {
-      const nuevosUsuarios = await uploadUsuariosMasivo(selectedFile);
-      setUsers([...users, ...nuevosUsuarios]);
+      await uploadUsuariosMasivo(selectedFile);
+      // Recargar la lista de usuarios después de la carga exitosa
+      await fetchUsuarios();
       setIsUploadDialogOpen(false);
       setSelectedFile(null);
-    } catch (error) {
+      setIsConfirmUploadChecked(false);
+      setUploadError(null);
+    } catch (error: any) {
       console.error("Error al cargar usuarios masivamente:", error);
-      setUploadError("Error al cargar usuarios masivamente");
+      const errorMessage = error.response?.data?.message || "Error al cargar usuarios masivamente";
+      setUploadError(errorMessage);
     }
   };
 
@@ -817,12 +889,10 @@ export default function ConfiguracionUsuariosPage() {
       <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
-            <DialogTitle>Carga Masiva de Usuarios</DialogTitle>
+            <DialogTitle>Carga Masiva de {activeTab === "alumnos" ? "Alumnos" : activeTab === "asesores" ? "Asesores" : activeTab === "jurados" ? "Jurados" : "Revisores"}</DialogTitle>
             <DialogDescription>
-              Cargue un archivo con la lista de usuarios, asegúrese de que el
-              archivo siga el siguiente formato:<br></br>
-              Nombres ApellidoPaterno ApellidoMaterno Correo CodigoPUCP
-              TipoUsuario
+              Cargue un archivo CSV o Excel con los usuarios. Los usuarios se
+              registrarán automáticamente con la carrera del coordinador.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -831,6 +901,14 @@ export default function ConfiguracionUsuariosPage() {
                 Extensiones soportadas:{" "}
                 <span className="font-medium">.csv, .xlsx</span>
               </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={descargarEjemploExcel}
+              >
+                <FileSpreadsheet className="h-4 w-4 mr-2" />
+                Descargar Ejemplo
+              </Button>
             </div>
 
             <div className="border-2 border-dashed rounded-lg p-6 text-center">
