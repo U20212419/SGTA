@@ -8,6 +8,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import {
   EstadoJurado,
   JuradoViewModel,
 } from "@/features/jurado/types/juradoDetalle.types";
@@ -115,97 +121,113 @@ const JuradosView = () => {
     allJuradosData,
   ]);
 
-  return (
-    <div>
+  return (    
+    <div className="flex flex-col gap-4">
       <div className="flex h-[60px] pt-[15px] pr-[20px] pb-[10px] items-center gap-[10px] self-stretch">
         <h1 className="text-[#042354] font-montserrat text-[24px] font-semibold leading-[32px] tracking-[-0.144px]">
           Miembros de Jurado
         </h1>
       </div>
-      <div className="flex flex-wrap gap-3 items-center">
-        <Input
-          placeholder="Ingrese el nombre, código o correo electrónico del usuario"
-          className="flex w-[447px] h-[44px] px-3 py-2 items-center gap-2 border border-[#E2E6F0] rounded-none bg-background resize-none"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              setAppliedSearchTerm(searchTerm);
-              setHasSearched(true);
-            }
-          }}
-        />
+      <Tabs defaultValue="jurados" className="flex flex-col gap-4">
+        <TabsList>
+          <TabsTrigger value="jurados">Jurados</TabsTrigger>
+          <TabsTrigger value="solicitudes">Solicitudes</TabsTrigger>
+        </TabsList>
+        <TabsContent
+          value="jurados"
+          className="flex flex-col gap-4"
+        >
 
-        <div className="flex flex-col w-[250px] h-[80px] items-start gap-[6px] flex-shrink-0">
-          <label className="text-sm font-medium">Tipo de Dedicación</label>
-          <Select onValueChange={(val) => setSelectedDedication(val)}>
-            <SelectTrigger className="h-[80px] w-full border border-[#E2E6F0] rounded-md">
-              <SelectValue placeholder="Todos" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="TODOS">Todos</SelectItem>
-              {dedication.map((tipo) => (
-                <SelectItem key={tipo.id} value={tipo.iniciales}>
-                  {tipo.descripcion}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+          <div className="flex flex-wrap gap-3 items-center">
+            <Input
+              placeholder="Ingrese el nombre, código o correo electrónico del usuario"
+              className="flex w-[447px] h-[44px] px-3 py-2 items-center gap-2 border border-[#E2E6F0] rounded-none bg-background resize-none"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  setAppliedSearchTerm(searchTerm);
+                  setHasSearched(true);
+                }
+              }}
+            />
 
-        <div className="flex flex-col w-[250px] h-[80px] items-start gap-[6px] flex-shrink-0">
-          <label className="text-sm font-medium">Área de Especialidad</label>
-          <Select onValueChange={(val) => setSpecialty(val)}>
-            <SelectTrigger className="h-[68px] w-full">
-              <SelectValue placeholder="Todos" />
-            </SelectTrigger>
-            <SelectContent className="max-h-48 overflow-y-auto">
-              <SelectItem value="TODOS">Todos</SelectItem>
-              {areasEspecialidad.map((area) => (
-                <SelectItem key={area.id} value={area.nombre}>
-                  {area.nombre.charAt(0).toUpperCase() + area.nombre.slice(1)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+            <div className="flex flex-col w-[250px] h-[80px] items-start gap-[6px] flex-shrink-0">
+              <label className="text-sm font-medium">Tipo de Dedicación</label>
+              <Select onValueChange={(val) => setSelectedDedication(val)}>
+                <SelectTrigger className="h-[80px] w-full border border-[#E2E6F0] rounded-md">
+                  <SelectValue placeholder="Todos" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="TODOS">Todos</SelectItem>
+                  {dedication.map((tipo) => (
+                    <SelectItem key={tipo.id} value={tipo.iniciales}>
+                      {tipo.descripcion}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-        <div className="flex flex-col w-[107px] h-[80px] items-start gap-[6px] flex-shrink-0">
-          <label className="text-sm font-medium">Estado</label>
-          <Select onValueChange={(val) => setStatus(val as EstadoJurado)}>
-            <SelectTrigger className="h-[68px] w-full">
-              <SelectValue placeholder="Todos" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={EstadoJurado.TODOS}>Todos</SelectItem>
-              <SelectItem value={EstadoJurado.ACTIVO}>Activo</SelectItem>
-              <SelectItem value={EstadoJurado.INACTIVO}>Inactivo</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-      {loadingJurados ? (
-        <div className="text-center mt-10">
-          <p className="text-gray-500 animate-pulse">
-            Cargando miembros de jurado...
-          </p>
-        </div>
-      ) : juradosData.length === 0 ? (
-        <div className="text-center text-gray-400 mt-5">
-          <p>
-            No hay miembros de jurados disponibles que coincidan con los filtros
-            aplicados.
-          </p>
-        </div>
-      ) : (
-        <TableJurados
-          juradosData={juradosData}
-          onOpenModal={(id) => {
-            setSelectedJuradoId(id);
-            setModalOpen(true);
-          }}
-        />
-      )}
+            <div className="flex flex-col w-[250px] h-[80px] items-start gap-[6px] flex-shrink-0">
+              <label className="text-sm font-medium">Área de Especialidad</label>
+              <Select onValueChange={(val) => setSpecialty(val)}>
+                <SelectTrigger className="h-[68px] w-full">
+                  <SelectValue placeholder="Todos" />
+                </SelectTrigger>
+                <SelectContent className="max-h-48 overflow-y-auto">
+                  <SelectItem value="TODOS">Todos</SelectItem>
+                  {areasEspecialidad.map((area) => (
+                    <SelectItem key={area.id} value={area.nombre}>
+                      {area.nombre.charAt(0).toUpperCase() + area.nombre.slice(1)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex flex-col w-[107px] h-[80px] items-start gap-[6px] flex-shrink-0">
+              <label className="text-sm font-medium">Estado</label>
+              <Select onValueChange={(val) => setStatus(val as EstadoJurado)}>
+                <SelectTrigger className="h-[68px] w-full">
+                  <SelectValue placeholder="Todos" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={EstadoJurado.TODOS}>Todos</SelectItem>
+                  <SelectItem value={EstadoJurado.ACTIVO}>Activo</SelectItem>
+                  <SelectItem value={EstadoJurado.INACTIVO}>Inactivo</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          {loadingJurados ? (
+            <div className="text-center mt-10">
+              <p className="text-gray-500 animate-pulse">
+                Cargando miembros de jurado...
+              </p>
+            </div>
+          ) : juradosData.length === 0 ? (
+            <div className="text-center text-gray-400 mt-5">
+              <p>
+                No hay miembros de jurados disponibles que coincidan con los
+                filtros aplicados.
+              </p>
+            </div>
+          ) : (
+            <TableJurados
+              juradosData={juradosData}
+              onOpenModal={(id) => {
+                setSelectedJuradoId(id);
+                setModalOpen(true);
+              }}
+            />
+          )}
+        </TabsContent>
+        <TabsContent value="solicitudes">
+          <div className="py-6" />
+        </TabsContent>
+      </Tabs>
+      
       <ModalEliminarMiembroJurado
         open={modalOpen}
         juradoId={selectedJuradoId!}
