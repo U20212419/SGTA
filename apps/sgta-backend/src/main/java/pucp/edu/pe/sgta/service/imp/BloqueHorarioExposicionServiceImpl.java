@@ -200,6 +200,7 @@ public class BloqueHorarioExposicionServiceImpl implements BloqueHorarioExposici
             ListBloqueHorarioExposicionSimpleDTO dto = new ListBloqueHorarioExposicionSimpleDTO();
 
             dto.setIdBloque(((Number) rowEjemplo[0]).intValue());
+            dto.setIdExposicion((Integer) exposicionId);
             dto.setIdJornadaExposicionSala((Integer) rowEjemplo[1]);
             dto.setEsBloqueReservado((Boolean) rowEjemplo[3]);
             dto.setEsBloqueBloqueado((Boolean) rowEjemplo[4]);
@@ -250,9 +251,8 @@ public class BloqueHorarioExposicionServiceImpl implements BloqueHorarioExposici
             mapper.registerModule(new JavaTimeModule());
             String jsonString = mapper.writeValueAsString(bloquesList);
 
-            bloqueHorarioExposicionRepository.updateBloquesExposicionNextPhase(jsonString);
 
-            System.out.println(bloquesList);
+            bloqueHorarioExposicionRepository.updateBloquesExposicionNextPhase(jsonString);
 
             List<ListBloqueHorarioExposicionSimpleDTO> bloquesCambiado = new ArrayList<>();
             System.out.println("==================================================================");
@@ -283,13 +283,12 @@ public class BloqueHorarioExposicionServiceImpl implements BloqueHorarioExposici
             String resultado = bloqueHorarioExposicionRepository.updateBloquesCambidos(jsonString2);
 
             System.out.println("==================================================================");
-            System.out.println("Resultado de la función: " + resultado);
+            System.out.println("Resultado:" + resultado);
             if (origen == 1)
                 return true;
             HttpSession session = request.getSession(false);
             if (session == null)
                 throw new RuntimeException("No hay sesión activa");
-
             String accessToken = (String) session.getAttribute("googleAccessToken");
             if (accessToken == null)
                 throw new RuntimeException("No hay access token en sesión");
