@@ -1,6 +1,7 @@
 
 package pucp.edu.pe.sgta.controller;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -13,13 +14,17 @@ import pucp.edu.pe.sgta.dto.RolDto;
 import pucp.edu.pe.sgta.dto.UsuarioDto;
 import pucp.edu.pe.sgta.model.UsuarioXRol;
 import pucp.edu.pe.sgta.service.inter.RolService;
+import pucp.edu.pe.sgta.service.inter.UsuarioService;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 @RestController
 @RequestMapping("/rol")
 public class RolController {
+    @Autowired
+    private UsuarioService usuarioService;
 
     private final RolService rolService;
 
@@ -95,4 +100,41 @@ public class RolController {
         List<UsuarioDto> usuarios = rolService.findUsuariosByRolIdNonPaginated(id);
         return ResponseEntity.ok(usuarios);
     }*/
+
+    @PutMapping("/update/{id}")
+    public ResponseEntity<String> updateRolById(@PathVariable Integer id, @RequestBody RolDto rolDto) {
+        try {
+            rolService.updateRol(id, rolDto);
+            return new ResponseEntity<>("Rol actualizado exitosamente", HttpStatus.OK);
+        } catch (NoSuchElementException e) {
+            return new ResponseEntity<>("Rol no encontrado: " + e.getMessage(), HttpStatus.NOT_FOUND);
+        } catch (Exception e) {
+            return new ResponseEntity<>("Error al actualizar el rol: " + e.getMessage(),
+                    HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @PostMapping("/{rolId}/usuarios/{usuarioId}")
+    public ResponseEntity<?> assignUserToRol(@PathVariable Integer rolId, @PathVariable Integer usuarioId) {
+        try {
+            usuarioService.assignRoleToUser(usuarioId, rolId);
+            return ResponseEntity.ok("Usuario asignado al rol exitosamente.");
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error al asignar el rol.");
+        }
+    }
+
+    @DeleteMapping("/{rolId}/usuarios/{usuarioId}")
+    public ResponseEntity<?> removeUserFromRol(@PathVariable Integer rolId, @PathVariable Integer usuarioId) {
+        try {
+            usuarioService.removeRoleFromUser(usuarioId, rolId);
+            return ResponseEntity.noContent().build(); // 204 No Content es estándar para DELETE exitoso
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error al quitar el rol.");
+        }
+    }
 }

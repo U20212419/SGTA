@@ -9,15 +9,18 @@ import org.springframework.stereotype.Service;
 import pucp.edu.pe.sgta.dto.QueryRolResponse;
 import pucp.edu.pe.sgta.dto.RolDto;
 import pucp.edu.pe.sgta.dto.UsuarioDto;
+import pucp.edu.pe.sgta.dto.temas.SolicitudTemaDto.Usuario;
 import pucp.edu.pe.sgta.mapper.RolMapper;
 import pucp.edu.pe.sgta.mapper.UsuarioMapper;
 import pucp.edu.pe.sgta.model.Rol;
 import pucp.edu.pe.sgta.model.UsuarioXRol;
 import pucp.edu.pe.sgta.repository.RolRepository;
+import pucp.edu.pe.sgta.repository.UsuarioRepository;
 import pucp.edu.pe.sgta.repository.UsuarioXRolRepository;
 import pucp.edu.pe.sgta.service.inter.RolService;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -25,6 +28,9 @@ import java.util.stream.Collectors;
 public class RolServiceImpl implements RolService {
     @Autowired
     private UsuarioXRolRepository usuarioXRolRepository;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
 
     private final RolRepository rolRepository;
 
@@ -103,4 +109,15 @@ public class RolServiceImpl implements RolService {
         }
         return Page.empty(pageable);
     }*/
+
+    @Override
+    public void updateRol(Integer id, RolDto rolDto) {
+        rolRepository.findById(id).ifPresentOrElse(rol -> {
+            rol.setNombre(rolDto.getNombre());
+            rol.setDescripcion(rolDto.getDescripcion());
+            rolRepository.save(rol);
+        }, () -> {
+            throw new NoSuchElementException("Rol con ID " + id + " no encontrado.");
+        });
+    }
 }

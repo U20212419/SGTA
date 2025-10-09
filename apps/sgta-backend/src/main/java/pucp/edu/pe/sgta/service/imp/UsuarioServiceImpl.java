@@ -1914,4 +1914,86 @@ public class UsuarioServiceImpl implements UsuarioService {
         }
         return Optional.ofNullable(principal.getCarrera());
     }
+
+    @Override
+    public List<UsuarioDto> searchByQuery(String query) {
+        // Llama al nuevo método del repositorio
+        List<Usuario> usuarios = usuarioRepository.searchByQuery(query);
+        
+        // Convierte la lista de entidades a una lista de DTOs
+        return usuarios.stream()
+                .map(UsuarioMapper::toDto)
+                .collect(Collectors.toList());
+    }
+
+    // MÉTODO GENÉRICO PARA ASIGNAR CUALQUIER ROL
+    @Transactional
+    public void assignRoleToUser(Integer userId, Integer rolId) {
+        Usuario usuario = usuarioRepository.findById(userId)
+                .orElseThrow(() -> new NoSuchElementException("Usuario no encontrado con ID: " + userId));
+        
+        Rol rol = rolRepository.findById(rolId)
+                .orElseThrow(() -> new NoSuchElementException("Rol no encontrado con ID: " + rolId));
+
+        // Busca si ya existe una relación, incluso inactiva
+        Optional<UsuarioXRol> relacionOpt = usuarioXRolRepository.findByUsuarioIdAndRolId(userId, rolId);
+
+        if (relacionOpt.isPresent()) {
+            UsuarioXRol relacion = relacionOpt.get();
+            if (!relacion.getActivo()) {
+                relacion.setActivo(true); // Si estaba inactiva, la reactivamos
+                usuarioXRolRepository.save(relacion);
+            }
+            // Si ya estaba activa, no hacemos nada
+        } else {
+            // Si no existe, creamos una nueva relación
+            UsuarioXRol nuevaRelacion = new UsuarioXRol();
+            nuevaRelacion.setUsuario(usuario);
+            nuevaRelacion.setRol(rol);
+            nuevaRelacion.setActivo(true);
+            usuarioXRolRepository.save(nuevaRelacion);
+        }
+        
+        // Lógica de Cognito (si aplica)
+        if (usuario.getIdCognito() != null) {
+            String grupoCognito = getCognitoGroupNameFromRol(rol);
+            cognitoService.agregarUsuarioAGrupo(usuario.getIdCognito(), grupoCognito);
+        }
+    }
+
+    // MÉTODO GENÉRICO PARA QUITAR CUALQUIER ROL
+    @Transactional
+    public void removeRoleFromUser(Integer userId, Integer rolId) {
+        Rol rol = rolRepository.findById(rolId)
+                .orElseThrow(() -> new NoSuchElementException("Rol no encontrado con ID: " + rolId));
+                
+        // Buscamos la relación para desactivarla (soft delete)
+        usuarioXRolRepository.findByUsuarioIdAndRolId(userId, rolId).ifPresent(relacion -> {
+            if (relacion.getActivo()) {
+                relacion.setActivo(false);
+                usuarioXRolRepository.save(relacion);
+                
+                // Lógica de Cognito (si aplica)
+                if (relacion.getUsuario().getIdCognito() != null) {
+                    String grupoCognito = getCognitoGroupNameFromRol(rol);
+                    cognitoService.eliminarUsuarioDeGrupo(relacion.getUsuario().getIdCognito(), grupoCognito);
+                }
+            }
+        });
+    }
+
+    private String getCognitoGroupNameFromRol(Rol rol) {
+        String nombreRolDB = rol.getNombre().toLowerCase();
+        
+        // Excepciones y mapeos especiales
+        switch (nombreRolDB) {
+            case "miembro de comité":
+                return "comite";
+            // case "otro rol especial":
+            //     return "otro-grupo-cognito";
+            default:
+                // Si no es un caso especial, devuelve el nombre en minúsculas como antes
+                return nombreRolDB;
+        }
+    }
 }

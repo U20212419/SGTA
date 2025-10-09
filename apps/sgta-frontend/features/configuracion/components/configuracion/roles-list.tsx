@@ -41,7 +41,8 @@ export const RolesList = forwardRef<RolesListRef>(({}, ref) => {
       }
       
       const data: Rol[] = await response.data;
-      setRoles(data);
+      const sortedData = data.sort((a, b) => a.id - b.id);
+      setRoles(sortedData);
 
     } catch (err: any) {
       setError(`No se pudieron cargar los roles. Error: ${err.message}`);
@@ -84,7 +85,7 @@ export const RolesList = forwardRef<RolesListRef>(({}, ref) => {
             <table className="w-full border-collapse">
                 <thead>
                     <tr className="bg-gray-50 text-left">
-                        <th className="px-4 py-3 text-sm font-medium text-gray-500">Código</th>
+                        <th className="px-4 py-3 text-sm font-medium text-gray-500">ID</th>
                         <th className="px-4 py-3 text-sm font-medium text-gray-500">Nombre</th>
                         <th className="px-4 py-3 text-sm font-medium text-gray-500">Descripción</th>
                         <th className="px-4 py-3 text-sm font-medium text-gray-500">Estado</th>
@@ -105,12 +106,12 @@ export const RolesList = forwardRef<RolesListRef>(({}, ref) => {
                     </td>
                     <td className="px-4 py-3 text-sm">
                         <div className="flex gap-2">
-                        <Link href={`/administrador/configuracion/roles-permisos/${rol.id}`}>
+                        <Link href={`/administrador/configuracion/roles/${rol.id}`}>
                             <Button variant="ghost" size="icon" className="h-8 w-8">
                             <Eye size={16} />
                             </Button>
                         </Link>
-                        <Link href={`/administrador/configuracion/roles-permisos/${rol.id}/editar`}>
+                        <Link href={`/administrador/configuracion/roles/${rol.id}/editar`}>
                             <Button variant="ghost" size="icon" className="h-8 w-8">
                             <Edit size={16} />
                             </Button>

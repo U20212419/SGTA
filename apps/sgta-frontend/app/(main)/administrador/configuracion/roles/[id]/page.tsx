@@ -14,7 +14,6 @@ interface Rol {
   nombre: string;
   descripcion: string;
   activo: boolean;
-  fechaCreacion: string;
   fechaModificacion: string;
 }
 
@@ -102,56 +101,6 @@ export default function DetalleRolPage({ params }: { params: Promise<{ id: strin
     loadUsuarios();
   }, [params, currentPage]);
 
-  /*useEffect(() => {
-    const loadRolAndUsuarios = async () => {
-        const resolvedParams = await params;
-        const rolId = parseInt(resolvedParams.id);
-            
-        if (isNaN(rolId)) {
-            setError("ID de rol inválido.");
-            setLoading(false);
-            return;
-        }
-
-        setLoading(true);
-        setLoadingUsuarios(true); 
-        setError(null);
-        setErrorUsuarios(null);
-
-        try {
-            // Cargar el detalle del rol
-            const response = await axiosInstance.get(`/rol/${rolId}`);
-            const rolData: Rol = response.data;
-            
-            setRol(rolData);
-
-            try {
-                setLoadingUsuarios(true);
-                const usersResponse = await axiosInstance.get(`/rol/${rolId}/usuarios?page=${currentPage}&size=5`);
-                setUsuarios(usersResponse.data.content);
-                setTotalPages(usersResponse.data.totalPages);
-                setTotalElements(usersResponse.data.totalElements);
-            } catch (userErr) {
-                setErrorUsuarios("No se pudieron cargar los usuarios asociados.");
-                console.error("Error al cargar usuarios:", userErr);
-            }
-
-        } catch (err: any) {
-            if (err.response && err.response.status === 404) {
-                setError("El rol solicitado no existe.");
-            } else {
-                setError("Error al cargar el detalle del rol.");
-                console.error("Error al cargar el rol:", err);
-            }
-        } finally {
-            setLoading(false);
-            setLoadingUsuarios(false);
-        }
-    };
-
-    loadRolAndUsuarios();
-  }, [params, currentPage]); // Dependencia clave: rolId*/
-
   // --- Estados de Carga y Error ---
 
   if (loading) {
@@ -167,7 +116,7 @@ export default function DetalleRolPage({ params }: { params: Promise<{ id: strin
     return (
       <div className="max-w-6xl mx-auto py-8">
         <div className="flex items-center gap-4 mb-6">
-          <Link href="/administrador/configuracion/roles-permisos">
+          <Link href="/administrador/configuracion/roles">
             <Button variant="ghost" size="icon">
               <ArrowLeft size={20} />
             </Button>
@@ -194,7 +143,7 @@ export default function DetalleRolPage({ params }: { params: Promise<{ id: strin
   return (
     <div className="max-w-6xl mx-auto">
       <div className="flex items-center gap-4 mb-6">
-        <Link href="/administrador/configuracion/roles-permisos">
+        <Link href="/administrador/configuracion/roles">
           <Button variant="ghost" size="icon">
             <ArrowLeft size={20} />
           </Button>
@@ -211,7 +160,7 @@ export default function DetalleRolPage({ params }: { params: Promise<{ id: strin
               {rol.activo ? "Activo" : "Inactivo"}
             </Badge>
           </div>
-          <Link href={`/administrador/configuracion/roles-permisos/${rol.id}/editar`}>
+          <Link href={`/administrador/configuracion/roles/${rol.id}/editar`}>
             <Button variant="outline" size="sm" className="flex items-center gap-1">
               <Edit size={16} />
               <span>Editar</span>
@@ -219,34 +168,11 @@ export default function DetalleRolPage({ params }: { params: Promise<{ id: strin
           </Link>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            {/* ID del Rol */}
-            <div>
-              <h3 className="text-sm font-medium text-gray-500 mb-1">ID</h3>
-              <p>{rol.id}</p>
-            </div>
-            {/* Fecha de Creación */}
-            <div>
-              <h3 className="text-sm font-medium text-gray-500 mb-1">Fecha de Creación</h3>
-              <p>{new Date(rol.fechaCreacion).toLocaleDateString()}</p>
-            </div>
-          </div>
-          
           {/* Descripción */}
           <div>
             <h3 className="text-sm font-medium text-gray-500 mb-1">Descripción</h3>
             <p className="text-gray-600">{rol.descripcion || "Sin descripción"}</p>
           </div>
-        </CardContent>
-      </Card>
-      
-      {/* Sección para Permisos */}
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle className="text-xl">Permisos Asignados</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-gray-500">Aquí se listarán los permisos específicos asociados a este rol.</p>
         </CardContent>
       </Card>
 

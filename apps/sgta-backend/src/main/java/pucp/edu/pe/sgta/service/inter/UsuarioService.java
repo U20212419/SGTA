@@ -124,4 +124,9 @@ public interface UsuarioService {
     List<UsuarioDto> findAllByIds(Collection<Integer> ids);
 
     Optional<Carrera> obtenerCarreraCoordinador(String idCognito);
+
+    List<UsuarioDto> searchByQuery(String query);
+
+    public void assignRoleToUser(Integer userId, Integer rolId);
+    public void removeRoleFromUser(Integer userId, Integer rolId);
 }
