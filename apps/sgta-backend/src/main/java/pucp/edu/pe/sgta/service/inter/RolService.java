@@ -61,4 +61,12 @@ public interface RolService {
      * @return Lista de IDs de usuarios con ese rol
      */
     //Page<UsuarioDto> findUsuariosByRolId(Integer id, Pageable pageable);
+    
+    /**
+     * Actualiza la información de un rol existente
+     * 
+     * @param id ID del rol a actualizar
+     * @param rolDto Datos actualizados del rol
+     */
+    void updateRol(Integer id, RolDto rolDto);
 }

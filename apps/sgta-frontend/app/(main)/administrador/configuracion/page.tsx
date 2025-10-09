@@ -68,16 +68,16 @@ export default function ConfiguracionAdminPage() {
         </Link>
 
         <Link
-          href="/administrador/configuracion/roles-permisos"
+          href="/administrador/configuracion/roles"
           className="bg-white rounded-lg shadow p-6 flex items-start gap-4 hover:shadow-md transition-shadow"
         >
           <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-[#0F1A3A]">
             <ShieldUser size={24} />
           </div>
           <div>
-            <h2 className="font-semibold text-lg mb-1">Gestión de Roles y Permisos</h2>
+            <h2 className="font-semibold text-lg mb-1">Gestión de Roles</h2>
             <p className="text-gray-500 text-sm">
-              Asigne, modifique y revoque roles y permisos a los usuarios para controlar el acceso a las funciones del sistema.
+              Asigne, modifique y revoque roles a los usuarios para controlar los permisos de acceso a las funciones del sistema.
             </p>
           </div>
         </Link>

@@ -12,6 +12,7 @@ import pucp.edu.pe.sgta.model.UsuarioXRol;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface UsuarioXRolRepository extends JpaRepository<UsuarioXRol, Integer> {
     List<UsuarioXRol> findByUsuarioIdIn(Collection<Integer> ids);
@@ -38,5 +39,5 @@ public interface UsuarioXRolRepository extends JpaRepository<UsuarioXRol, Intege
 
     boolean existsByUsuario_IdCognitoAndRol_Nombre(String usuarioIdCognito, String rolNombre);
 
-
+    Optional<UsuarioXRol> findByUsuarioIdAndRolId(Integer usuarioId, Integer rolId);
 }
