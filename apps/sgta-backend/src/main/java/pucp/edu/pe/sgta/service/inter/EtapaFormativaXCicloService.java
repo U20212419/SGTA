@@ -19,6 +19,8 @@ public interface EtapaFormativaXCicloService {
 
     EtapaFormativaXCicloDto create(String usuarioCognito, EtapaFormativaXCicloDto dto);
 
+    EtapaFormativaXCicloDto copyConfiguration(String usuarioCognito, EtapaFormativaXCicloDto dto, Integer origenEtapaFormativaXCicloId);
+
     void update(EtapaFormativaXCicloDto dto);
 
     void delete(String usuarioCognito, Integer id);

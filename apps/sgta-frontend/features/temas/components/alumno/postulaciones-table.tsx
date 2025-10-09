@@ -144,9 +144,8 @@ export function PostulacionesTable({
         const dirData = (await dirRes.json()) as RawPostulacionApi[];
         const genData = (await genRes.json()) as RawPostulacionApi[];
         const directMapped: Postulacion[] = [];
-
         dirData.forEach((item) => {
-
+          
           const coAceptado = item.coasesores.find(co => co.asignado === true);
           if (coAceptado) {
             directMapped.push({
@@ -159,7 +158,7 @@ export function PostulacionesTable({
               estado: "aceptado",
               tipo: "directa",
               descripcion: item.resumen ?? "",
-              comentarioAsesor: item.tesistas.find(t => t.creador)?.comentario ?? "",
+              comentarioAsesor: coAceptado.comentario ?? "",
               temaId: item.id,
               asesorId: coAceptado.id,
               alumnoId: 0,
@@ -179,7 +178,7 @@ export function PostulacionesTable({
                 estado: "rechazado",
                 tipo: "directa",
                 descripcion: item.resumen ?? "",
-                comentarioAsesor: item.tesistas.find(t => t.creador)?.comentario ?? "",
+                comentarioAsesor: co.comentario ?? "",
                 temaId: item.id,
                 asesorId: co.id,
                 alumnoId: 0,
@@ -209,7 +208,7 @@ export function PostulacionesTable({
               estado,
               tipo: "general",
               descripcion: item.resumen ?? "",
-              comentarioAsesor: item.tesistas.find(t => t.creador)?.comentario ?? "",
+              comentarioAsesor: co.comentario ?? "",
               temaId: item.id,
               asesorId: co.id,
               alumnoId,

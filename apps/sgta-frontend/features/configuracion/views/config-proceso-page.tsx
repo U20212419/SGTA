@@ -1,13 +1,4 @@
 "use client";
-import { NuevaEtapaModal } from "@/features/configuracion/components/configuracion/nueva-etapa-modal";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, BookOpen, ChevronRight, Edit, Trash2, Search, Filter } from "lucide-react";
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { etapaFormativaCicloService, PageResponse, EtapaFormativaCicloPageRequest, ciclosService } from "@/features/configuracion/services/etapa-formativa-ciclo";
-import { EtapaFormativaCiclo } from "../types/etapa-formativa-ciclo";
-import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,11 +9,20 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { NuevaEtapaModal } from "@/features/configuracion/components/configuracion/nueva-etapa-modal";
+import { ciclosService, EtapaFormativaCicloPageRequest, etapaFormativaCicloService, PageResponse } from "@/features/configuracion/services/etapa-formativa-ciclo";
+import { ArrowLeft, BookOpen, ChevronRight, Search, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { EtapaFormativaCiclo } from "../types/etapa-formativa-ciclo";
 
-import { SquarePen } from "lucide-react";
+import { CopiarEtapaModal } from "@/features/configuracion/components/configuracion/copy-etapa-modal";
 import { EditarEtapaModal } from "@/features/configuracion/components/configuracion/editar-etapa-modal";
 
 interface Ciclo {
@@ -300,6 +300,17 @@ export default function ConfiguracionProcesoPage() {
                             </div>
                           </div>
                           <div className="flex gap-2">
+                            <CopiarEtapaModal
+                              etapa={etapa}
+                              onSuccess={() => {
+                                if (activeTab === "finalizado") {
+                                  fetchEtapas(currentPage, searchTerm, estadoFilter, selectedYear, selectedSemester);
+                                } else {
+                                  fetchEtapas(currentPage, searchTerm, estadoFilter);
+                                }
+                              }}
+                            />
+
                             <EditarEtapaModal
                               etapa={etapa}
                               onSuccess={() => {

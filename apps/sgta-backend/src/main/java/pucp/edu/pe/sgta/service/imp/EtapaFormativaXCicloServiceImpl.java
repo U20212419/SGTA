@@ -22,6 +22,7 @@ import pucp.edu.pe.sgta.service.inter.UsuarioService;
 import pucp.edu.pe.sgta.model.Carrera;
 import pucp.edu.pe.sgta.repository.CarreraRepository;
 import pucp.edu.pe.sgta.dto.EtapaFormativaXCicloTesistaDto;
+import pucp.edu.pe.sgta.dto.EtapaFormativaDto;
 import pucp.edu.pe.sgta.dto.EtapaFormativaXCicloAsesorDto;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -33,6 +34,8 @@ import pucp.edu.pe.sgta.dto.UpdateEtapaFormativaRequest;
 import pucp.edu.pe.sgta.dto.UsuarioDto;
 import org.springframework.context.ApplicationEventPublisher;
 import pucp.edu.pe.sgta.event.AuditoriaEvent;
+
+import java.time.Duration;
 import java.time.OffsetDateTime;
 
 @Service
@@ -87,6 +90,33 @@ public class EtapaFormativaXCicloServiceImpl implements EtapaFormativaXCicloServ
         etapaFormativaXCiclo.setEstado("En Curso");
         
         EtapaFormativaXCiclo savedEtapaFormativaXCiclo = etapaFormativaXCicloRepository.save(etapaFormativaXCiclo);
+        eventPublisher.publishEvent(
+                new AuditoriaEvent(
+                        this,
+                        usuarioCognito,
+                        OffsetDateTime.now(),
+                        "Creó una nueva etapa formativa por ciclo con ID: " + savedEtapaFormativaXCiclo.getId()
+                )
+        );
+        return EtapaFormativaXCicloMapper.toDto(savedEtapaFormativaXCiclo);
+    }
+
+    public EtapaFormativaXCicloDto copyConfiguration(String usuarioCognito, EtapaFormativaXCicloDto dto, Integer origenEtapaFormativaXCicloId) {
+        // Validar si ya existe una etapa formativa con el mismo etapaFormativaId y cicloId activa
+        if (etapaFormativaXCicloRepository.existsByEtapaFormativa_IdAndCiclo_IdAndActivoTrue(
+                dto.getEtapaFormativaId(), dto.getCicloId())) {
+            throw new RuntimeException("Ya existe una etapa formativa activa para esta etapa y ciclo. " +
+                    "No se puede crear una duplicada.");
+        }
+        
+        EtapaFormativaXCiclo etapaFormativaXCiclo = EtapaFormativaXCicloMapper.toEntity(dto);
+        etapaFormativaXCiclo.setActivo(true);
+        etapaFormativaXCiclo.setEstado("En Curso");
+        
+        EtapaFormativaXCiclo savedEtapaFormativaXCiclo = etapaFormativaXCicloRepository.save(etapaFormativaXCiclo);
+        System.out.println("Saved EtapaFormativaXCiclo ID: " + savedEtapaFormativaXCiclo.getId());
+        entregableRepository.clonarEntregables(origenEtapaFormativaXCicloId, savedEtapaFormativaXCiclo.getId());
+        exposicionRepository.clonarExposiciones(origenEtapaFormativaXCicloId, savedEtapaFormativaXCiclo.getId());
         eventPublisher.publishEvent(
                 new AuditoriaEvent(
                         this,
