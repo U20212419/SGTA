@@ -36,6 +36,7 @@ public interface RevisionDocumentoService {
     List<RevisionDto> findRevisionesByRevisorId(Integer revisorId);
 
     List<RevisionDocumentoAsesorDto> listarRevisionDocumentosPorAsesor(String asesorId);
+    List<RevisionDocumentoAsesorDto> listarRevisionDocumentosPorAsesorTema(String asesorId, Integer temaId);
 
     List<RevisionDocumentoRevisorDto> listarRevisionDocumentosPorRevisor(String revisorId);
 

@@ -231,28 +231,38 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Override
     public List<UserDto> findAllUsers(String usuarioId) {
-        //buscar usuarios por id de coordinador
-        List<Object[]> resultados = usuarioRepository.obtenerUsuariosPorCoordinador(usuarioId);
         List<UserDto> usuarios = new ArrayList<>();
-        for (Object[] fila : resultados) {
-            UserDto dto = UserDto.builder()
-                    .id((Integer) fila[0])
-                    .tipoUsuario(TipoUsuarioDto.builder()
-                            .id((Integer) fila[1])
-                            .nombre((String) fila[2])
-                            .build())
-                    .codigoPucp((String) fila[3])
-                    .nombres((String) fila[4])
-                    .primerApellido((String) fila[5])
-                    .segundoApellido((String) fila[6])
-                    .correoElectronico((String) fila[7])
-                    .roles(fila[8] != null ? Arrays.asList(((String) fila[8]).split(",")) : new ArrayList<>())
-                    .activo((Boolean) fila[9])
-                    .build();
-            usuarios.add(dto);
+        try {
+            // buscar usuarios por id de coordinador
+            System.out.println("usuarioId: " + usuarioId);
+            List<Object[]> resultados = usuarioRepository.obtenerUsuariosPorCoordinador(usuarioId);
+
+            for (Object[] fila : resultados) {
+                System.out.println("fila: " + Arrays.toString(fila));
+                UserDto dto = UserDto.builder()
+                        .id((Integer) fila[0])
+                        .tipoUsuario(TipoUsuarioDto.builder()
+                                .id((Integer) fila[1])
+                                .nombre((String) fila[2])
+                                .build())
+                        .codigoPucp((String) fila[3])
+                        .nombres((String) fila[4])
+                        .primerApellido((String) fila[5])
+                        .segundoApellido((String) fila[6])
+                        .correoElectronico((String) fila[7])
+                        .roles(fila[8] != null ? Arrays.asList(((String) fila[8]).split(",")) : new ArrayList<>())
+                        .activo((Boolean) fila[9])
+                        .build();
+                System.out.println("dto: " + dto);
+                usuarios.add(dto);
+            }
+        } catch (Exception e) {
+            System.err.println("Error al obtener usuarios para coordinador " + usuarioId + ": " + e.getMessage());
+            e.printStackTrace();
         }
         return usuarios;
     }
+
 
     @Override
     @Transactional

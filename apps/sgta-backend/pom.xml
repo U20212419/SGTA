@@ -295,6 +295,13 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-thymeleaf</artifactId>
 		</dependency>
+		
+		<!-- Recargar backend en desarrollo -->
+		<dependency>
+    			<groupId>org.springframework.boot</groupId>
+    			<artifactId>spring-boot-devtools</artifactId>
+    			<optional>true</optional>
+		</dependency>
 	</dependencies>
 
 	<build>

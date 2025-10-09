@@ -29,6 +29,9 @@ public interface EntregableRepository extends JpaRepository<Entregable, Integer>
     @Query(value = "SELECT * FROM obtener_entregables_alumno(:alumnoId)", nativeQuery = true)
     List<Object[]> listarEntregablesPorAlumno(@Param("alumnoId") Integer alumnoId);
 
+    @Query(value = "SELECT * FROM clonar_entregables(:origenId, :destinoId)", nativeQuery = true)
+    void clonarEntregables(@Param("origenId") Integer origenId, @Param("destinoId") Integer destinoId);
+
     @Query(value = "SELECT entregar_entregable(:entregableXTemaId, :comentario, :estado)", nativeQuery = true)
     void entregarEntregable(@Param("entregableXTemaId") Integer entregableXTemaId,
                             @Param("comentario") String comentario,

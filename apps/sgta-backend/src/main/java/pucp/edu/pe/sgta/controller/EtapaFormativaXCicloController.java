@@ -57,6 +57,18 @@ public class EtapaFormativaXCicloController {
         }
     }
 
+    @PostMapping("/copyConfiguration/{origenEtapaFormativaXCicloId}")
+    public ResponseEntity<?> copyConfiguration(HttpServletRequest request, @RequestBody EtapaFormativaXCicloDto etapaFormativaXCicloDto, @PathVariable Integer origenEtapaFormativaXCicloId) {
+        try {
+            String idCognito = jwtService.extractSubFromRequest(request);
+            System.out.println("originalEtapaFormativaXCicloId: " + origenEtapaFormativaXCicloId);
+            EtapaFormativaXCicloDto createdEtapaFormativaXCiclo = etapaFormativaXCicloService.copyConfiguration(idCognito, etapaFormativaXCicloDto, origenEtapaFormativaXCicloId);
+            return ResponseEntity.ok(createdEtapaFormativaXCiclo);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
+        }
+    }
+
     @GetMapping("/carreraList")
     public ResponseEntity<List<EtapaFormativaXCicloDto>> getAllByCarreraId(HttpServletRequest request) {
         String idCognito = jwtService.extractSubFromRequest(request);

@@ -124,6 +124,7 @@ export const navigationItems: Record<string, NavigationItem[]> = {
 /*     { name: "Temas de tesis", href: "/jurado/temas", icon: FileText }, */
   ],
   asesor: [
+    { name: "Proyectos", href: "/asesor/proyectos", icon: FileText },
     { name: "Temas", href: "/asesor/temas", icon: FileText },
     {
       name: "Postulaciones",
@@ -169,6 +170,7 @@ export const navigationItems: Record<string, NavigationItem[]> = {
     { name: "Reportes", href: "/asesor/reportes", icon: BarChart3 },
   ],
   coordinador: [
+    { name: "Proyectos", href: "/coordinador/proyectos", icon: FileText },
     { name: "Temas", href: "/coordinador/temas", icon: FileText },
    // { name: "Propuestas", href: "/coordinador/propuestas", icon: FileText },
     {

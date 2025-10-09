@@ -51,6 +51,7 @@ public interface MiembroJuradoService {
 
         // Detalle exposición Jurado
         List<ExposicionTemaMiembrosDto> listarExposicionXJuradoId(String juradoId);
+        List<ExposicionTemaMiembrosDto> listarExposicionXJuradoTemaId(String juradoId, Integer temaId);
 
         ResponseEntity<?> actualizarEstadoExposicionJurado(EstadoExposicionJuradoRequest request);
 

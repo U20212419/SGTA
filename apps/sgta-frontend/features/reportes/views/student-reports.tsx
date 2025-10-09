@@ -1,8 +1,8 @@
 "use client";
-
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { format } from "date-fns";
 import { useEffect, useState } from "react";
+import ProgressRing from "./ProgressRing";
 
 import { obtenerDetalleTemaAlumno, obtenerEntregablesConRetraso } from "../services/report-services";
 
@@ -83,20 +83,8 @@ export function StudentReports() {
           <CardContent className="py-2">
             <div className="flex items-start gap-4">
               <div className="relative h-16 w-16 flex-shrink-0">
-                <div className="absolute inset-0 rounded-full border-4 border-gray-200">
-                  <div
-                    className="absolute inset-0 rounded-full border-4 border-t-transparent"
-                    style={{
-                      borderTopColor: "transparent",
-                      borderRightColor: getProgressColor(studentData.porcentajeProgreso),
-                      borderBottomColor: getProgressColor(studentData.porcentajeProgreso),
-                      borderLeftColor: getProgressColor(studentData.porcentajeProgreso),
-                      transform: `rotate(${studentData.porcentajeProgreso * 3.6}deg)`,
-                    }}
-                  ></div>
-                </div>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="text-sm font-bold">{Math.round(studentData.porcentajeProgreso)}%</span>
+                <div className="relative h-16 w-16 flex-shrink-0">
+                  <ProgressRing value={studentData.porcentajeProgreso} size={64} stroke={6} />
                 </div>
               </div>
 

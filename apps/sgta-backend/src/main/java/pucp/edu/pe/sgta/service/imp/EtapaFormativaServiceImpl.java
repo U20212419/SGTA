@@ -21,8 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.EntityNotFoundException;
 
-import java.util.NoSuchElementException;
-
 import org.springframework.context.ApplicationEventPublisher;
 import pucp.edu.pe.sgta.event.AuditoriaEvent;
 import java.time.OffsetDateTime;
@@ -38,6 +36,8 @@ public class EtapaFormativaServiceImpl implements EtapaFormativaService {
     private EtapaFormativaRepository etapaFormativaRepository;
     @Autowired
     private EtapaFormativaXCicloRepository etapaFormativaXCicloRepository;
+    @Autowired
+    private EntregableRepository entregableRepository;
     @Autowired
     private UsuarioRepository usuarioRepository;
     @Autowired

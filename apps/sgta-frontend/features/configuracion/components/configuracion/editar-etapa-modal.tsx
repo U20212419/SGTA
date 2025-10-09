@@ -1,6 +1,4 @@
 "use client";
-import React from "react";
-import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,10 +17,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SquarePen } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { etapaFormativaCicloService } from "../../services/etapa-formativa-ciclo";
 import { EtapaFormativaCiclo } from "../../types/etapa-formativa-ciclo";
-import { toast } from "sonner";
-import { SquarePen } from "lucide-react";
 
 interface EditarEtapaModalProps {
   etapa: EtapaFormativaCiclo;
