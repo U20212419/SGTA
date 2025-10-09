@@ -405,4 +405,13 @@ public class UsuarioController {
         }
     }
 
+    @GetMapping("/search")
+    public ResponseEntity<List<UsuarioDto>> searchUsuarios(@RequestParam("query") String query) {
+        try {
+            List<UsuarioDto> usuarios = usuarioService.searchByQuery(query);
+            return ResponseEntity.ok(usuarios);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
+        }
+    }
 }

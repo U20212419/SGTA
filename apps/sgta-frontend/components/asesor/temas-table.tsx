@@ -246,14 +246,9 @@ export function TemasTable({
                 temaName={tema.titulo}
                 onConfirmar={() => deleteTema(tema.id)}
                 trigger={
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon" className="cursor-pointer text-red-500">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>Eliminar</TooltipContent>
-                  </Tooltip>
+                  <Button variant="ghost" size="icon" className="cursor-pointer text-red-500">
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 }
               />
             )}

@@ -127,4 +127,18 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
 
     @Query(value = "SELECT * FROM obtener_todos_los_usuarios()", nativeQuery = true)
     List<Object[]> obtenerTodosLosUsuarios();
+
+    /**
+     * Busca usuarios cuyo nombre, apellidos, correo electrónico o código contengan el término de búsqueda.
+     * La búsqueda no es sensible a mayúsculas/minúsculas.
+     * @param query El texto a buscar.
+     * @return Una lista de usuarios que coinciden.
+     */
+    @Query("SELECT u FROM Usuario u WHERE " +
+           "LOWER(u.nombres) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           "LOWER(u.primerApellido) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           "LOWER(u.segundoApellido) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           "LOWER(u.correoElectronico) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           "LOWER(u.codigoPucp) LIKE LOWER(CONCAT('%', :query, '%'))")
+    List<Usuario> searchByQuery(@Param("query") String query);
 }

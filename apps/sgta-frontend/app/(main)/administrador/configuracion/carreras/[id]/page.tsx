@@ -3,11 +3,10 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Carrera, carreraService, UnidadAcademica, unidadAcademicaService } from "@/features/configuracion/services/carrera-service";
 import { ArrowLeft, Edit } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { carreraService, Carrera } from "@/features/configuracion/services/carrera-service";
-import { unidadAcademicaService, UnidadAcademica } from "@/features/configuracion/services/carrera-service";
 
 export default function DetalleCarreraPage({ params }: { params: Promise<{ id: string }> }) {
   const [carrera, setCarrera] = useState<Carrera | null>(null);
