@@ -129,7 +129,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
     List<Object[]> obtenerTodosLosUsuarios();
 
     /**
-     * Busca usuarios cuyo nombre, apellidos o correo electrónico contengan el término de búsqueda.
+     * Busca usuarios cuyo nombre, apellidos, correo electrónico o código contengan el término de búsqueda.
      * La búsqueda no es sensible a mayúsculas/minúsculas.
      * @param query El texto a buscar.
      * @return Una lista de usuarios que coinciden.
