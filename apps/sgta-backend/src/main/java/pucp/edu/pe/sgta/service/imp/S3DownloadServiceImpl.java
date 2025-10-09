@@ -48,10 +48,9 @@ public class S3DownloadServiceImpl implements S3DownloadService {
 
     @Override
     public void upload(String filename, MultipartFile file) throws IOException {
-        String bucket = System.getProperty("AWS_S3_BUCKET");
         s3Client.putObject(
                 PutObjectRequest.builder()
-                        .bucket(bucket)
+                        .bucket(bucketName)
                         .key(filename)
                         .contentType(file.getContentType())
                         .build(),
