@@ -27,11 +27,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-interface Props {
-  params: { id: string };
-}
-
-export default function EditarRolPage({ params }: Props) {
+export default function EditarRolPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const [rol, setRol] = useState<Rol | null>(null);
   const [loading, setLoading] = useState(true);
