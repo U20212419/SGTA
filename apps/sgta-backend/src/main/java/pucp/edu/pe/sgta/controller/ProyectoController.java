@@ -9,7 +9,7 @@ import java.util.List;
 
 @RestController
 
-@RequestMapping("/proyectos")
+@RequestMapping("/api/proyectos")
 public class ProyectoController {
     @Autowired
     ProyectoService proyectoService;

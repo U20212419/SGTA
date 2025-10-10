@@ -1,7 +1,5 @@
 import axiosInstance from "@/lib/axios/axios-instance";
 import { Tema } from "../temas/entidades";
-const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-
 
 export async function fetchProyectosAPI(
   titulo: string = "",

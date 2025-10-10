@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import pucp.edu.pe.sgta.service.inter.JwtService;
 
 @RestController
-@RequestMapping("/jornada-exposicion")
+@RequestMapping("/api/jornada-exposicion")
 public class JornadaExposicionController {
 
     @Autowired

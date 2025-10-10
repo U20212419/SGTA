@@ -23,7 +23,7 @@ import pucp.edu.pe.sgta.service.imp.PlagiarismServiceImpl;
 import pucp.edu.pe.sgta.service.inter.S3DownloadService;
 
 @RestController
-@RequestMapping("/plagiarism")
+@RequestMapping("/api/plagiarism")
 public class PlagiarismController {
 
     private final PlagiarismServiceImpl plagiarismService;

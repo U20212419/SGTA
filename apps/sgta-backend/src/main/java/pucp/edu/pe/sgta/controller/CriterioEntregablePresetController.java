@@ -9,7 +9,7 @@ import pucp.edu.pe.sgta.service.inter.CriterioEntregablePresetService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/criterio-entregable-preset")
+@RequestMapping("/api/criterio-entregable-preset")
 public class CriterioEntregablePresetController {
 
     @Autowired

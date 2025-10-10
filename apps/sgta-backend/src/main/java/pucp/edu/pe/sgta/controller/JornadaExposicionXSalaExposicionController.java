@@ -11,7 +11,7 @@ import pucp.edu.pe.sgta.service.inter.JornadaExposicionXSalaExposicionService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/jornada-exposcion-salas")
+@RequestMapping("/api/jornada-exposcion-salas")
 public class JornadaExposicionXSalaExposicionController {
     @Autowired
     JornadaExposicionXSalaExposicionService jornadaExposicionXSalaExposicionService;

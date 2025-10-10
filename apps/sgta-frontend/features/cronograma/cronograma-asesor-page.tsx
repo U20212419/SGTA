@@ -1,30 +1,29 @@
 "use client";
-import { useState } from "react";
-import { 
-  Calendar, 
-  CalendarViewTrigger,
-  CalendarCurrentDate, 
+import {
+  Calendar,
+  CalendarDayView,
+  CalendarMonthView,
+  CalendarNextTrigger,
   CalendarPrevTrigger,
   CalendarTodayTrigger,
-  CalendarNextTrigger,
-  CalendarDayView,
-  CalendarWeekView,
-  CalendarMonthView
+  CalendarViewTrigger,
+  CalendarWeekView
 } from "@/components/ui/full-calendar-mod";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useState } from "react";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { format } from "date-fns";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { format } from "date-fns";
 import { es } from "date-fns/locale";
+import { Download } from "lucide-react";
 
 
 import { Filter } from "lucide-react";
-import { useEffect, useMemo  } from "react"; // Añade useEffect aquí
+import { useEffect, useMemo } from "react"; // Añade useEffect aquí
 // ... (importaciones sin cambios)
 
 import { useAuth } from "@/features/auth";
@@ -110,10 +109,10 @@ const MiCronogramaPage = () => {
       }
 
       //Response hardcodeado para pruebas
-      //const response = await axiosInstance.get("/api/eventos/asesor/76"); // donde el numero es el ID del usuario asesor
+      //const response = await axiosInstance.get("/eventos/asesor/76"); // donde el numero es el ID del usuario asesor
 
       // Llamada al backend
-      const response = await axiosInstance.get("/api/eventos/asesor");
+      const response = await axiosInstance.get("/eventos/asesor");
       
       const data: Evento[] = response.data;
 

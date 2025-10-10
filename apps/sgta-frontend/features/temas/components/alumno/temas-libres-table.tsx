@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuthStore } from "@/features/auth/store/auth-store";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { Eye, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Toaster, toast } from "sonner";
@@ -76,19 +77,13 @@ export function PropuestasTable({
           return;
         }
 
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/temas/listarTemasLibres`,
-          {
-            headers: {
-              Authorization: `Bearer ${idToken}`,
-              "Content-Type": "application/json",
-            },
-          }
+        const res = await axiosInstance.get(
+          `/temas/listarTemasLibres`
         );
 
-        if (!res.ok) throw new Error("Error al obtener temas libres");
+        if (!res.data) throw new Error("Error al obtener temas libres");
 
-        const data = await res.json();
+        const data = res.data;
 
         const temasMapeados: TemaDisponible[] = (data as TemaAPI[]).map((tema) => {
           const asesor = tema.coasesores?.[0];
@@ -287,17 +282,11 @@ export function PropuestasTable({
                                   toast.error("No authentication token available", { position: "bottom-right" });
                                   return;
                                 }
-                                const res = await fetch(
-                                  `${process.env.NEXT_PUBLIC_API_URL}/temas/verificarTemasComprometidosTesista`,
-                                  {
-                                    headers: {
-                                      Authorization: `Bearer ${idToken}`,
-                                      "Content-Type": "application/json",
-                                    },
-                                  }
+                                const res = await axiosInstance.get(
+                                  `/temas/verificarTemasComprometidosTesista`
                                 );
-                                if (!res.ok) throw new Error("Error verificando temas comprometidos");
-                                const data = await res.json();
+                                if (!res.data) throw new Error("Error verificando temas comprometidos");
+                                const data = res.data;
                                 if (Array.isArray(data) && data[0]?.comprometido === 1) {
                                   const estadoMap: Record<string, string> = {
                                     EN_PROGRESO: "en curso",
@@ -382,18 +371,11 @@ export function PropuestasTable({
                       return;
                     }
 
-                    const res = await fetch(
-                      `${process.env.NEXT_PUBLIC_API_URL}/temas/postularTemaLibre?temaId=${selected.id}&comentario=${comentario}`,
-                      {
-                        method: "POST",
-                        headers: {
-                          Authorization: `Bearer ${idToken}`,
-                          "Content-Type": "application/json",
-                        },
-                      }
+                    const res = await axiosInstance.post(
+                      `/temas/postularTemaLibre?temaId=${selected.id}&comentario=${comentario}`
                     );
 
-                    if (!res.ok) throw new Error("Error al postular al tema");
+                    if (!res.data) throw new Error("Error al postular al tema");
 
                     toast.success("Postulación enviada exitosamente", {
                       position: "bottom-right",

@@ -30,7 +30,7 @@ import jakarta.persistence.EntityNotFoundException;
 import org.springframework.http.HttpStatus;
 
 @RestController
-@RequestMapping("/revision")
+@RequestMapping("/api/revision")
 @CrossOrigin(origins = "*")
 public class RevisionDocumentoController {
 

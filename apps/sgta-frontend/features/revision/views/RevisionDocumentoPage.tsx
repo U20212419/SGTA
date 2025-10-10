@@ -421,7 +421,7 @@ export default function RevisarDocumentoPage({ params }: { readonly params: { re
       console.log("Obteniendo PDF original...");
 
       // 1. Obtener el PDF original
-      const response = await fetch("/silabo.pdf");
+      const response = await axiosInstance.get("/silabo.pdf");
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }

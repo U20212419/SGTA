@@ -2,14 +2,14 @@
 
 import { Button } from "@/components/ui/button";
 import {
-    Dialog,
-    DialogContent,
-    DialogFooter,
-    DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
 } from "@/components/ui/dialog";
-import { useAuthStore } from "@/features/auth/store/auth-store";
 import { OAIEndpointConfigCard } from "@/features/administrador/components/oai-endpoint-config-card";
 import { OAINavigationCard } from "@/features/administrador/components/oai-navigation-card";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { ArrowLeft, RefreshCcw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -22,18 +22,10 @@ export default function SimilitudTemasPage() {
   const handleInitializeFaiss = async () => {
     setLoading(true);
     try {
-      const { idToken } = useAuthStore.getState();
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/temas/initializeFaiss`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${idToken}`,
-            "Content-Type": "application/json",
-          },
-        }
+      const res = await axiosInstance.post(
+        `/temas/initializeFaiss`
       );
-      if (!res.ok) throw new Error("Error al inicializar embeddings");
+      if (!res.data) throw new Error("Error al inicializar embeddings");
       toast.success("Embeddings inicializados correctamente");
       setOpenDialog(null);
     } catch (error) {
@@ -46,18 +38,10 @@ export default function SimilitudTemasPage() {
   const handleClearFaiss = async () => {
     setLoading(true);
     try {
-      const { idToken } = useAuthStore.getState();
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/temas/clearFaiss`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${idToken}`,
-            "Content-Type": "application/json",
-          },
-        }
+      const res = await axiosInstance.post(
+        `/temas/clearFaiss`
       );
-      if (!res.ok) throw new Error("Error al eliminar embeddings");
+      if (!res.data) throw new Error("Error al eliminar embeddings");
       toast.success("Todos los embeddings fueron eliminados correctamente");
       setOpenDialog(null);
     } catch (error) {

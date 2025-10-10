@@ -9,7 +9,7 @@ import pucp.edu.pe.sgta.service.inter.CriterioExposicionPresetService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/criterio-exposicion-preset")
+@RequestMapping("/api/criterio-exposicion-preset")
 public class CriterioExposicionPresetController {
 
     @Autowired

@@ -16,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { ciclosService } from "@/features/configuracion/services/etapa-formativa-ciclo";
+import axiosInstance from "@/lib/axios/axios-instance";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -68,17 +69,11 @@ const TemasCoordinadorPage = () => {
           console.error("No authentication token available");
           return;
         }
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/areaConocimiento/listarPorUsuarioSub`,
-          {
-            headers: {
-              "Authorization": `Bearer ${idToken}`,
-              "Content-Type": "application/json"
-            }
-          }
+        const res = await axiosInstance.get(
+          `/areaConocimiento/listarPorUsuarioSub`
         );
-        if (!res.ok) throw new Error("Error loading áreas");
-        const data: Array<{ id: number; nombre: string }> = await res.json();
+        if (!res.data) throw new Error("Error loading áreas");
+        const data: Array<{ id: number; nombre: string }> = res.data;
         setAreas(data);
       } catch (error) {
         console.error("Error al cargar áreas:", error);
@@ -100,11 +95,11 @@ const TemasCoordinadorPage = () => {
       }
 
       try {
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/subAreaConocimiento/list/${selectedArea}`
+        const res = await axiosInstance.get(
+          `/subAreaConocimiento/list/${selectedArea}`
         );
-        if (!res.ok) throw new Error("Error loading subareas");
-        const subareas: Array<{ id: number; nombre: string }> = await res.json();
+        if (!res.data) throw new Error("Error loading subareas");
+        const subareas: Array<{ id: number; nombre: string }> = res.data;
         const subareaIds = subareas.map(s => s.id);
         setSubareasForSelectedArea(subareaIds);
       } catch (error) {
