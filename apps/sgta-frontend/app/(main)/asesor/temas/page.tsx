@@ -138,7 +138,11 @@ const Page = () => {
             (tema) => tema.estadoTemaNombre === EstadoTemaNombre.PAUSADO,
           );
           break;
-
+        case EstadoTemaNombre.PENDIENTE_ELIMINACION:
+          data = dataSinFiltrar.filter(
+            (tema) => tema.estadoTemaNombre === EstadoTemaNombre.PENDIENTE_ELIMINACION,
+          );
+          break;
         default:
           console.log("Entro al defaul");
           break;
