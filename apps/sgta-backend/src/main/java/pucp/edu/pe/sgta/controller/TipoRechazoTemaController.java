@@ -13,7 +13,7 @@ import java.util.List;
 
 @RestController
 
-@RequestMapping("/tipoRechazoTema")
+@RequestMapping("/api/tipoRechazoTema")
 public class TipoRechazoTemaController {
 
     @Autowired

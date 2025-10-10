@@ -10,7 +10,7 @@ import pucp.edu.pe.sgta.service.inter.JwtService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/criterio-exposicion")
+@RequestMapping("/api/criterio-exposicion")
 public class CriterioExposicionController {
     @Autowired
     private CriterioExposicionService criterioExposicionService;

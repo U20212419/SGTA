@@ -21,7 +21,7 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 
 @RestController
-@RequestMapping("/rol")
+@RequestMapping("/api/rol")
 public class RolController {
     @Autowired
     private UsuarioService usuarioService;

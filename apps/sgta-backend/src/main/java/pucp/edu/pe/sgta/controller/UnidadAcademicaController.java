@@ -8,7 +8,7 @@ import pucp.edu.pe.sgta.service.inter.UnidadAcademicaService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/unidad-academica")
+@RequestMapping("/api/unidad-academica")
 public class UnidadAcademicaController {
 
     @Autowired

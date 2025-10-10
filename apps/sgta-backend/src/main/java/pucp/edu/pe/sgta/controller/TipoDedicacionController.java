@@ -11,7 +11,7 @@ import pucp.edu.pe.sgta.model.TipoDedicacion;
 import pucp.edu.pe.sgta.service.inter.TipoDedicacionService;
 
 @RestController
-@RequestMapping("/tipodedicacion")
+@RequestMapping("/api/tipodedicacion")
 public class TipoDedicacionController {
     @Autowired
     private TipoDedicacionService tipoDedicacionService;

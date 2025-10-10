@@ -21,7 +21,7 @@ import pucp.edu.pe.sgta.repository.RevisionDocumentoRepository;
 
 @Slf4j
 @RestController
-@RequestMapping("/notifications")
+@RequestMapping("/api/notifications")
 @RequiredArgsConstructor
 @CrossOrigin(origins = "*")
 public class NotificacionController {

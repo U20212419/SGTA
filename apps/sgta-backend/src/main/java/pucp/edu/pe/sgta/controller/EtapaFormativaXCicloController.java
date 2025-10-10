@@ -28,7 +28,7 @@ import pucp.edu.pe.sgta.service.inter.UsuarioXCarreraService;
 import pucp.edu.pe.sgta.service.inter.UsuarioService;
 import jakarta.servlet.http.HttpServletRequest;
 @RestController
-@RequestMapping("/etapa-formativa-x-ciclo")
+@RequestMapping("/api/etapa-formativa-x-ciclo")
 public class EtapaFormativaXCicloController {
 
     @Autowired

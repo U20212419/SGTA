@@ -13,7 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 
 @RestController
-@RequestMapping("/subAreaConocimiento")
+@RequestMapping("/api/subAreaConocimiento")
 public class SubAreaConocimientoController {
 
     @Autowired

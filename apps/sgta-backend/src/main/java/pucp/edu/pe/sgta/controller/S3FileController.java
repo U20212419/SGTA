@@ -29,7 +29,7 @@ import java.util.Map;
 import java.util.logging.Logger;
 
 @RestController
-@RequestMapping("/s3/archivos")
+@RequestMapping("/api/s3/archivos")
 public class S3FileController {
 
     private final S3DownloadService downloadService;

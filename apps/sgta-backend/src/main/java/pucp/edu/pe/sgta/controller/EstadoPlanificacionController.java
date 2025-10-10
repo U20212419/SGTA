@@ -10,7 +10,7 @@ import pucp.edu.pe.sgta.service.inter.EstadoPlanificacionService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/estado-planificacion")
+@RequestMapping("/api/estado-planificacion")
 public class EstadoPlanificacionController {
 
     @Autowired

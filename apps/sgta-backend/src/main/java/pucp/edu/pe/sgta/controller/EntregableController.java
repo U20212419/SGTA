@@ -15,7 +15,7 @@ import pucp.edu.pe.sgta.dto.EntregableXTemaDto;
 import pucp.edu.pe.sgta.service.inter.JwtService;
 
 @RestController
-@RequestMapping("/entregable")
+@RequestMapping("/api/entregable")
 
 public class EntregableController {
     @Autowired

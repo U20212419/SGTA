@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Optional;
 
 @RestController
-@RequestMapping("/criterio-entregable")
+@RequestMapping("/api/criterio-entregable")
 
 public class CriterioEntregableController {
 
