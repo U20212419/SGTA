@@ -668,7 +668,7 @@ begin
    update bloque_horario_exposicion
 	set exposicion_x_tema_id = null
 	where bloque_horario_exposicion_id in (
-	    select (bloque->>'idBloque')::integer
+	    select (bloque_json->>'idBloque')::integer
 	    from jsonb_array_elements(bloques_json) as bloque_json
 	);
 
