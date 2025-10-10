@@ -41,6 +41,11 @@
         <appender-ref ref="PDF_ANNOTATIONS_FILE" />
     </logger>
 
+    <!-- Desactivar logs de notificaciones -->
+    <logger name="pucp.edu.pe.sgta.service.imp.NotificacionServiceImpl" level="WARN"/>
+    <logger name="pucp.edu.pe.sgta.controller.NotificacionController" level="WARN"/>
+    <logger name="pucp.edu.pe.sgta.service.scheduled.NotificacionScheduler" level="WARN"/>
+
     <root level="INFO">
         <appender-ref ref="FILE" />
         <appender-ref ref="CONSOLE" />

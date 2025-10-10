@@ -219,6 +219,11 @@ build/
 .env
 .env.*
 
+# CloudFront Private Keys
+private_key.pem
+public_key.pem
+*.pem
+
 # --- VS Code extensiones y archivos innecesarios ---
 .vscode/extensions/
 .vscode-test/
