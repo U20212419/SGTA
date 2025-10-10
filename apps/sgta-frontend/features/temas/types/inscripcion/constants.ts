@@ -35,9 +35,15 @@ export const tableTexts = {
     show: true,
   },
   [EstadoTemaNombre.FINALIZADO]: {
-    title: "Temas de interés",
+    title: "Temas finalizados",
     description: "Temas de tesis que has marcado como finalizado",
     tabLabel: "Finalizado",
+    show: true,
+  },
+  [EstadoTemaNombre.PENDIENTE_ELIMINACION]: {
+    title: "Temas pendientes de eliminación",
+    description: "Temas de tesis que se han solicitado para eliminación",
+    tabLabel: "Pendiente Eliminación",
     show: true,
   },
 };
