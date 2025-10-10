@@ -301,8 +301,9 @@ public class TemaController {
 		Integer id = (Integer) temaMap.get("id");
 		String estado = (String) temaMap.get("estadoTemaNombre");
 		String comentario = (String) solMap.get("comentario");
+		String tipoSolicitudNombre = (String) solMap.get("tipoSolicitudNombre");
 
-		temaService.cambiarEstadoTemaCoordinador(id, estado, coordinadorId, comentario);
+		temaService.cambiarEstadoTemaCoordinador(id, estado, coordinadorId, comentario, tipoSolicitudNombre);
 		return ResponseEntity.noContent().build();
 	}
 

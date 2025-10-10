@@ -2147,8 +2147,8 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 		return tema;
 	}
 
-	private Solicitud cargarSolicitud(Integer temaId) {
-		final String tipoNombre = "Aprobación de tema (por coordinador)";
+	private Solicitud cargarSolicitud(Integer temaId, String tipoSolicitudNombre) {
+		final String tipoNombre = (tipoSolicitudNombre != null && !tipoSolicitudNombre.isEmpty()) ? tipoSolicitudNombre : "Aprobación de tema (por coordinador)";
 		String sql =
 			"SELECT s.* " +
 			"  FROM solicitud s " +
@@ -2276,7 +2276,8 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 			Integer temaId,
 			String nuevoEstadoNombre,
 			String coordinadorId,
-			String comentario) {
+			String comentario,
+			String tipoSolicitudNombre) {
 
 		UsuarioDto usuDto = usuarioService.findByCognitoId(coordinadorId);
 		Integer usuarioId = usuDto.getId();
@@ -2286,8 +2287,7 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 		historialAccionService.registrarAccion(coordinadorId, "Se cambió el estado del tema con ID: " + temaId + " a " + nuevoEstadoNombre);
 
 		// 1) Intentamos cargar SIEMPRE la solicitud
-		Solicitud solicitud = cargarSolicitud(temaId);
-
+		Solicitud solicitud = cargarSolicitud(temaId, tipoSolicitudNombre);
 		// 2) Si no existe solicitud, sólo permitimos continuar
 		//    cuando el nuevo estado es REGISTRADO o RECHAZADO
 		if (solicitud == null) {

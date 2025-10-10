@@ -564,11 +564,15 @@ public class RevisionDocumentoServiceImpl implements RevisionDocumentoService {
         RevisionDocumento revision = revisionDocumentoRepository.findById(revisionId)
             .orElseThrow(() -> new EntityNotFoundException("Revision not found with id: " + revisionId));
 
-        historialAccionService.registrarAccion(
-        revision.getUsuario().getId().toString(),
-        "solicitud de cambio de estado de entregable a " + nuevoEstado
-    );
-        
+        if (revision.getUsuario() != null) {
+            historialAccionService.registrarAccion(
+                revision.getUsuario().getId().toString(),
+                "solicitud de cambio de estado de entregable a " + nuevoEstado
+            );
+        } else {
+            System.out.println(">>> Revisión sin usuario asignado, no se registra en historial");
+        }
+
     }
     @Override
     public List<RevisoresTemaDTO> listarRevisoresYJuradosPorTemaId(Integer temaId) {

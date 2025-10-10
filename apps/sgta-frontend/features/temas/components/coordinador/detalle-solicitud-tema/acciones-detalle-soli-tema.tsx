@@ -1,15 +1,14 @@
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
-  DialogTrigger,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Eye, Check, X, Trash2, Info } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -17,6 +16,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { SolicitudAction } from "@/features/temas/types/solicitudes/entities";
+import { Check, Eye, Info, Trash2, X } from "lucide-react";
 
 type AccionKey = "aprobar" | "rechazar" | "observar" | "eliminar";
 type EstadoAccion = { show?: boolean; disabled?: boolean };
@@ -43,7 +43,7 @@ const tooltips: Record<AccionKey, string> = {
   aprobar:
     "Aprueba la solicitud y el tema será registrado. No debe haber solicitudes de cambios pendientes.",
   rechazar:
-    "Rechaza la solicitud y el tema no será registrado. No debe haber solicitudes de cambios pendientes.",
+    "Rechaza la solicitud. No debe haber otras solicitudes pendientes.",
   eliminar:
     "Desactiva el tema, se libera al asesor y a los tesistas. No se envían solicitudes de cambios.",
 };

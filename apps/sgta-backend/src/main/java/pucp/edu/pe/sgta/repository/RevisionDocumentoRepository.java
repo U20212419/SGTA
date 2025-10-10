@@ -181,7 +181,7 @@ public interface RevisionDocumentoRepository extends JpaRepository<RevisionDocum
     List<Object[]> listarRevisionDocumentosPorJurado(@Param("juradoId") Integer juradoId);
     
     @Procedure(procedureName = "actualizar_estado_revision_todos")
-    void actualizarEstadoTodosRevisiones(Integer p_revision_id, String p_nuevo_estado);
+    void actualizarEstadoTodosRevisiones(Integer p_revision_documento_id, String p_nuevo_estado);
     @Query(value = """
     SELECT
         u.usuario_id AS usuarioId,

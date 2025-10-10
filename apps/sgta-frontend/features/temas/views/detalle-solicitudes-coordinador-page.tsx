@@ -9,7 +9,6 @@ import { AnalisisSimilitudTema } from "../components/coordinador/detalle-solicit
 import { ComentariosDetalleSolicitudTema } from "../components/coordinador/detalle-solicitud-tema/comentarios-detalle-solicitud-tema";
 import { DialogSolicitudes } from "../components/coordinador/detalle-solicitud-tema/dialog-solicitudes";
 import { EncabezadoDetalleSolicitudTema } from "../components/coordinador/detalle-solicitud-tema/encabezado-detalle-solicitud-tema";
-import { HistorialDetalleSolicitudTema } from "../components/coordinador/detalle-solicitud-tema/historial-detalle-solicitud-tema";
 import { InfoDetalleSolicitudTema } from "../components/coordinador/detalle-solicitud-tema/info-detalle-solicitud-tema";
 import {
   buscarTemaPorId,
@@ -116,6 +115,22 @@ export default function DetalleSolicitudesCoordinadorPage({
           setTema(await buscarTemaPorId(solicitud.tema.id)); // Visualizar cambios
         }
 
+        if ([EstadoTemaNombre.PENDIENTE_ELIMINACION].includes(solicitud.estado) && accion === "Rechazada") {
+          const payload = {
+            tema: {
+              id: solicitud.tema.id,
+              estadoTemaNombre: EstadoTemaNombre.EN_PROGRESO,
+            },
+            usuarioSolicitud: {
+              comentario,
+              tipoSolicitudNombre: "Solicitud de eliminación"
+            },
+          };
+          await cambiarEstadoTemaPorCoordinador(payload);
+          setTema(await buscarTemaPorId(solicitud.tema.id)); // Visualizar cambios
+        }
+
+
         // Crear solicitud
         if (
           tipoSolicitud &&
@@ -192,6 +207,7 @@ export default function DetalleSolicitudesCoordinadorPage({
         await fetchTodasSolicitudesPendientes();
 
       setSolicitudes(data.filter((sol) => sol.tema_id === solicitud.tema.id));
+      
       setListoSolicitudes(
         data.reduce(
           (acc, curr) => acc && curr.estado_solicitud !== "PENDIENTE",
@@ -211,6 +227,10 @@ export default function DetalleSolicitudesCoordinadorPage({
   const temaPorAprobar = [
     EstadoTemaNombre.INSCRITO,
     EstadoTemaNombre.OBSERVADO,
+  ].includes(solicitud.estado);
+
+  const temaPorEliminar = [
+    EstadoTemaNombre.PENDIENTE_ELIMINACION,
   ].includes(solicitud.estado);
 
   const temaInscritoConSolicitudAprobacion =
@@ -241,7 +261,7 @@ export default function DetalleSolicitudesCoordinadorPage({
         tipoSolicitud !== "no-enviar" || loading,
     },
     rechazar: {
-      show: temaPorAprobar,
+      show: temaPorAprobar || temaPorEliminar,
       disabled: tipoSolicitud !== "no-enviar" || loading,
     },
     eliminar: { show: true, disabled: loading },
