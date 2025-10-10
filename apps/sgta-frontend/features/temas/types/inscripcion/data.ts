@@ -1,14 +1,13 @@
 import axiosInstance from "@/lib/axios/axios-instance";
 import { Carrera, Tema, Usuario } from "../temas/entidades";
-const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
 export async function fetchUsuariosFindById(
   usuarioId: number,
 ): Promise<Usuario> {
   try {
-    const response = await axiosInstance.get(
-      `/usuario/findById?idUsuario=${usuarioId}`,
-    );
+    const response = await axiosInstance.get("/usuario/findById", {
+      params: { idUsuario: usuarioId },
+    });
     return response.data;
   } catch (error) {
     console.error("La página no responde.", error);
@@ -145,21 +144,15 @@ export async function fetchCantidadTemas(
 
 export async function obtenerAreasDelUsuario(usuarioId: number) {
   try {
-    const response = await fetch(
-      `${baseUrl}/areaConocimiento/listarPorUsuario?usuarioId=${usuarioId}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      },
+    const response = await axiosInstance.get(
+      `/areaConocimiento/listarPorUsuario?usuarioId=${usuarioId}`
     );
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("No se pudieron listar las áreas.");
     }
 
-    const data = await response.json();
+    const data = response.data;
     console.log("Áreas del usuario:", data);
     return data;
   } catch (error) {

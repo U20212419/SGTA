@@ -7,6 +7,7 @@ import FormularioPropuesta, {
   FormData,
   TemaSimilar,
 } from "@/features/temas/components/alumno/formulario-propuesta";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -65,19 +66,12 @@ export default function FormularioPropuestaPage() {
         console.error("No authentication token available");
         return;
       }
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/temas/createPropuesta?tipoPropuesta=${tipoPropuesta}`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${idToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(payload),
-        }
+      const res = await axiosInstance.post(
+        `/temas/createPropuesta?tipoPropuesta=${tipoPropuesta}`,
+        payload
       );
-      if (!res.ok) throw new Error("API error");
-      const dataRes = await res.json();
+      if (!res.data) throw new Error("API error");
+      const dataRes = res.data;
       const temaId = typeof dataRes === "number" ? dataRes : dataRes.id;
 
       if (forzarGuardar && similares.length > 0) {
@@ -89,18 +83,11 @@ export default function FormularioPropuestaPage() {
 
         console.log("Payload para guardarSimilitudes:", similitudesPayload);
 
-        const resSim = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/temas/guardarSimilitudes`,
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${idToken}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(similitudesPayload),
-          }
+        const resSim = await axiosInstance.post(
+          `/temas/guardarSimilitudes`,
+          similitudesPayload
         );
-        if (!resSim.ok) throw new Error("Error al guardar similitudes");
+        if (!resSim.data) throw new Error("Error al guardar similitudes");
       }
 
       toast.success("Propuesta registrada", {

@@ -1,22 +1,22 @@
 "use client";
 
-import type React from "react";
-import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import axiosInstance from "@/lib/axios/axios-instance";
-import { VariantProps, cva } from "class-variance-authority";
 import { AxiosResponse } from "axios";
+import { VariantProps, cva } from "class-variance-authority";
+import type React from "react";
+import { useEffect, useState } from "react";
 
 export interface ReunionFormData {
   titulo: string;
@@ -161,11 +161,11 @@ export const EditarReunionModal: React.FC<EditarReunionModalProps> = ({
         let responseUsuarioReunion: any;
 
         if (emisor === "Alumno") {
-          responseUsuarioReunion = await axiosInstance.get("/api/reuniones/buscarUsuarioReunion/alumno", {
+          responseUsuarioReunion = await axiosInstance.get("/reuniones/buscarUsuarioReunion/alumno", {
             params: { reunionId },
           });
         } else if (emisor === "Asesor") {
-          responseUsuarioReunion = await axiosInstance.get("/api/reuniones/buscarUsuarioReunion/asesor", {
+          responseUsuarioReunion = await axiosInstance.get("/reuniones/buscarUsuarioReunion/asesor", {
             params: { reunionId, usuarioId: tesistaId },
           });
         } else {
@@ -180,11 +180,11 @@ export const EditarReunionModal: React.FC<EditarReunionModalProps> = ({
         let responseUsuarioReunion: AxiosResponse<UsuarioReunionResponse>;
 
         if (emisor === "Alumno") {
-          responseUsuarioReunion = await axiosInstance.get("/api/reuniones/buscarUsuarioReunion/alumno", {
+          responseUsuarioReunion = await axiosInstance.get("/reuniones/buscarUsuarioReunion/alumno", {
             params: { reunionId },
           });
         } else if (emisor === "Asesor") {
-          responseUsuarioReunion = await axiosInstance.get("/api/reuniones/buscarUsuarioReunion/asesor", {
+          responseUsuarioReunion = await axiosInstance.get("/reuniones/buscarUsuarioReunion/asesor", {
             params: { reunionId, usuarioId: tesistaId },
           });
         } else {
@@ -194,7 +194,7 @@ export const EditarReunionModal: React.FC<EditarReunionModalProps> = ({
         const usuarioReunionId = responseUsuarioReunion.data.id;
   
         // Obtener los datos de asistencia de esa relación
-        const responseAsistencia = await axiosInstance.get("/api/reuniones/getUsuarioXReunion", {
+        const responseAsistencia = await axiosInstance.get("/reuniones/getUsuarioXReunion", {
           params: { usuarioReunionId },
         });
   
@@ -235,7 +235,7 @@ export const EditarReunionModal: React.FC<EditarReunionModalProps> = ({
     if (!isOpen) return;
     const fetchAsesores = async () => {
       try {
-        const response = await axiosInstance.get("/api/reuniones/getasesorxalumno");
+        const response = await axiosInstance.get("/reuniones/getasesorxalumno");
         setAsesores(response.data);
         if (response.data.length > 0) setAsesorId(response.data[0].id);
       } catch (error) {
@@ -393,11 +393,11 @@ export const EditarReunionModal: React.FC<EditarReunionModalProps> = ({
         let response: any;
 
         if (emisor === "Alumno") {
-          response = await axiosInstance.get("/api/reuniones/buscarUsuarioReunion/alumno", {
+          response = await axiosInstance.get("/reuniones/buscarUsuarioReunion/alumno", {
             params: { reunionId },
           });
         } else if (emisor === "Asesor") {
-          response = await axiosInstance.get("/api/reuniones/buscarUsuarioReunion/asesor", {
+          response = await axiosInstance.get("/reuniones/buscarUsuarioReunion/asesor", {
             params: { reunionId, usuarioId: tesistaId },
           });
         } else {
@@ -412,11 +412,11 @@ export const EditarReunionModal: React.FC<EditarReunionModalProps> = ({
         let response: AxiosResponse<UsuarioReunionResponse>;
 
         if (emisor === "Alumno") {
-          response = await axiosInstance.get("/api/reuniones/buscarUsuarioReunion/alumno", {
+          response = await axiosInstance.get("/reuniones/buscarUsuarioReunion/alumno", {
             params: { reunionId },
           });
         } else if (emisor === "Asesor") {
-          response = await axiosInstance.get("/api/reuniones/buscarUsuarioReunion/asesor", {
+          response = await axiosInstance.get("/reuniones/buscarUsuarioReunion/asesor", {
             params: { reunionId, usuarioId: tesistaId },
           });
         } else {
