@@ -35,7 +35,7 @@ import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.UsuarioService;
 
 @RestController
-@RequestMapping("/jurado")
+@RequestMapping("/api/jurado")
 public class MiembroJuradoController {
 
     private final MiembroJuradoService juradoService;

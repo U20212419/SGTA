@@ -8,7 +8,7 @@ import pucp.edu.pe.sgta.service.inter.CicloService;
 import pucp.edu.pe.sgta.service.inter.ControlExposicionUsuarioTemaService;
 
 @Controller
-@RequestMapping("/control-exposicion")
+@RequestMapping("/api/control-exposicion")
 public class ControlExposicionUsuarioController {
 
     @Autowired

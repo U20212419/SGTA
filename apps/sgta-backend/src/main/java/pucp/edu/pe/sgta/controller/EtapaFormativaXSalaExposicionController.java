@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 @RestController
 
-@RequestMapping("/etapaFormativaXSalaExposicion")
+@RequestMapping("/api/etapaFormativaXSalaExposicion")
 public class EtapaFormativaXSalaExposicionController {
     @Autowired
     EtapaFormativaXSalaExposicionService etapaFormativaXSalaExposicionService;

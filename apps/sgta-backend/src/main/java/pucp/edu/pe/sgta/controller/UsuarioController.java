@@ -29,7 +29,7 @@ import pucp.edu.pe.sgta.util.TipoUsuarioEnum;
 
 @RestController
 
-@RequestMapping("/usuario")
+@RequestMapping("/api/usuario")
 public class UsuarioController {
 
     @Autowired

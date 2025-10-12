@@ -1,36 +1,36 @@
 "use client";
-import { useState, useEffect } from "react";
-import {
-  Calendar,
-  CalendarViewTrigger,
-  CalendarPrevTrigger,
-  CalendarTodayTrigger,
-  CalendarNextTrigger,
-  CalendarDayView,
-  CalendarWeekView,
-  CalendarMonthView,
-} from "@/components/ui/full-calendar-mod";
-import { ChevronLeft, ChevronRight, Download } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { cva } from "class-variance-authority";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { format } from "date-fns";
+import {
+  Calendar,
+  CalendarDayView,
+  CalendarMonthView,
+  CalendarNextTrigger,
+  CalendarPrevTrigger,
+  CalendarTodayTrigger,
+  CalendarViewTrigger,
+  CalendarWeekView,
+} from "@/components/ui/full-calendar-mod";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { es } from "date-fns/locale";
 import { useAuthStore } from "@/features/auth/store/auth-store";
-import axiosInstance from "@/lib/axios/axios-instance";
 import {
   RegistrarReunionModal,
   type ReunionFormData,
 } from "@/features/cronograma/registrar-reunion-modal";
+import axiosInstance from "@/lib/axios/axios-instance";
+import { cn } from "@/lib/utils";
+import { cva } from "class-variance-authority";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { useEffect, useState } from "react";
 type TipoEvento = "ENTREGABLE" | "REUNION" | "EXPOSICION";
 
 interface CalendarEvent {
@@ -113,10 +113,10 @@ const MiCronogramaPage = () => {
       }
 
       // Response dinámico
-      const response = await axiosInstance.get("/api/eventos/tesista");
+      const response = await axiosInstance.get("/eventos/tesista");
 
       //Response hardcodeado para pruebas
-      //const response = await axiosInstance.get("/api/eventos/tesista/74"); // donde el numero es el ID del usuario tesista
+      //const response = await axiosInstance.get("/eventos/tesista/74"); // donde el numero es el ID del usuario tesista
 
       const eventosRaw: Evento[] = response.data;
 

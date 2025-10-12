@@ -9,7 +9,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 
 @RestController
-@RequestMapping("/carrera")
+@RequestMapping("/api/carrera")
 public class CarreraController {
 
     @Autowired

@@ -15,7 +15,7 @@ import java.util.List;
 
 @RestController
 
-@RequestMapping("/areaConocimiento")
+@RequestMapping("/api/areaConocimiento")
 public class AreaConocimientoController {
 
     @Autowired

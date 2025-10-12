@@ -32,7 +32,7 @@ import java.util.Map;
 
 @RestController
 
-@RequestMapping("/temas")
+@RequestMapping("/api/temas")
 public class TemaController {
 	// Constants for response keys
 	private static final String ERROR_KEY = "error";

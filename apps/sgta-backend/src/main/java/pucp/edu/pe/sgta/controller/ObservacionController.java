@@ -15,7 +15,7 @@ import pucp.edu.pe.sgta.service.imp.ObservacionServiceImpl;
 import java.util.List;
 
 @RestController
-@RequestMapping("/revision")
+@RequestMapping("/api/revision")
 public class ObservacionController {
 
     @Autowired

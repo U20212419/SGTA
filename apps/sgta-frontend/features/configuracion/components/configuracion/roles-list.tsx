@@ -40,7 +40,7 @@ export const RolesList = forwardRef<RolesListRef>(({}, ref) => {
         throw new Error(`Error al cargar los roles: ${response.statusText}`);
       }
       
-      const data: Rol[] = await response.data;
+      const data: Rol[] = response.data;
       const sortedData = data.sort((a, b) => a.id - b.id);
       setRoles(sortedData);
 

@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/select";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { PropuestasTable } from "@/features/temas/components/alumno/temas-libres-table";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { useEffect, useState } from "react";
 
 interface Subarea {
@@ -33,18 +34,12 @@ export default function TemasLibresAlumnoPage() {
           return;
         }
 
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/subAreaConocimiento/listarPorCarreraDeUsuario`,
-          {
-            headers: {
-              "Authorization": `Bearer ${idToken}`,
-              "Content-Type": "application/json"
-            }
-          }
+        const res = await axiosInstance.get(
+          `/subAreaConocimiento/listarPorCarreraDeUsuario`
         );
         
-        if (!res.ok) throw new Error("Error al obtener subáreas");
-        const data = await res.json();
+        if (!res.data) throw new Error("Error al obtener subáreas");
+        const data = res.data;
         const nombresUnicos = Array.from(
           new Set((data as Subarea[]).map((item) => item.nombre).filter(Boolean))
         ).sort((a, b) => a.localeCompare(b));

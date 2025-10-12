@@ -10,21 +10,15 @@ export async function listarTemasCicloActualXEtapaFormativa(
   exposicionId: number,
 ) {
   try {
-    const response = await fetch(
-      `${baseUrl}/temas/listarTemasCicloActualXEtapaFormativa/${etapaFormativaId}/${exposicionId}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      },
+    const response = await axiosInstance.get(
+      `/temas/listarTemasCicloActualXEtapaFormativa/${etapaFormativaId}/${exposicionId}`
     );
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("Network response was not ok");
     }
 
-    const data = await response.json();
+    const data = response.data;
     return data;
   } catch (error) {
     console.error(
@@ -39,21 +33,15 @@ export async function listarJornadasExposicionSalasByExposicion(
   exposicionId: number,
 ) {
   try {
-    const response = await fetch(
-      `${baseUrl}/jornada-exposcion-salas/listar-jornadas-salas/${exposicionId}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      },
+    const response = await axiosInstance.get(
+      `/jornada-exposcion-salas/listar-jornadas-salas/${exposicionId}`
     );
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("Network response was not ok");
     }
 
-    const data = await response.json();
+    const data = response.data;
 
     return data;
   } catch (error) {
@@ -67,21 +55,15 @@ export async function listarJornadasExposicionSalasByExposicion(
 
 export async function listarBloquesHorariosExposicion(exposicionId: number) {
   try {
-    const response = await fetch(
-      `${baseUrl}/bloqueHorarioExposicion/listarBloquesHorarioExposicionByExposicion/${exposicionId}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      },
+    const response = await axiosInstance.get(
+      `/bloqueHorarioExposicion/listarBloquesHorarioExposicionByExposicion/${exposicionId}`
     );
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("Network response was not ok");
     }
 
-    const data = await response.json();
+    const data = response.data;
 
     return data;
   } catch (error) {
@@ -97,21 +79,15 @@ export async function listarEstadoPlanificacionPorExposicion(
   exposicionId: number,
 ) {
   try {
-    const response = await fetch(
-      `${baseUrl}/estado-planificacion/getByIdExposicion/${exposicionId}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      },
+    const response = await axiosInstance.get(
+      `/estado-planificacion/getByIdExposicion/${exposicionId}`
     );
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("Network response was not ok");
     }
 
-    const data = await response.json();
+    const data = response.data;
 
     return data;
   } catch (error) {
@@ -131,28 +107,19 @@ export async function getEtapaFormativaIdByExposicionId(
   exposicionId: number,
 ): Promise<ExposicionEtapaFormativaDTO | null> {
   try {
-    const response = await fetch(
-      `${baseUrl}/etapas-formativas/getEtapaFormativaIdByExposicionId/${exposicionId}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      },
+    const response = await axiosInstance.get(
+      `/etapas-formativas/getEtapaFormativaIdByExposicionId/${exposicionId}`
     );
 
-    if (!response.ok) {
-      // Para debugging, imprime status y texto
-      const text = await response.text();
+    if (!response.data) {
       console.error(
-        `Error al obtener etapa formativa (${response.status}):`,
-        text,
+        `Error al obtener etapa formativa (${response.status}):`
       );
       throw new Error("Network response was not ok");
     }
 
     // El back devuelve un número puro en el body: ej. 1
-    const data: ExposicionEtapaFormativaDTO = await response.json();
+    const data: ExposicionEtapaFormativaDTO = response.data;
     return data;
   } catch (error) {
     console.error("Error : fetching EtapaFormativaId por exposicionId:", error);
@@ -198,23 +165,17 @@ export async function listarAreasConocimientoPorExposicion(
   exposicionId: number,
 ) {
   try {
-    const response = await fetch(
-      `${baseUrl}/areaConocimiento/listarPorIdExpo/${exposicionId}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      },
+    const response = await axiosInstance.get(
+      `/areaConocimiento/listarPorIdExpo/${exposicionId}`
     );
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error(
         `Error en la respuesta de red (status ${response.status})`,
       );
     }
 
-    const data = await response.json();
+    const data = response.data;
     return data;
   } catch (error) {
     console.error(

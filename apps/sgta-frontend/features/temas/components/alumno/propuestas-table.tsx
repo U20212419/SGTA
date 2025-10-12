@@ -35,6 +35,7 @@ import {
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { PendientesCotesistasCard } from "@/features/temas/components/alumno/pendientes-cotesistas-card";
 import { Proyecto, SubAreaConocimiento, Usuario } from "@/features/temas/types/propuestas/entidades";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { Eye, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Toaster, toast } from "sonner";
@@ -91,21 +92,15 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
           return;
         }
 
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/temas/listarPropuestasPorTesista`,
-          {
-            headers: {
-              "Authorization": `Bearer ${idToken}`,
-              "Content-Type": "application/json"
-            }
-          }
+        const res = await axiosInstance.get(
+          `/temas/listarPropuestasPorTesista`
         );
         
-        if (!res.ok) {
+        if (!res.data) {
           throw new Error(`HTTP error! status: ${res.status}`);
         }
 
-        const data: PropuestaAPI[] = await res.json();
+        const data: PropuestaAPI[] = res.data;
 
         const mapped: Proyecto[] = data.map((item) => ({
           id: item.id,
@@ -140,17 +135,11 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
     const fetchPendientes = async () => {
       try {
         const { idToken } = useAuthStore.getState?.() ?? {};
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/temas/listarPropuestasPorCotesista`,
-          {
-            headers: {
-              Authorization: `Bearer ${idToken}`,
-              "Content-Type": "application/json",
-            },
-          }
+        const res = await axiosInstance.get(
+          `/temas/listarPropuestasPorCotesista`
         );
-        if (!res.ok) return;
-        const data = await res.json();
+        if (!res.data) return;
+        const data = res.data;
         setPendientesCotesistas(data);
       } catch (e) {
         setPendientesCotesistas([]);
@@ -195,17 +184,10 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
     if (!temaId) return;
     try {
       const { idToken } = useAuthStore.getState();
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/temas/aceptarPropuestaCotesista?temaId=${temaId}&accion=${accion}`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${idToken}`,
-            "Content-Type": "application/json",
-          },
-        }
+      const res = await axiosInstance.post(
+        `/temas/aceptarPropuestaCotesista?temaId=${temaId}&accion=${accion}`
       );
-      if (!res.ok) throw new Error("Error en la API");
+      if (!res.data) throw new Error("Error en la API");
       toast.success(
         accion === 0 ? "Propuesta aceptada" : "Propuesta rechazada"
       );
@@ -493,13 +475,11 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
                             className="bg-red-600 text-white hover:bg-red-700"
                             onClick={async () => {
                               try {
-                                const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/temas/deleteTema`, {
-                                  method: "POST",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify(p.id),
-                                });
+                                const res = await axiosInstance.post(`/temas/deleteTema`, 
+                                  p.id
+                                );
 
-                                if (!res.ok) throw new Error("Error en la API");
+                                if (!res.data) throw new Error("Error en la API");
 
                                 toast.success("Propuesta eliminada", {
                                   description: "Tu propuesta ha sido eliminada satisfactoriamente",

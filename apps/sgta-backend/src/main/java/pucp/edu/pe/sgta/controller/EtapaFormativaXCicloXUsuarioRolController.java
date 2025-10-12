@@ -16,7 +16,7 @@ import pucp.edu.pe.sgta.service.inter.UsuarioXCarreraService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/etapaFormativaXCicloXUsuarioRol")
+@RequestMapping("/api/etapaFormativaXCicloXUsuarioRol")
 public class EtapaFormativaXCicloXUsuarioRolController {
 
     @Autowired

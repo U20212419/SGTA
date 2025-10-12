@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 
-@RequestMapping("/carreraXParametroConfiguracion")
+@RequestMapping("/api/carreraXParametroConfiguracion")
 public class CarreraXParametroConfiguracionController {
 
 	@Autowired
