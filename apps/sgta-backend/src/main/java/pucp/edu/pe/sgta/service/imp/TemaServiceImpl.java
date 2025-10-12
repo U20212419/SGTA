@@ -2331,6 +2331,60 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 		}
 	}
 
+	@Transactional
+	@Override
+	public void rechazarSolicitudEliminacionTema(
+			Integer temaId,
+			String nuevoEstadoNombre,
+			String coordinadorId,
+			String comentario) {
+
+		UsuarioDto usuDto = usuarioService.findByCognitoId(coordinadorId);
+		Integer usuarioId = usuDto.getId();
+		validarCoordinadorYEstado(temaId, nuevoEstadoNombre, usuarioId);
+
+		actualizarTemaYHistorial(temaId, nuevoEstadoNombre, comentario);
+		historialAccionService.registrarAccion(coordinadorId, "Se cambió el estado del tema con ID: " + temaId + " a " + nuevoEstadoNombre);
+
+		// 1) Intentamos cargar SIEMPRE la solicitud
+		String tipoSolicitudNombre = "Solicitud de eliminación";
+		Solicitud solicitud = cargarSolicitud(temaId, tipoSolicitudNombre);
+		// 2) Si no existe solicitud, sólo permitimos continuar
+		//    cuando el nuevo estado es REGISTRADO o RECHAZADO
+		if (solicitud == null) {
+			boolean estadoPermitidoSinSolicitud =
+				EstadoTemaEnum.REGISTRADO.name().equalsIgnoreCase(nuevoEstadoNombre)
+			|| EstadoTemaEnum.RECHAZADO.name().equalsIgnoreCase(nuevoEstadoNombre);
+			if (!estadoPermitidoSinSolicitud) {
+				throw new RuntimeException(
+					"No existe solicitud de aprobación para el tema " + temaId);
+			}
+		}
+		
+		// 3) Si la solicitud existe, actualizamos sus datos
+		if (solicitud != null) {
+			actualizarUsuarioXSolicitud(
+				solicitud.getId(),
+				usuarioId,
+				"RECHAZADO",
+				comentario);
+			actualizarSolicitud(solicitud, "RECHAZADO", comentario);
+		}
+		List<UsuarioXTema> usuariosDelTema = usuarioXTemaRepository.findByTemaIdAndActivoTrue(temaId);
+		String ROL_NOMBRE_ASESOR = "Asesor";
+		Usuario asesorUsuario = usuariosDelTema.stream()
+                .filter(ut -> ROL_NOMBRE_ASESOR.equals(ut.getRol().getNombre()))
+                .findFirst()
+                .map(UsuarioXTema::getUsuario)
+                .orElseThrow(() -> new RuntimeException("Asesor no encontrado para el tema"));
+		Tema tema = temaRepository.findById(temaId)
+                .orElseThrow(() -> new RuntimeException("Tema no encontrado"));
+		String mensaje = String.format("La solicitud de eliminación del tema \"%s\" fue rechazada.",
+                tema.getTitulo());
+		
+		notificacionService.crearNotificacion(asesorUsuario.getId(), "informativa", mensaje, "UI");
+	}
+
 	private void desasignarUsuariosDeTema(Integer temaId) {
 		List<UsuarioXTema> lista = usuarioXTemaRepository
 				.findByTemaIdAndActivoTrue(temaId); // ajusta el finder según tu repo

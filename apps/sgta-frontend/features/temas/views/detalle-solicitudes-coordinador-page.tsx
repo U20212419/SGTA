@@ -18,6 +18,7 @@ import {
   eliminarTemaPorCoordinador,
   fetchTemasSimilares,
   fetchTodasSolicitudesPendientes,
+  rechazarSolicitudEliminacionTema,
 } from "../types/solicitudes/data";
 import {
   SolicitudAction,
@@ -122,11 +123,10 @@ export default function DetalleSolicitudesCoordinadorPage({
               estadoTemaNombre: EstadoTemaNombre.EN_PROGRESO,
             },
             usuarioSolicitud: {
-              comentario,
-              tipoSolicitudNombre: "Solicitud de eliminación"
+              comentario
             },
           };
-          await cambiarEstadoTemaPorCoordinador(payload);
+          await rechazarSolicitudEliminacionTema(payload);
           setTema(await buscarTemaPorId(solicitud.tema.id)); // Visualizar cambios
         }
 

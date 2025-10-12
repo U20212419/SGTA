@@ -85,6 +85,8 @@ public interface TemaService {
 
 	void cambiarEstadoTemaCoordinador(Integer temaId, String nuevoEstadoNombre, String usuarioId, String comentario, String tipoSolicitudNombre);
 
+	void rechazarSolicitudEliminacionTema(Integer temaId, String nuevoEstadoNombre, String usuarioId, String comentario);
+
 	List<ExposicionTemaMiembrosDto> listarExposicionXTemaId(Integer temaId);
 
 	void updateTituloResumenTemaSolicitud(Integer idTema, String titulo, String resumen);

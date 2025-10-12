@@ -102,6 +102,15 @@ export async function cambiarEstadoTemaPorCoordinador(
   await axiosInstance.patch("/temas/CambiarEstadoTemaPorCoordinador", payload);
 }
 
+
+/** */
+export async function rechazarSolicitudEliminacionTema(
+  payload: CambioEstadoPayload,
+): Promise<void> {
+  await axiosInstance.patch("/temas/rechazarSolicitudEliminacionTema", payload);
+}
+
+
 /**
  * 4) Eliminar un tema como coordinador
  *    DELETE /temas/{temaId}/eliminar?usuarioId=...

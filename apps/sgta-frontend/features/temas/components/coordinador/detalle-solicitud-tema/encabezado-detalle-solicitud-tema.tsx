@@ -7,7 +7,7 @@ import { ArrowLeft, Calendar, Clock, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SolicitudPendiente } from "../../../types/solicitudes/entities";
-import { mapEstadoSolToClassName } from "../../../types/solicitudes/lib";
+import { mapDescripcionEstadoTema, mapEstadoSolToClassName } from "../../../types/solicitudes/lib";
 
 const texts = {
   backButton: "Volver a solicitudes",
@@ -51,7 +51,7 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
                 )}
               >
                 <Clock className="w-4 h-4" />
-                {solicitud.estado}
+                {mapDescripcionEstadoTema(solicitud.estado) !== "" ? mapDescripcionEstadoTema(solicitud.estado) : solicitud.estado}
               </Badge>
               <Badge variant="secondary" className="text-sm">
                 # {solicitud.tema.id}

@@ -1,13 +1,13 @@
-import { Tema } from "@/features/temas/types/temas/entidades";
 import {
-  SolicitudPendiente,
   Solicitante,
+  SolicitudPendiente,
 } from "@/features/temas/types/solicitudes/entities";
 import {
   EstadoSolicitud,
   TipoSolicitud,
 } from "@/features/temas/types/solicitudes/enums";
 import { ejemploSolicitanteCooasesor } from "@/features/temas/types/solicitudes/mock";
+import { Tema } from "@/features/temas/types/temas/entidades";
 import { EstadoTemaNombre } from "../temas/enums";
 
 /**
@@ -73,8 +73,18 @@ export function mapEstadoSolToClassName(estado: EstadoTemaNombre): string {
       return "bg-yellow-100 text-yellow-800 hover:bg-yellow-100";
     case EstadoTemaNombre.RECHAZADO:
       return "bg-red-100 text-red-800 hover:bg-red-100";
+    case EstadoTemaNombre.PENDIENTE_ELIMINACION:
+      return "bg-red-100 text-red-800 hover:bg-red-100";
     default:
       return "bg-purple-100 text-purple-800 hover:bg-purple-100";
   }
 }
 
+export function mapDescripcionEstadoTema(estado: EstadoTemaNombre): string {
+  switch (estado) {
+    case EstadoTemaNombre.PENDIENTE_ELIMINACION:
+      return "PENDIENTE ELIMINACIÓN";
+    default:
+      return "";
+  }
+}

@@ -307,6 +307,23 @@ public class TemaController {
 		return ResponseEntity.noContent().build();
 	}
 
+	@PatchMapping("/rechazarSolicitudEliminacionTema")
+	@SuppressWarnings("unchecked")
+	public ResponseEntity<Void> rechazarSolicitudEliminacionTema(
+			@RequestBody Map<String, Object> body,
+			HttpServletRequest request) {
+		String coordinadorId = jwtService.extractSubFromRequest(request);
+		Map<String, Object> temaMap = (Map<String, Object>) body.get("tema");
+		Map<String, Object> solMap = (Map<String, Object>) body.get("usuarioSolicitud");
+
+		Integer id = (Integer) temaMap.get("id");
+		String estado = (String) temaMap.get("estadoTemaNombre");
+		String comentario = (String) solMap.get("comentario");
+
+		temaService.rechazarSolicitudEliminacionTema(id, estado, coordinadorId, comentario);
+		return ResponseEntity.noContent().build();
+	}
+
 	@GetMapping("/listarExposiciones/{temaId}")
 	public List<ExposicionTemaMiembrosDto> listarExposicionXTemaId(@PathVariable Integer temaId) {
 		return temaService.listarExposicionXTemaId(temaId);
