@@ -27,6 +27,7 @@ import {
 import { AreaEspecialidad, TipoDedicacion } from "../types/jurado.types";
 import ModalEliminarMiembroJurado from "../components/modal-eliminar-miembro-jurado";
 import { Toaster } from "sonner";
+import TablaSolicitudesJurado from "@/features/coordinador/components/tabla-solicitudes-jurado";
 
 const JuradosView = () => {
   const [modalOpen, setModalOpen] = useState(false);
@@ -224,7 +225,7 @@ const JuradosView = () => {
           )}
         </TabsContent>
         <TabsContent value="solicitudes">
-          <div className="py-6" />
+          <TablaSolicitudesJurado />
         </TabsContent>
       </Tabs>
       

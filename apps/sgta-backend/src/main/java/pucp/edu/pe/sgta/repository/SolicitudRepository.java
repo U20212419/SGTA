@@ -20,6 +20,8 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Integer>, 
     List<Solicitud> findByTipoSolicitudId(Integer tipoSolicitudId);
 
     List<Solicitud> findByTipoSolicitudNombre(String tipoSolicitudNombre);
+    
+    List<Solicitud> findByTipoSolicitudAndActivoTrue(TipoSolicitud tipoSolicitud);
 
     Optional<Solicitud> findById(Integer id);
 

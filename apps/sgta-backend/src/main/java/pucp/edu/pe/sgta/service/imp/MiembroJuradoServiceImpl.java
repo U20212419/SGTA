@@ -1,6 +1,10 @@
 package pucp.edu.pe.sgta.service.imp;
 
+import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.persistence.PersistenceContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -10,6 +14,8 @@ import org.springframework.web.server.ResponseStatusException;
 import pucp.edu.pe.sgta.dto.*;
 import pucp.edu.pe.sgta.dto.calificacion.*;
 import pucp.edu.pe.sgta.dto.coordinador.ExposicionCoordinadorDto;
+import pucp.edu.pe.sgta.dto.coordinador.SolicitudPostulacionJuradoDto;
+import pucp.edu.pe.sgta.dto.coordinador.DetalleSolicitanteJuradoDto;
 import pucp.edu.pe.sgta.dto.coordinador.UpdateLinkGrabacionRequest;
 import pucp.edu.pe.sgta.dto.etapas.EtapasFormativasDto;
 import pucp.edu.pe.sgta.dto.exposiciones.EstadoControlExposicionRequest;
@@ -50,6 +56,8 @@ import java.time.ZoneId;
 @Service
 public class MiembroJuradoServiceImpl implements MiembroJuradoService {
 
+        private static final Logger logger = LoggerFactory.getLogger(MiembroJuradoServiceImpl.class);
+
         private final UsuarioRepository usuarioRepository;
         private final UsuarioXTemaRepository usuarioXTemaRepository;
         private final RolRepository rolRepository;
@@ -73,6 +81,17 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
         private final ExposicionRepository exposicionRepository;
         private final RevisionDocumentoRepository revisionDocumentoRepository;
         private final DisponibilidadJuradoRepository disponibilidadJuradoRepository;
+        private final SolicitudRepository solicitudRepository;
+        private final TipoSolicitudRepository tipoSolicitudRepository;
+        private final EstadoSolicitudRepository estadoSolicitudRepository;
+        private final UsuarioXSubAreaConocimientoRepository usuarioXSubAreaConocimientoRepository;
+        private final UsuarioXSolicitudRepository usuarioXSolicitudRepository;
+        private final AccionSolicitudRepository accionSolicitudRepository;
+        private final RolSolicitudRepository rolSolicitudRepository;
+        
+        @PersistenceContext
+        private EntityManager entityManager;
+        
         private static final EnumSet<EstadoExposicion> ESTADOS_PERMITEN_PLANIFICAR = EnumSet.of(
                         EstadoExposicion.SIN_PROGRAMAR,
                         EstadoExposicion.ESPERANDO_RESPUESTA,
@@ -97,7 +116,14 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                         SubAreaConocimientoRepository subAreaConocimientoRepository,
                                         UsuarioXCarreraRepository usuarioXCarreraRepository, ExposicionRepository exposicionRepository,
                                         RevisionDocumentoRepository revisionDocumentoRepository,
-                                        DisponibilidadJuradoRepository disponibilidadJuradoRepository) {
+                                        DisponibilidadJuradoRepository disponibilidadJuradoRepository,
+                                        SolicitudRepository solicitudRepository,
+                                        TipoSolicitudRepository tipoSolicitudRepository,
+                                        EstadoSolicitudRepository estadoSolicitudRepository,
+                                        UsuarioXSubAreaConocimientoRepository usuarioXSubAreaConocimientoRepository,
+                                        UsuarioXSolicitudRepository usuarioXSolicitudRepository,
+                                        AccionSolicitudRepository accionSolicitudRepository,
+                                        RolSolicitudRepository rolSolicitudRepository) {
                 this.usuarioRepository = usuarioRepository;
                 this.usuarioXTemaRepository = usuarioXTemaRepository;
                 this.rolRepository = rolRepository;
@@ -121,6 +147,13 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
             this.exposicionRepository = exposicionRepository;
             this.revisionDocumentoRepository = revisionDocumentoRepository;
             this.disponibilidadJuradoRepository = disponibilidadJuradoRepository;
+            this.solicitudRepository = solicitudRepository;
+            this.tipoSolicitudRepository = tipoSolicitudRepository;
+            this.estadoSolicitudRepository = estadoSolicitudRepository;
+            this.usuarioXSubAreaConocimientoRepository = usuarioXSubAreaConocimientoRepository;
+            this.usuarioXSolicitudRepository = usuarioXSolicitudRepository;
+            this.accionSolicitudRepository = accionSolicitudRepository;
+            this.rolSolicitudRepository = rolSolicitudRepository;
         }
 
         @Override
@@ -908,6 +941,7 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                 return result;
         }
 
+
         @Override
         public List<ExposicionTemaMiembrosDto> listarExposicionXJuradoTemaId(String juradoId, Integer temaId) {
                 UsuarioDto userDtoCognito = usuarioService.findByCognitoId(juradoId);
@@ -1019,6 +1053,128 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
 
                 }
                 return result;
+        }
+
+        @Override
+        public ResponseEntity<?> solicitarPostulacionJurado(String usuarioCognito, Integer temaId, PostulacionJuradoRequest request) {
+               Map<String, Object> response = new HashMap<>();
+                
+                // Obtener el usuario que está postulando
+                UsuarioDto userDtoCognito = usuarioService.findByCognitoId(usuarioCognito);
+                if (userDtoCognito == null) {
+                    response.put("mensaje", "Usuario no encontrado");
+                    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+                }
+
+                // Verificar que el usuario existe
+                if (usuarioRepository.findById(userDtoCognito.getId()).isEmpty()) {
+                    response.put("mensaje", "Usuario no encontrado en la base de datos");
+                    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+                }
+
+                // Verificar que el tema existe
+                Tema tema = temaRepository.findById(temaId)
+                    .orElseThrow(() -> new RuntimeException("Tema no encontrado"));
+
+
+                //MODIFICAR PARA QUE AGARRE DIRECTAMENTE LOS ENUMS
+                // Buscar el tipo de solicitud "Postulación de Jurado"
+                TipoSolicitud tipoPostulacion = tipoSolicitudRepository
+                    .findByNombre("Postulación de Jurado")
+                    .orElseThrow(() -> new RuntimeException("Tipo de solicitud 'Postulación de Jurado' no encontrado. Ejecuta el INSERT en la base de datos."));
+
+                // Buscar el estado "PENDIENTE"
+                EstadoSolicitud estadoPendiente = estadoSolicitudRepository
+                    .findByNombre("PENDIENTE")
+                    .orElseThrow(() -> new RuntimeException("Estado de solicitud 'PENDIENTE' no encontrado"));
+
+                // Verificar si ya existe una postulación pendiente
+                List<Solicitud> solicitudesExistentes = solicitudRepository
+                    .findByTemaAndTipoSolicitudAndEstadoSolicitudAndActivoTrue(
+                        tema,
+                        tipoPostulacion,
+                        estadoPendiente
+                    );
+
+                if (!solicitudesExistentes.isEmpty()) {
+                    response.put("mensaje", "Ya existe una postulación pendiente para este tema");
+                    return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+                }
+                else{
+                        // Crear la solicitud
+                        Solicitud nuevaSolicitud = new Solicitud();
+                        nuevaSolicitud.setTema(tema);
+                        nuevaSolicitud.setTipoSolicitud(tipoPostulacion);
+                        nuevaSolicitud.setEstadoSolicitud(estadoPendiente);
+                        nuevaSolicitud.setUsuarioCreadorId(request.getUserId());
+                        nuevaSolicitud.setDescripcion(request.getComentario());
+                        Solicitud solicitudGuardada = solicitudRepository.save(nuevaSolicitud);
+
+                        // Obtener los registros de acción y rol
+                        AccionSolicitud accionPendiente = accionSolicitudRepository.findById(1)
+                                .orElseThrow(() -> new RuntimeException("Acción de solicitud con ID 1 no encontrada"));
+                        
+                        RolSolicitud rolJurado = rolSolicitudRepository.findById(1)
+                                .orElseThrow(() -> new RuntimeException("Rol de solicitud con ID 1 (Jurado) no encontrado"));
+                        
+                        RolSolicitud rolCoordinador = rolSolicitudRepository.findById(2)
+                                .orElseThrow(() -> new RuntimeException("Rol de solicitud con ID 2 (Coordinador) no encontrado"));
+
+                        // 1. Crear registro para el jurado que envía la solicitud
+                        Usuario jurado = usuarioRepository.findById(userDtoCognito.getId())
+                                .orElseThrow(() -> new RuntimeException("Jurado no encontrado"));
+                        
+                        UsuarioXSolicitud usuarioSolicitudJurado = new UsuarioXSolicitud();
+                        usuarioSolicitudJurado.setUsuario(jurado);
+                        usuarioSolicitudJurado.setSolicitud(solicitudGuardada);
+                        usuarioSolicitudJurado.setAccionSolicitud(accionPendiente);
+                        usuarioSolicitudJurado.setRolSolicitud(rolJurado);
+                        usuarioSolicitudJurado.setDestinatario(false);
+                        usuarioSolicitudJurado.setActivo(true);
+                        usuarioXSolicitudRepository.save(usuarioSolicitudJurado);
+
+                        // 2. Buscar TODOS los coordinadores de la carrera del tema
+                        Integer carreraId = tema.getCarrera().getId();
+                        List<UsuarioXCarrera> coordinadores = usuarioXCarreraRepository
+                                .findByCarreraIdAndEsCoordinadorTrueAndActivoTrue(carreraId);
+                        
+                        if (coordinadores.isEmpty()) {
+                                throw new RuntimeException("No se encontró coordinador activo para la carrera del tema");
+                        }
+
+                        logger.info("Se encontraron {} coordinadores para la carrera {}", coordinadores.size(), carreraId);
+
+                        // 3. Crear registro para CADA coordinador (destinatarios)
+                        List<Integer> coordinadoresIds = new ArrayList<>();
+                        for (UsuarioXCarrera coordinadorRelacion : coordinadores) {
+                                Usuario coordinador = coordinadorRelacion.getUsuario();
+                                
+                                UsuarioXSolicitud usuarioSolicitudCoordinador = new UsuarioXSolicitud();
+                                usuarioSolicitudCoordinador.setUsuario(coordinador);
+                                usuarioSolicitudCoordinador.setSolicitud(solicitudGuardada);
+                                usuarioSolicitudCoordinador.setAccionSolicitud(accionPendiente);
+                                usuarioSolicitudCoordinador.setRolSolicitud(rolCoordinador);
+                                usuarioSolicitudCoordinador.setDestinatario(true);
+                                usuarioSolicitudCoordinador.setActivo(true);
+                                usuarioXSolicitudRepository.save(usuarioSolicitudCoordinador);
+                                
+                                coordinadoresIds.add(coordinador.getId());
+                                logger.info("Registro creado para coordinador {} (ID: {}) en solicitud {}", 
+                                        coordinador.getNombres() + " " + coordinador.getPrimerApellido(), 
+                                        coordinador.getId(), 
+                                        solicitudGuardada.getId());
+                        }
+
+                        response.put("mensaje", "Postulación registrada exitosamente");
+                        response.put("solicitudId", nuevaSolicitud.getId());
+                        response.put("comentario", request.getComentario());
+                        response.put("usuarioId", userDtoCognito.getId());
+                        response.put("temaId", temaId);
+                        response.put("coordinadoresIds", coordinadoresIds);
+                        response.put("totalCoordinadores", coordinadores.size());
+                }
+
+                return ResponseEntity.ok(response);
         }
 
         @Override
@@ -2172,6 +2328,285 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                         return false;
                 }
                 return "coordinador".equalsIgnoreCase(usuarioDto.getTipoUsuario().getNombre());
+        }
+
+        @Override
+        public List<SolicitudPostulacionJuradoDto> listarSolicitudesPostulacionJurado(String coordinadorCognito) {
+                // Obtener el usuario coordinador
+                UsuarioDto coordinadorDto = usuarioService.findByCognitoId(coordinadorCognito);
+                
+                // Verificar que es coordinador
+                if (!esCoordinador(coordinadorDto)) {
+                        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuario no es coordinador");
+                }
+
+                // Buscar el tipo de solicitud "Postulación de Jurado" (tipo_solicitud_id = 11)
+                TipoSolicitud tipoPostulacion = tipoSolicitudRepository
+                        .findByNombre("Postulación de Jurado")
+                        .orElseThrow(() -> new RuntimeException("Tipo de solicitud 'Postulación de Jurado' no encontrado"));
+
+                // Obtener todas las solicitudes de este tipo que estén activas
+                List<Solicitud> solicitudes = solicitudRepository
+                        .findByTipoSolicitudAndActivoTrue(tipoPostulacion);
+
+                // Mapear a DTO
+                return solicitudes.stream()
+                        .map(solicitud -> {
+                                SolicitudPostulacionJuradoDto dto = new SolicitudPostulacionJuradoDto();
+                                dto.setSolicitudId(solicitud.getId());
+                                dto.setTemaId(solicitud.getTema().getId());
+                                dto.setTituloTema(solicitud.getTema().getTitulo());
+                                dto.setDescripcion(solicitud.getDescripcion());
+                                dto.setFechaCreacion(solicitud.getFechaCreacion());
+                                
+                                // Obtener estado
+                                if (solicitud.getEstadoSolicitud() != null) {
+                                        dto.setEstadoSolicitud(solicitud.getEstadoSolicitud().getNombre());
+                                }
+
+                                // Obtener información del solicitante
+                                if (solicitud.getUsuarioCreadorId() != null) {
+                                        Optional<Usuario> solicitanteOpt = usuarioRepository.findById(solicitud.getUsuarioCreadorId());
+                                        if (solicitanteOpt.isPresent()) {
+                                                Usuario solicitante = solicitanteOpt.get();
+                                                dto.setSolicitanteId(solicitante.getId());
+                                                dto.setNombreSolicitante(
+                                                        solicitante.getNombres() + " " + 
+                                                        solicitante.getPrimerApellido() + " " + 
+                                                        solicitante.getSegundoApellido()
+                                                );
+                                        }
+                                }
+
+                                return dto;
+                        })
+                        .sorted(Comparator.comparing(SolicitudPostulacionJuradoDto::getFechaCreacion).reversed())
+                        .collect(Collectors.toList());
+        }
+
+        @Override
+        public DetalleSolicitanteJuradoDto obtenerDetalleSolicitante(Integer usuarioId, Integer temaId) {
+                // Buscar el usuario
+                Usuario usuario = usuarioRepository.findById(usuarioId)
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+
+                DetalleSolicitanteJuradoDto dto = new DetalleSolicitanteJuradoDto();
+                
+                // Nombre completo
+                dto.setUsuarioId(usuario.getId());
+                dto.setNombreCompleto(
+                        usuario.getNombres() + " " + 
+                        usuario.getPrimerApellido() + " " + 
+                        usuario.getSegundoApellido()
+                );
+
+                // Biografía
+                dto.setBiografia(usuario.getBiografia());
+
+                // Grupo de investigación - Por ahora lo dejamos null o "No especificado"
+                dto.setGrupoInvestigacion("No especificado");
+
+                // Obtener áreas y sub-áreas de conocimiento DEL USUARIO
+                List<UsuarioXAreaConocimiento> usuarioAreas = usuarioXAreaConocimientoRepository
+                        .findByUsuario_IdAndActivoTrue(usuarioId);
+
+                List<DetalleSolicitanteJuradoDto.AreaConocimientoDto> areasDto = new ArrayList<>();
+
+                for (UsuarioXAreaConocimiento usuarioArea : usuarioAreas) {
+                        AreaConocimiento area = usuarioArea.getAreaConocimiento();
+                        
+                        // Buscar sub-áreas asociadas a esta área para este usuario
+                        List<UsuarioXSubAreaConocimiento> usuarioSubAreas = usuarioXSubAreaConocimientoRepository
+                                .findAllByUsuario_IdAndActivoIsTrue(usuarioId);
+
+                        List<DetalleSolicitanteJuradoDto.SubAreaDto> subAreasDto = usuarioSubAreas.stream()
+                                .filter(usac -> usac.getSubAreaConocimiento().getAreaConocimiento().getId().equals(area.getId()))
+                                .map(usac -> {
+                                        SubAreaConocimiento subArea = usac.getSubAreaConocimiento();
+                                        return new DetalleSolicitanteJuradoDto.SubAreaDto(
+                                                subArea.getId(),
+                                                subArea.getNombre()
+                                        );
+                                })
+                                .collect(Collectors.toList());
+
+                        DetalleSolicitanteJuradoDto.AreaConocimientoDto areaDto = 
+                                new DetalleSolicitanteJuradoDto.AreaConocimientoDto(
+                                        area.getId(),
+                                        area.getNombre(),
+                                        subAreasDto
+                                );
+                        
+                        areasDto.add(areaDto);
+                }
+
+                dto.setAreasConocimiento(areasDto);
+
+                // Obtener áreas y sub-áreas de conocimiento DEL TEMA
+                List<SubAreaConocimientoXTema> subAreasTema = subAreaConocimientoXTemaRepository
+                        .findByTemaIdAndActivoTrue(temaId);
+
+                List<DetalleSolicitanteJuradoDto.AreaConocimientoDto> areasTemaDto = new ArrayList<>();
+                Map<Integer, DetalleSolicitanteJuradoDto.AreaConocimientoDto> areaMap = new HashMap<>();
+
+                for (SubAreaConocimientoXTema subAreaTema : subAreasTema) {
+                        SubAreaConocimiento subArea = subAreaTema.getSubAreaConocimiento();
+                        AreaConocimiento area = subArea.getAreaConocimiento();
+
+                        // Si no existe el área en el mapa, crearla
+                        if (!areaMap.containsKey(area.getId())) {
+                                DetalleSolicitanteJuradoDto.AreaConocimientoDto areaDto = 
+                                        new DetalleSolicitanteJuradoDto.AreaConocimientoDto(
+                                                area.getId(),
+                                                area.getNombre(),
+                                                new ArrayList<>()
+                                        );
+                                areaMap.put(area.getId(), areaDto);
+                        }
+
+                        // Agregar la sub-área al área correspondiente
+                        DetalleSolicitanteJuradoDto.SubAreaDto subAreaDto = 
+                                new DetalleSolicitanteJuradoDto.SubAreaDto(
+                                        subArea.getId(),
+                                        subArea.getNombre()
+                                );
+                        areaMap.get(area.getId()).getSubAreas().add(subAreaDto);
+                }
+
+                areasTemaDto.addAll(areaMap.values());
+                dto.setAreasConocimientoTema(areasTemaDto);
+
+                return dto;
+        }
+
+        @Override
+        @Transactional
+        public ResponseEntity<?> rechazarSolicitudJurado(String usuarioCognito, Integer solicitudId) {
+                Map<String, Object> response = new HashMap<>();
+                
+                try {
+                        // Obtener usuario coordinador
+                        UsuarioDto coordinador = usuarioService.findByCognitoId(usuarioCognito);
+                        if (coordinador == null) {
+                                response.put("mensaje", "Coordinador no encontrado");
+                                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+                        }
+
+                        // Verificar que la solicitud existe
+                        if (!solicitudRepository.existsById(solicitudId)) {
+                                response.put("mensaje", "Solicitud no encontrada");
+                                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+                        }
+
+                        // Verificar que el coordinador es destinatario de esta solicitud
+                        Optional<UsuarioXSolicitud> usuarioSolicitud = usuarioXSolicitudRepository
+                                .findFirstBySolicitudIdAndUsuarioIdAndActivoTrue(solicitudId, coordinador.getId());
+                        
+                        logger.info("Validando permisos - Solicitud: {}, Coordinador: {}, Encontrado: {}", 
+                                solicitudId, coordinador.getId(), usuarioSolicitud.isPresent());
+                        
+                        if (usuarioSolicitud.isPresent()) {
+                                Boolean esDestinatario = usuarioSolicitud.get().getDestinatario();
+                                logger.info("Usuario encontrado - Destinatario: {}", esDestinatario);
+                        }
+                        
+                        if (usuarioSolicitud.isEmpty() || 
+                            usuarioSolicitud.get().getDestinatario() == null || 
+                            !usuarioSolicitud.get().getDestinatario()) {
+                                response.put("mensaje", "No tiene permisos para rechazar esta solicitud");
+                                response.put("debug_solicitudId", solicitudId);
+                                response.put("debug_coordinadorId", coordinador.getId());
+                                response.put("debug_encontrado", usuarioSolicitud.isPresent());
+                                if (usuarioSolicitud.isPresent()) {
+                                        response.put("debug_destinatario", usuarioSolicitud.get().getDestinatario());
+                                }
+                                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+                        }
+
+                        // Llamar al procedimiento almacenado
+                        entityManager.createNativeQuery(
+                                "CALL rechazar_solicitud_jurado(:usuarioId, :solicitudId)"
+                        )
+                        .setParameter("usuarioId", coordinador.getId())
+                        .setParameter("solicitudId", solicitudId)
+                        .executeUpdate();
+
+                        logger.info("Solicitud {} rechazada exitosamente por coordinador {}", solicitudId, coordinador.getId());
+
+                        response.put("mensaje", "Solicitud rechazada exitosamente");
+                        response.put("solicitudId", solicitudId);
+                        return ResponseEntity.ok(response);
+                        
+                } catch (Exception e) {
+                        logger.error("Error al rechazar solicitud: ", e);
+                        response.put("mensaje", "Error al rechazar solicitud: " + e.getMessage());
+                        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+                }
+        }
+
+        @Override
+        @Transactional
+        public ResponseEntity<?> aprobarSolicitudJurado(String usuarioCognito, Integer solicitudId) {
+                Map<String, Object> response = new HashMap<>();
+                
+                try {
+                        // Obtener usuario coordinador
+                        UsuarioDto coordinador = usuarioService.findByCognitoId(usuarioCognito);
+                        if (coordinador == null) {
+                                response.put("mensaje", "Coordinador no encontrado");
+                                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+                        }
+
+                        // Verificar que la solicitud existe
+                        if (!solicitudRepository.existsById(solicitudId)) {
+                                response.put("mensaje", "Solicitud no encontrada");
+                                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+                        }
+
+                        // Verificar que el coordinador es destinatario de esta solicitud
+                        Optional<UsuarioXSolicitud> usuarioSolicitud = usuarioXSolicitudRepository
+                                .findFirstBySolicitudIdAndUsuarioIdAndActivoTrue(solicitudId, coordinador.getId());
+                        
+                        logger.info("Validando permisos APROBAR - Solicitud: {}, Coordinador: {}, Encontrado: {}", 
+                                solicitudId, coordinador.getId(), usuarioSolicitud.isPresent());
+                        
+                        if (usuarioSolicitud.isPresent()) {
+                                Boolean esDestinatario = usuarioSolicitud.get().getDestinatario();
+                                logger.info("Usuario encontrado - Destinatario: {}", esDestinatario);
+                        }
+                        
+                        if (usuarioSolicitud.isEmpty() || 
+                            usuarioSolicitud.get().getDestinatario() == null || 
+                            !usuarioSolicitud.get().getDestinatario()) {
+                                response.put("mensaje", "No tiene permisos para aprobar esta solicitud");
+                                response.put("debug_solicitudId", solicitudId);
+                                response.put("debug_coordinadorId", coordinador.getId());
+                                response.put("debug_encontrado", usuarioSolicitud.isPresent());
+                                if (usuarioSolicitud.isPresent()) {
+                                        response.put("debug_destinatario", usuarioSolicitud.get().getDestinatario());
+                                }
+                                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+                        }
+
+                        // Llamar al procedimiento almacenado (TODO: crear procedimiento aprobar_solicitud_jurado)
+                        entityManager.createNativeQuery(
+                                "CALL aprobar_solicitud_jurado(:usuarioId, :solicitudId)"
+                        )
+                        .setParameter("usuarioId", coordinador.getId())
+                        .setParameter("solicitudId", solicitudId)
+                        .executeUpdate();
+
+                        logger.info("Solicitud {} aprobada exitosamente por coordinador {}", solicitudId, coordinador.getId());
+
+                        response.put("mensaje", "Solicitud aprobada exitosamente");
+                        response.put("solicitudId", solicitudId);
+                        return ResponseEntity.ok(response);
+                        
+                } catch (Exception e) {
+                        logger.error("Error al aprobar solicitud: ", e);
+                        response.put("mensaje", "Error al aprobar solicitud: " + e.getMessage());
+                        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+                }
         }
 
 }
