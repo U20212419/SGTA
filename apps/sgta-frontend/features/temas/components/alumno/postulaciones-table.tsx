@@ -91,8 +91,6 @@ export function PostulacionesTable({
             `/temas/${endpoint}?asesorId=${asesorId}&temaId=${temaId}`
           );
 
-          if (!res.data) throw new Error("Error al procesar solicitud");
-
           setPostulaciones((prev) =>
             prev.map((p) =>
               p.temaId === temaId && p.asesorId === asesorId
@@ -116,10 +114,10 @@ export function PostulacionesTable({
 
         const [dirRes, genRes] = await Promise.all([
           axiosInstance.get(
-            `/temas/listarPostulacionesDirectasAMisPropuestas`
+            "/temas/listarPostulacionesDirectasAMisPropuestas"
           ),
           axiosInstance.get(
-            `/temas/listarPostulacionesGeneralesAMisPropuestas`
+            "/temas/listarPostulacionesGeneralesAMisPropuestas"
           ),
         ]);
 

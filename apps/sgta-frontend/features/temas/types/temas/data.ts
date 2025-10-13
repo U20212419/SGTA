@@ -81,7 +81,7 @@ export async function fetchUsuariosFindById(
 export async function obtenerCarrerasPorUsuario(): Promise<Carrera[]> {
   try {
     const response = await axiosInstance.get(
-      `/usuario/carreras`
+      "/usuario/carreras"
     );
 
     if (!response.data) {
@@ -141,7 +141,7 @@ export async function buscarTema(idTema: number) {
 export async function obtenerObservacionesTema() {
   try {
     const response = await axiosInstance.get(
-      `/temas/listarSolicitudesPendientesTemaAlumnos`
+      "/temas/listarSolicitudesPendientesTemaAlumnos"
     );
 
     if (!response.data) {
@@ -165,7 +165,7 @@ export async function crearTemaLibre(
   forzarGuardar: boolean = false,
 ) {
   try {
-    const response = await axiosInstance.post(`/temas/crearTemaLibre`, tema);
+    const response = await axiosInstance.post("/temas/crearTemaLibre", tema);
 
     if (!response.data) {
       throw new Error("Error al insertar el tema.");
@@ -183,7 +183,7 @@ export async function crearTemaLibre(
         }));
 
         const resSim = await axiosInstance.post(
-          `/temas/guardarSimilitudes`,
+          "/temas/guardarSimilitudes",
           similitudesPayload
         );
         if (!resSim.data) {
@@ -214,7 +214,7 @@ export async function verificarSimilitudTema(body: {
 }) {
   try {
     console.log("Verificando similitud del tema:", body);
-    const res = await axiosInstance.post(`/temas/findSimilar?threshold=75.0`, body);
+    const res = await axiosInstance.post("/temas/findSimilar?threshold=75.0", body);
     const data = res.data;
     if (!res.data) {
       throw new Error("Error al verificar similitud del tema.");
@@ -228,11 +228,7 @@ export async function verificarSimilitudTema(body: {
 
 export async function EliminarTema(idTema: number) {
   try {
-    const response = await axiosInstance.post(`/temas/deleteTema`, idTema);
-
-    if (!response.data) {
-      throw new Error("Error al eliminar el tema.");
-    }
+    await axiosInstance.post("/temas/deleteTema", idTema);
 
     return true;
   } catch (error) {
@@ -243,7 +239,7 @@ export async function EliminarTema(idTema: number) {
 
 export async function SolicitarEliminarTema(idTema: number) {
   try {
-    const response = await axiosInstance.post(`/solicitudes/solicitarDeleteTema`, idTema);
+    const response = await axiosInstance.post("/solicitudes/solicitarDeleteTema", idTema);
 
     if (!response.data) {
       throw new Error("Error al solicitar la eliminación del tema.");
@@ -258,7 +254,7 @@ export async function SolicitarEliminarTema(idTema: number) {
 
 export async function editarTema(body: TemaCreateLibre) {
   try {
-    const res = await axiosInstance.post(`/temas/actualizarTemaLibre`, body);
+    const res = await axiosInstance.post("/temas/actualizarTemaLibre", body);
 
     // Verificar si la respuesta fue exitosa antes de intentar parsearla
     if (!res.data) {

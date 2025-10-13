@@ -2582,7 +2582,6 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 	@Override
 	@Transactional
 	public void inscribirTemaPreinscrito(Integer temaId, String idUsuario) {
-		// Validar que el usuario sea coordinador
 		UsuarioDto usuDto = usuarioService.findByCognitoId(idUsuario);
 
 		validarRolAsignadoAtema(usuDto.getId(), temaId, RolEnum.Asesor.name());
@@ -2596,6 +2595,8 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 			throw new RuntimeException("Error al buscar el tema por ID: " + temaId, e);
 		}
 
+		// Actualizar el asignado = true para el tesista del tema
+		usuarioXTemaRepository.updateAsignadoByTemaIdAndRolId(temaId, 4, true); // 4 = Tesista
 		// Actualizar el estado del tema a INSCRITO
 		temaRepository.actualizarEstadoTema(temaId, EstadoTemaEnum.INSCRITO.name());
 

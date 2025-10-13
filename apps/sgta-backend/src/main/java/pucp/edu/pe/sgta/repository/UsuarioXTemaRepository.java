@@ -167,4 +167,8 @@ public interface UsuarioXTemaRepository extends JpaRepository<UsuarioXTema, Inte
 
         List<UsuarioXTema> findByTemaIdInAndActivoTrue(List<Integer> temaIds);
 
+        @Modifying
+        @Transactional
+        @Query("UPDATE UsuarioXTema u SET u.asignado = :asignado WHERE u.tema.id = :temaId AND u.rol.id = :rolId AND u.activo = true")
+        void updateAsignadoByTemaIdAndRolId(@Param("temaId") Integer temaId, @Param("rolId") Integer rolId, @Param("asignado") boolean asignado);
 }

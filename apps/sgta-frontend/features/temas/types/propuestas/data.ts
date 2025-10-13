@@ -224,13 +224,9 @@ export async function postularTemaPropuestoGeneral(
   comentario: string,
 ) {
   try {
-    const response = await axiosInstance.post(
+    await axiosInstance.post(
       `/temas/postularAsesorTemaPropuestoGeneral?idAlumno=${idAlumno}&idTema=${idTema}&comentario=${encodeURIComponent(comentario)}`
     );
-
-    if (!response.data) {
-      throw new Error("Error al postular al tema.");
-    }
 
     console.log("Postulación general realizada con éxito.");
   } catch (error) {
@@ -245,7 +241,7 @@ export async function enlazarTesistasATemaPropuestoDirecta(
 ) {
   try {
     const response = await axiosInstance.post(
-      `/temas/enlazarTesistasATemaPropuestDirecta`,
+      "/temas/enlazarTesistasATemaPropuestDirecta",
       {
         usuariosId,
         temaId,
@@ -286,7 +282,7 @@ export async function rechazarTema(
 export async function buscarUsuarioPorToken() {
   try {
     const response = await axiosInstance.get(
-      `/usuario/getInfoUsuarioLogueado`
+      "/usuario/getInfoUsuarioLogueado"
     );
     console.log({ idToken });
 
