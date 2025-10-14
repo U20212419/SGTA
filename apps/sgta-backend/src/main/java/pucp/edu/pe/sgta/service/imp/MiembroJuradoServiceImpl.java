@@ -2588,9 +2588,9 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
                         }
 
-                        // Llamar al procedimiento almacenado (TODO: crear procedimiento aprobar_solicitud_jurado)
+                        // Llamar al procedimiento almacenado
                         entityManager.createNativeQuery(
-                                "CALL aprobar_solicitud_jurado(:usuarioId, :solicitudId)"
+                                "CALL aceptar_solicitud_jurado(:usuarioId, :solicitudId)"
                         )
                         .setParameter("usuarioId", coordinador.getId())
                         .setParameter("solicitudId", solicitudId)

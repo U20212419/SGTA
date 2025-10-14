@@ -54,3 +54,15 @@ export const aprobarSolicitudJurado = async (
     `/jurado/solicitudes-postulacion/${solicitudId}/aprobar`
   );
 };
+
+/**
+ * Asigna un jurado a un tema
+ * @param data - Datos para asignar jurado (usuarioId, temaId, rolId)
+ */
+export const asignarJuradoATema = async (data: {
+  usuarioId: number;
+  temaId: number;
+  rolId: number;
+}): Promise<void> => {
+  await axiosInstance.post("/jurado/asignar-tema", data);
+};

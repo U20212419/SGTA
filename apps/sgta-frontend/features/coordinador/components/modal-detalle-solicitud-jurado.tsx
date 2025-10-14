@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { X, Loader2 } from "lucide-react";
 import { SolicitudPostulacionJurado, DetalleSolicitanteJurado } from "../types/solicitud-jurado.types";
-import { obtenerDetalleSolicitante, rechazarSolicitudJurado, aprobarSolicitudJurado } from "../services/solicitud-jurado.service";
+import { obtenerDetalleSolicitante, rechazarSolicitudJurado, aprobarSolicitudJurado, asignarJuradoATema } from "../services/solicitud-jurado.service";
 import { toast } from "sonner";
 
 interface ModalDetalleSolicitudJuradoProps {
@@ -78,8 +78,17 @@ export default function ModalDetalleSolicitudJurado({
     
     setProcesando(true);
     try {
+      // 1. Aprobar la solicitud
       await aprobarSolicitudJurado(solicitud.solicitudId);
-      toast.success("Solicitud aprobada exitosamente");
+      
+      // 2. Asignar el jurado al tema con rolId = 2
+      await asignarJuradoATema({
+        usuarioId: solicitud.solicitanteId,
+        temaId: solicitud.temaId,
+        rolId: 2
+      });
+      
+      toast.success("Solicitud aprobada y jurado asignado exitosamente");
       onClose();
       // Recargar la página para actualizar la tabla
       window.location.reload();
