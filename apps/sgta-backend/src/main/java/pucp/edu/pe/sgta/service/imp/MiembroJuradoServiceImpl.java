@@ -17,6 +17,7 @@ import pucp.edu.pe.sgta.dto.coordinador.ExposicionCoordinadorDto;
 import pucp.edu.pe.sgta.dto.coordinador.SolicitudPostulacionJuradoDto;
 import pucp.edu.pe.sgta.dto.coordinador.DetalleSolicitanteJuradoDto;
 import pucp.edu.pe.sgta.dto.coordinador.UpdateLinkGrabacionRequest;
+import pucp.edu.pe.sgta.dto.jurado.SolicitudJuradoDto;
 import pucp.edu.pe.sgta.dto.etapas.EtapasFormativasDto;
 import pucp.edu.pe.sgta.dto.exposiciones.EstadoControlExposicionRequest;
 import pucp.edu.pe.sgta.dto.exposiciones.EstadoExposicionJuradoRequest;
@@ -2606,6 +2607,50 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                         logger.error("Error al aprobar solicitud: ", e);
                         response.put("mensaje", "Error al aprobar solicitud: " + e.getMessage());
                         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+                }
+        }
+
+        @Override
+        public List<SolicitudJuradoDto> listarMisSolicitudesJurado(String juradoCognito) {
+                try {
+                        // Obtener el usuario jurado autenticado
+                        UsuarioDto jurado = usuarioService.findByCognitoId(juradoCognito);
+                        if (jurado == null) {
+                                logger.warn("Jurado no encontrado con cognito ID: {}", juradoCognito);
+                                return new ArrayList<>();
+                        }
+
+                        // Llamar a la función de PostgreSQL
+                        String sql = "SELECT * FROM listar_solicitudes_jurado(:usuarioId)";
+                        
+                        @SuppressWarnings("unchecked")
+                        List<Object[]> resultados = entityManager.createNativeQuery(sql)
+                                .setParameter("usuarioId", jurado.getId())
+                                .getResultList();
+
+                        // Mapear resultados a DTOs
+                        // La función retorna 6 columnas: solicitud_id, tema_id, titulo_tema, estado_solicitud, nombre_estudiante, estudiante_id
+                        List<SolicitudJuradoDto> solicitudes = new ArrayList<>();
+                        for (Object[] row : resultados) {
+                                SolicitudJuradoDto dto = new SolicitudJuradoDto();
+                                dto.setSolicitudId((Integer) row[0]);        // solicitud_id
+                                dto.setTemaId((Integer) row[1]);              // tema_id
+                                dto.setTituloTema((String) row[2]);           // titulo_tema
+                                dto.setEstadoSolicitud((String) row[3]);      // estado_solicitud
+                                dto.setNombreEstudiante((String) row[4]);     // nombre_estudiante
+                                dto.setEstudianteId((String) row[5]);         // estudiante_id (código del estudiante)
+                                
+                                solicitudes.add(dto);
+                        }
+
+                        logger.info("Se encontraron {} solicitudes para el jurado con ID: {}", 
+                                solicitudes.size(), jurado.getId());
+
+                        return solicitudes;
+                        
+                } catch (Exception e) {
+                        logger.error("Error al listar solicitudes del jurado: ", e);
+                        return new ArrayList<>();
                 }
         }
 

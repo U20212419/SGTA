@@ -14,8 +14,10 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { ciclosService } from "@/features/configuracion/services/etapa-formativa-ciclo";
+import TablaSolicitudesJurado from "@/features/jurado/components/tabla-solicitudes-jurado";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -119,117 +121,138 @@ const TemasJuradoPage = () => {
   return (
     <div className="space-y-8 mt-4">
       <div>
-        <h1 className="text-3xl font-bold text-[#042354]">Temas Inscritos</h1>
+        <h1 className="text-3xl font-bold text-[#042354]">Temas de Tesis</h1>
         <p className="text-muted-foreground">
-          Gestión de temas de tesis inscritos en el sistema
+          Explora temas disponibles y revisa el estado de tus postulaciones
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between gap-4">
-            {/* <Input placeholder="Buscar por título, estudiante o asesor..." /> */}
+      <Tabs defaultValue="temas" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 lg:w-[400px]">
+          <TabsTrigger value="temas">Temas Disponibles</TabsTrigger>
+          <TabsTrigger value="postulaciones">Mis Postulaciones</TabsTrigger>
+        </TabsList>
 
-            {/* Searchbar */}
-            <div className="relative w-full md:flex-1">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder={"Buscar por título, estudiante o asesor..."}
-                className="pl-8 w-full"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+        <TabsContent value="temas" className="mt-6">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between gap-4">
+                {/* Searchbar */}
+                <div className="relative w-full md:flex-1">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder={"Buscar por título, estudiante o asesor..."}
+                    className="pl-8 w-full"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </div>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      {selectedCiclo === "todos" 
+                        ? "Todos los ciclos" 
+                        : ciclos.find(c => c.id.toString() === selectedCiclo)
+                          ? `${ciclos.find(c => c.id.toString() === selectedCiclo)?.anio}-${ciclos.find(c => c.id.toString() === selectedCiclo)?.semestre}`
+                          : "Seleccionar ciclo"
+                      }
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-56">
+                    <DropdownMenuLabel>Filtrar por Ciclo</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuRadioGroup
+                      value={selectedCiclo}
+                      onValueChange={setSelectedCiclo}
+                    >
+                      <DropdownMenuRadioItem value="todos">
+                        Todos los ciclos
+                      </DropdownMenuRadioItem>
+                      {loadingCiclos ? (
+                        <DropdownMenuRadioItem value="loading" disabled>
+                          Cargando...
+                        </DropdownMenuRadioItem>
+                      ) : (
+                        ciclos.map((ciclo) => (
+                          <DropdownMenuRadioItem 
+                            key={ciclo.id} 
+                            value={ciclo.id.toString()}
+                          >
+                            {ciclo.anio}-{ciclo.semestre}
+                            {ciclo.activo && " (Activo)"}
+                          </DropdownMenuRadioItem>
+                        ))
+                      )}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      {selectedArea === "todas" 
+                        ? "Todas las áreas" 
+                        : areas.find(a => a.id.toString() === selectedArea)?.nombre || "Seleccionar área"
+                      }
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-56">
+                    <DropdownMenuLabel>Filtrar por Área</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuRadioGroup
+                      value={selectedArea}
+                      onValueChange={setSelectedArea}
+                    >
+                      <DropdownMenuRadioItem value="todas">
+                        Todas las áreas
+                      </DropdownMenuRadioItem>
+                      {loadingAreas ? (
+                        <DropdownMenuRadioItem value="loading" disabled>
+                          Cargando...
+                        </DropdownMenuRadioItem>
+                      ) : (
+                        areas.map((area) => (
+                          <DropdownMenuRadioItem 
+                            key={area.id} 
+                            value={area.id.toString()}
+                          >
+                            {area.nombre}
+                          </DropdownMenuRadioItem>
+                        ))
+                      )}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <TemasTableJury
+                filter={TabValues.TODOS}
+                showPostulaciones={false}
+                showTipo={false}
+                searchQuery={searchQuery}
+                cicloId={selectedCiclo === "todos" ? undefined : parseInt(selectedCiclo)}
+                subareaIds={selectedArea === "todas" ? [] : subareasForSelectedArea}
               />
-            </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline">
-                  {selectedCiclo === "todos" 
-                    ? "Todos los ciclos" 
-                    : ciclos.find(c => c.id.toString() === selectedCiclo)
-                      ? `${ciclos.find(c => c.id.toString() === selectedCiclo)?.anio}-${ciclos.find(c => c.id.toString() === selectedCiclo)?.semestre}`
-                      : "Seleccionar ciclo"
-                  }
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56">
-                <DropdownMenuLabel>Filtrar por Ciclo</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuRadioGroup
-                  value={selectedCiclo}
-                  onValueChange={setSelectedCiclo}
-                >
-                  <DropdownMenuRadioItem value="todos">
-                    Todos los ciclos
-                  </DropdownMenuRadioItem>
-                  {loadingCiclos ? (
-                    <DropdownMenuRadioItem value="loading" disabled>
-                      Cargando...
-                    </DropdownMenuRadioItem>
-                  ) : (
-                    ciclos.map((ciclo) => (
-                      <DropdownMenuRadioItem 
-                        key={ciclo.id} 
-                        value={ciclo.id.toString()}
-                      >
-                        {ciclo.anio}-{ciclo.semestre}
-                        {ciclo.activo && " (Activo)"}
-                      </DropdownMenuRadioItem>
-                    ))
-                  )}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline">
-                  {selectedArea === "todas" 
-                    ? "Todas las áreas" 
-                    : areas.find(a => a.id.toString() === selectedArea)?.nombre || "Seleccionar área"
-                  }
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56">
-                <DropdownMenuLabel>Filtrar por Área</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuRadioGroup
-                  value={selectedArea}
-                  onValueChange={setSelectedArea}
-                >
-                  <DropdownMenuRadioItem value="todas">
-                    Todas las áreas
-                  </DropdownMenuRadioItem>
-                  {loadingAreas ? (
-                    <DropdownMenuRadioItem value="loading" disabled>
-                      Cargando...
-                    </DropdownMenuRadioItem>
-                  ) : (
-                    areas.map((area) => (
-                      <DropdownMenuRadioItem 
-                        key={area.id} 
-                        value={area.id.toString()}
-                      >
-                        {area.nombre}
-                      </DropdownMenuRadioItem>
-                    ))
-                  )}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <TemasTableJury
-            filter={TabValues.TODOS}
-            showPostulaciones={false}
-            showTipo={false}
-            searchQuery={searchQuery}
-            cicloId={selectedCiclo === "todos" ? undefined : parseInt(selectedCiclo)}
-            subareaIds={selectedArea === "todas" ? [] : subareasForSelectedArea}
-          />
-        </CardContent>
-      </Card>
+        <TabsContent value="postulaciones" className="mt-6">
+          <Card>
+            <CardHeader>
+              <h2 className="text-xl font-semibold">Mis Postulaciones</h2>
+              <p className="text-sm text-muted-foreground">
+                Revisa el estado de tus solicitudes para participar como jurado
+              </p>
+            </CardHeader>
+            <CardContent>
+              <TablaSolicitudesJurado />
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };

@@ -14,6 +14,7 @@ import pucp.edu.pe.sgta.dto.coordinador.ExposicionCoordinadorDto;
 import pucp.edu.pe.sgta.dto.coordinador.SolicitudPostulacionJuradoDto;
 import pucp.edu.pe.sgta.dto.coordinador.DetalleSolicitanteJuradoDto;
 import pucp.edu.pe.sgta.dto.coordinador.UpdateLinkGrabacionRequest;
+import pucp.edu.pe.sgta.dto.jurado.SolicitudJuradoDto;
 import pucp.edu.pe.sgta.dto.etapas.EtapasFormativasDto;
 import pucp.edu.pe.sgta.dto.exposiciones.EstadoControlExposicionRequest;
 import pucp.edu.pe.sgta.dto.exposiciones.EstadoExposicionJuradoRequest;
@@ -422,6 +423,18 @@ public class MiembroJuradoController {
         try {
             String usuarioCognito = jwtService.extractSubFromRequest(request);
             return juradoService.actualizarEstadoDisponibilidad(usuarioCognito, disponibilidadId, estadoRequest);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+    }
+
+    // Jurado - Obtener mis solicitudes de postulación
+    @GetMapping("/mis-solicitudes")
+    public ResponseEntity<List<SolicitudJuradoDto>> obtenerMisSolicitudes(HttpServletRequest request) {
+        try {
+            String usuarioCognito = jwtService.extractSubFromRequest(request);
+            List<SolicitudJuradoDto> solicitudes = juradoService.listarMisSolicitudesJurado(usuarioCognito);
+            return ResponseEntity.ok(solicitudes);
         } catch (RuntimeException e) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
         }

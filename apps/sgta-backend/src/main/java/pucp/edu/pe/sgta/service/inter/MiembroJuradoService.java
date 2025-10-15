@@ -7,6 +7,7 @@ import pucp.edu.pe.sgta.dto.coordinador.ExposicionCoordinadorDto;
 import pucp.edu.pe.sgta.dto.coordinador.SolicitudPostulacionJuradoDto;
 import pucp.edu.pe.sgta.dto.coordinador.DetalleSolicitanteJuradoDto;
 import pucp.edu.pe.sgta.dto.coordinador.UpdateLinkGrabacionRequest;
+import pucp.edu.pe.sgta.dto.jurado.SolicitudJuradoDto;
 import pucp.edu.pe.sgta.dto.etapas.EtapasFormativasDto;
 import pucp.edu.pe.sgta.dto.exposiciones.ActualizarEstadoDisponibilidadRequest;
 import pucp.edu.pe.sgta.dto.exposiciones.EstadoControlExposicionRequest;
@@ -102,5 +103,8 @@ public interface MiembroJuradoService {
 
         // Coordinador - Aprobar solicitud de postulación de jurado
         ResponseEntity<?> aprobarSolicitudJurado(String usuarioCognito, Integer solicitudId);
+
+        // Jurado - Listar mis solicitudes de postulación
+        List<SolicitudJuradoDto> listarMisSolicitudesJurado(String juradoCognito);
 
 }
