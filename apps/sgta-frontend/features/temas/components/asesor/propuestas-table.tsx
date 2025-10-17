@@ -32,7 +32,8 @@ import {
   Proyecto_M,
   SubAreaConocimiento,
 } from "@/features/temas/types/propuestas/entidades";
-import { CheckCircle, Eye, Send, X } from "lucide-react";
+import { ContactoModal } from "@/features/temas/components/asesor/contacto-modal";
+import { CheckCircle, Eye, Send, X ,MessageSquare} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast, Toaster } from "sonner";
@@ -119,7 +120,8 @@ export function PropuestasTable({
   const [postularPropuesta, setPostularPropuesta] = useState(false);
   const [rechazarPropuesta, setRechazarPropuesta] = useState(false);
   const [tipoRechazo, setTipoRechazo] = useState(0);
-
+  const [contactoOpen, setContactoOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const router = useRouter();
 
   const propuestasFiltradas = propuestasData?.filter((propuesta) => {
@@ -143,6 +145,16 @@ export function PropuestasTable({
     setAceptarPropuesta(false);
     setPostularPropuesta(false);
   };
+
+  const handlerContacto = (propuesta: Proyecto_M) => {
+    setContactoOpen(true);
+    setSelectedPropuesta(propuesta);
+    setAceptarPropuesta(false);
+    setPostularPropuesta(false);
+    setRechazarPropuesta(false);
+  };
+
+
 
   const submitPostulacion = async () => {
     console.log({ comentario });
@@ -467,6 +479,16 @@ export function PropuestasTable({
                                   ></PropuestasModal>
                                 )}
                               </Dialog>
+                              {/* Botón de contacto (aparece solo en directa) */}
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="text-indigo-600"
+                                onClick={() => handlerContacto(propuesta)}
+                                >
+                                  <MessageSquare className="h-4 w-4" />
+                                  <span className="sr-only">Contactar</span>
+                              </Button>
                               <Dialog>
                                 <DialogTrigger asChild>
                                   <Button
@@ -499,6 +521,8 @@ export function PropuestasTable({
                                   ></PropuestasModal>
                                 )}
                               </Dialog>
+                              
+
                             </>
                           )}
                         </div>
@@ -511,6 +535,16 @@ export function PropuestasTable({
           </div>
         )}
       </div>
+      {/* ContactoModal global */}
+      {selectedPropuesta && (
+        <ContactoModal
+          isOpen={contactoOpen}
+          onClose={() => setContactoOpen(false)}
+          advisorEmail={selectedPropuesta?.coasesores?.[0]?.correoElectronico ?? ""}
+          studentEmail={selectedPropuesta?.estudiantes?.[0]?.correoElectronico ?? ""}
+          studentName={`${selectedPropuesta?.estudiantes?.[0]?.nombres ?? ""} ${selectedPropuesta?.estudiantes?.[0]?.primerApellido ?? ""}`.trim()}
+        />
+      )}      
     </>
   );
 }
