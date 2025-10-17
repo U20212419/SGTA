@@ -11,6 +11,8 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 
+import org.hibernate.annotations.JdbcType;
+
 @Entity
 @Getter
 @Setter
@@ -43,6 +45,7 @@ public class DisponibilidadJurado {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
+    @JdbcType(org.hibernate.dialect.PostgreSQLEnumJdbcType.class)
     private DisponibilidadJuradoEstado estado = DisponibilidadJuradoEstado.TENTATIVA;
 
     @Column(nullable = false)
