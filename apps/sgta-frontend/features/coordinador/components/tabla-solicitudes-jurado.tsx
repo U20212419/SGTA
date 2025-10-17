@@ -105,9 +105,6 @@ export default function TablaSolicitudesJurado() {
                   <p className="font-medium text-sm">
                     {solicitud.nombreSolicitante}
                   </p>
-                  <p className="text-xs text-gray-500">
-                    ID: {solicitud.solicitanteId}
-                  </p>
                 </div>
               </TableCell>
               <TableCell>
