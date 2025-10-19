@@ -895,10 +895,15 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                                         .filter(u -> u.getTema().getId().equals(tema.getId()))
                                                         .findFirst();
 
-                                        // Obtener estado
-                                        Optional<ControlExposicionUsuarioTema> controlOptional = controlExposicionUsuarioTemaRepository
-                                                        .findByExposicionXTema_IdAndUsuario_Id(exposicionXTema.getId(),
-                                                                        usuarioXTemaOptional.get().getId());
+                                        // Obtener estado - Solo si usuarioXTema existe
+                                        Optional<ControlExposicionUsuarioTema> controlOptional = Optional.empty();
+                                        if (usuarioXTemaOptional.isPresent()) {
+                                                List<ControlExposicionUsuarioTema> controles = controlExposicionUsuarioTemaRepository
+                                                                .findByExposicionXTema_IdAndActivoTrue(exposicionXTema.getId());
+                                                controlOptional = controles.stream()
+                                                                .filter(c -> c.getUsuario().getId().equals(usuarioXTemaOptional.get().getId()))
+                                                                .findFirst();
+                                        }
 
                                         List<CriterioExposicion> criterios = criterioExposicionRepository
                                                         .findByExposicion_IdAndActivoTrue(exposicion.getId());
@@ -1011,10 +1016,15 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                                 .filter(u -> u.getTema().getId().equals(temaId))
                                                 .findFirst();
 
-                                // Obtener estado
-                                Optional<ControlExposicionUsuarioTema> controlOptional = controlExposicionUsuarioTemaRepository
-                                                .findByExposicionXTema_IdAndUsuario_Id(exposicionXTema.getId(),
-                                                                usuarioXTemaOptional.get().getId());
+                                // Obtener estado - Solo si usuarioXTema existe
+                                Optional<ControlExposicionUsuarioTema> controlOptional = Optional.empty();
+                                if (usuarioXTemaOptional.isPresent()) {
+                                        List<ControlExposicionUsuarioTema> controles = controlExposicionUsuarioTemaRepository
+                                                        .findByExposicionXTema_IdAndActivoTrue(exposicionXTema.getId());
+                                        controlOptional = controles.stream()
+                                                        .filter(c -> c.getUsuario().getId().equals(usuarioXTemaOptional.get().getId()))
+                                                        .findFirst();
+                                }
 
                                 List<CriterioExposicion> criterios = criterioExposicionRepository
                                                 .findByExposicion_IdAndActivoTrue(exposicion.getId());
