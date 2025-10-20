@@ -30,11 +30,6 @@ import { useToast } from "@/components/ui/use-toast";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { ciclosService } from "@/features/configuracion/services/etapa-formativa-ciclo";
 import axiosInstance from "@/lib/axios/axios-instance";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-} from "@radix-ui/react-dropdown-menu";
-import { Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { TemasTableCoordinador } from "../components/coordinador/temas-table-coordinador";
 
