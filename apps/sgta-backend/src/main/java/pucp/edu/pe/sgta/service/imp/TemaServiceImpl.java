@@ -10,7 +10,8 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.Query;
 import jakarta.transaction.Transactional;
-
+import pucp.edu.pe.sgta.util.EstadoTemaEnum;
+import pucp.edu.pe.sgta.util.RolEnum;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,7 @@ import pucp.edu.pe.sgta.dto.asesores.TemaConAsesorDto;
 import pucp.edu.pe.sgta.dto.asesores.TemaResumenDto;
 import pucp.edu.pe.sgta.dto.exposiciones.ExposicionTemaMiembrosDto;
 import pucp.edu.pe.sgta.dto.exposiciones.MiembroExposicionDto;
+import pucp.edu.pe.sgta.dto.temas.AsignarJuradosResponse;
 import pucp.edu.pe.sgta.dto.temas.TemasComprometidosDto;
 import pucp.edu.pe.sgta.exception.BusinessRuleException;
 import pucp.edu.pe.sgta.exception.CustomException;
@@ -3955,5 +3957,173 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 		}
 		
 		return profesores;
+	}
+	@Override
+	@Transactional
+	public AsignarJuradosResponse asignarJuradosAutomatico(List<Integer> temaIds) {
+		int asignados = 0;
+		// Usa Integer en el mapa, consistente con Tema.id
+		Map<Integer, String> noAsignados = new HashMap<>();
+
+		if (temaIds == null || temaIds.isEmpty()) {
+			return new AsignarJuradosResponse(0, Map.of());
+		}
+
+		// Traer todos los temas
+		List<Tema> temas = temaRepository.findAllById(temaIds);
+
+		// (Opcional) lee la capacidad desde configuración de carrera
+		// Si no tienes acceso aquí, deja un fijo (por ej., 3)
+		final int CAPACIDAD_JURADOS_DEFAULT = 3;
+
+		for (Tema tema : temas) {
+			Integer temaId = tema.getId();
+			if (temaId == null) continue;
+			// --- 0) Verificar estado elegible ---
+			String estado = null;
+			if (tema.getEstadoTema() != null) {
+				estado = tema.getEstadoTema().getNombre(); // <-- usa el nombre de la fila en "estado_tema"
+			}
+			if (estado == null) {
+				noAsignados.put(temaId, "Tema sin estado");
+				continue;
+			}
+
+			// Solo permitir EN_PROGRESO (ajusta si quieres PAUSADO también)
+			if (!"EN_PROGRESO".equals(estado)) {
+				noAsignados.put(temaId, "Estado no elegible para asignación (" + estado + ")");
+				continue;
+			}
+			// 1) ¿Ya tiene jurados?
+			// OJO: pon el nombre EXACTO del rol según tu sistema: "Jurado" o "MiembroJurado"
+			final String ROL_JURADO = RolEnum.Jurado.name(); // <- AJUSTA si tu enum usa otro nombre
+
+			// 2) Subáreas del tema
+			List<Integer> subareaIds = Optional.ofNullable(sactRepo.findSubAreaIdsByTemaId(temaId))
+											   .orElse(List.of());
+			if (subareaIds.isEmpty()) {
+				noAsignados.put(temaId, "Tema sin subáreas/área");
+				continue;
+			}
+
+			// 3) Exclusiones: asesores y tesistas (nunca deben ser jurado)
+			List<Integer> asesorIds   = Optional.ofNullable(usuarioTemaRepository.findAsesorIdsByTemaId(temaId))
+												.orElse(List.of());
+			List<Integer> tesistasIds = Optional.ofNullable(usuarioTemaRepository.findTesistaIdsByTemaId(temaId))
+												.orElse(List.of());
+			Set<Integer> excluirIds = new HashSet<>();
+			excluirIds.addAll(asesorIds);
+			excluirIds.addAll(tesistasIds);
+
+			boolean huboCambios = false;
+			int capacidad = CAPACIDAD_JURADOS_DEFAULT;
+			try {
+				Integer carreraId = (tema.getCarrera() != null) ? tema.getCarrera().getId() : null;
+				if (carreraId != null) {
+					// Si luego lees "Cantidad Jurados" desde config, ajusta aquí.
+					// capacidad = cantConf;
+				}
+			} catch (Exception ignore) {}
+			// ▶️ CAMBIO: contar jurados ACTIVOS y calcular cupos reales
+			int juradosActivos = usuarioTemaRepository
+					.countByTemaIdAndRolNombreAndActivoTrue(temaId, ROL_JURADO);
+
+			int cupos = Math.max(0, capacidad - juradosActivos);
+			if (cupos <= 0) {
+				noAsignados.put(temaId, "Capacidad de jurados ya cubierta");
+				continue;
+			}
+			List<UsuarioXTema> inactivos = usuarioTemaRepository
+			.findByTemaIdAndRolNombreAndActivoFalse(temaId, ROL_JURADO);
+
+			List<Integer> reactivarIds = inactivos.stream()
+					// Evita reactivar asesores/tesistas como jurados
+					.filter(ut -> ut.getUsuario() != null && !excluirIds.contains(ut.getUsuario().getId()))
+					.limit(cupos) // solo los necesarios para completar cupos
+					.map(UsuarioXTema::getId)
+					.toList();
+
+			if (!reactivarIds.isEmpty()) {
+				int n = usuarioTemaRepository.reactivarRelaciones(reactivarIds); // activo=true, asignado=true, rechazado=false
+				if (n > 0) {
+					huboCambios = true;
+					cupos -= n; // ajusta cupos restantes
+
+					// Si ya llenamos todos los cupos reactivando, este tema está listo
+					if (cupos <= 0) {
+						asignados++;
+						continue; // siguiente tema
+					}
+				}
+			}
+			// 4) Candidatos por subárea
+			// REEMPLAZA este método por el real que tengas disponible
+			// Debe devolver profesores (UsuarioDto) que puedan ser jurados y tengan subáreas
+			List<UsuarioDto> candidatos = listarProfesoresPorSubareasConMatch(subareaIds);
+			if ((candidatos == null || candidatos.isEmpty()) && cupos > 0) {
+				// si aún quedan cupos pero no hay candidatos, deja registro
+				noAsignados.put(temaId, "No hay candidatos por subárea");
+				// OJO: si huboCambios==true (reactivaste), cuenta como asignado
+				if (huboCambios) asignados++;
+				continue;
+			}
+
+			// 5) Filtrar conflictos y rankear por "match" de subáreas
+			if (candidatos != null) {
+				candidatos = candidatos.stream()
+					.filter(u -> u.getId() != null && !excluirIds.contains(u.getId()))
+					.sorted((a, b) -> {
+						int ma = matchSubareas(a.getSubareas(), subareaIds);
+						int mb = matchSubareas(b.getSubareas(), subareaIds);
+						return Integer.compare(mb, ma); // más match primero
+					})
+					.toList();
+			}
+
+			// 6) Seleccionar para llenar cupos restantes
+			List<UsuarioDto> seleccionados = (candidatos == null ? List.<UsuarioDto>of() : candidatos)
+				.stream()
+				.limit(cupos)
+				.toList();
+
+			if (seleccionados.isEmpty() && !huboCambios) {
+				noAsignados.put(temaId, "No hay candidatos elegibles luego de filtros");
+				continue;
+			}
+
+
+			// 7) Persistir como UsuarioXTema con rol "Jurado"
+			for (UsuarioDto u : seleccionados) {
+				// Evita duplicados por si ya existe alguna relación residual:
+				boolean yaExiste = usuarioTemaRepository
+					.existsByUsuarioIdAndTemaIdAndRolNombreAndActivoTrue(u.getId(), temaId, ROL_JURADO);
+				if (!yaExiste) {
+					// firma: saveUsuarioXTema(Tema tema, Integer usuarioId, String rol, boolean asignado, boolean aprobado)
+					// Para jurado: asignado=true; aprobado=false (o true si tu flujo lo requiere)
+					saveUsuarioXTema(tema, u.getId(), ROL_JURADO, true, false);
+					huboCambios = true;
+				}
+			}
+
+			if (huboCambios) {
+				asignados++;
+			} else {
+				noAsignados.put(temaId, "Tema ya tiene jurados");
+			}
+		}
+
+		return new AsignarJuradosResponse(asignados, noAsignados);
+	}
+
+
+	// Helper local para medir afinidad por intersección de subáreas
+	private int matchSubareas(List<SubAreaConocimientoDto> delUsuario, List<Integer> delTema) {
+		if (delUsuario == null || delUsuario.isEmpty() || delTema == null || delTema.isEmpty()) return 0;
+		Set<Integer> setTema = new HashSet<>(delTema);
+		int count = 0;
+		for (SubAreaConocimientoDto sa : delUsuario) {
+			if (sa != null && sa.getId() != null && setTema.contains(sa.getId())) count++;
+		}
+		return count;
 	}
 }

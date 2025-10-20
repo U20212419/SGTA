@@ -6,6 +6,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -22,6 +23,8 @@ import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.SimilarityService;
 import pucp.edu.pe.sgta.service.inter.TemaService;
 import pucp.edu.pe.sgta.service.inter.UsuarioXCarreraService;
+import pucp.edu.pe.sgta.dto.temas.AsignarJuradosRequest;
+import pucp.edu.pe.sgta.dto.temas.AsignarJuradosResponse;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -919,6 +922,13 @@ public class TemaController {
 						"Ocurrió un error: " + e.getMessage());
 		}
 	}
+	@PostMapping("/asignar-jurados-automatico")
+	@PreAuthorize("hasAnyRole('COORDINADOR','COMITE')")
+	public ResponseEntity<AsignarJuradosResponse> asignarJuradosAutomatico(@RequestBody AsignarJuradosRequest req) {
+		var resp = temaService.asignarJuradosAutomatico(req.getTemaIds());
+		return ResponseEntity.ok(resp);
+	}
+
 
 
 }

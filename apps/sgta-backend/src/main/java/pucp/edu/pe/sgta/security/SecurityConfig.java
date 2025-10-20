@@ -8,8 +8,10 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtDecoders;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -48,8 +50,10 @@ public class SecurityConfig {
 
         // ── ¡Siempre! registrar el resource server ─────────────────────
         http.oauth2ResourceServer(oauth2 -> oauth2
-                .jwt(jwt -> jwt.decoder(jwtDecoder())));
-
+                .jwt(jwt -> jwt.decoder(jwtDecoder())
+                .jwtAuthenticationConverter(jwtAuthenticationConverter())
+            )
+        ); // <-- AÑADIDO
         return http.build();
     }
 
@@ -59,5 +63,18 @@ public class SecurityConfig {
                 "https://cognito-idp.%s.amazonaws.com/%s",
                 region, userPoolId);
         return JwtDecoders.fromIssuerLocation(issuer);
+    }
+	@Bean
+    public JwtAuthenticationConverter jwtAuthenticationConverter() {
+        JwtAuthenticationConverter conv = new JwtAuthenticationConverter();
+        conv.setJwtGrantedAuthoritiesConverter(jwt -> {
+            var groups = jwt.getClaimAsStringList("cognito:groups");
+            if (groups == null) groups = java.util.List.of();
+            return groups.stream()
+                    .filter(java.util.Objects::nonNull)
+                    .map(g -> new SimpleGrantedAuthority("ROLE_" + g.toUpperCase()))
+                    .collect(java.util.stream.Collectors.toSet());
+        });
+        return conv;
     }
 }
