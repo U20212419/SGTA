@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { ObservacionesCard } from "@/features/temas/components/alumno/observaciones-card";
 import { ObservacionV2 } from "@/features/temas/types/temas/entidades";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -41,16 +42,10 @@ export function ObservacionesAlumnoView() {
   useEffect(() => {
     const fetchObservaciones = async () => {
       try {
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/temas/todasSolicitudesObservaciones?temaId=${temaId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${idToken}`,
-              "Content-Type": "application/json",
-            },
-          }
+        const res = await axiosInstance.get(
+          "/temas/TodasSolicitudesPendientes?offset=0&limit=100"
         );
-        const data: SolicitudApiResponse[] = await res.json();
+        const data: SolicitudApiResponse[] = res.data;
         const observaciones = data
           .map((s) => {
             const remitente = s.usuarios.find((u) => u.rol_solicitud === "REMITENTE");

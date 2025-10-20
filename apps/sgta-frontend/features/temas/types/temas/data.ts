@@ -9,6 +9,7 @@ import {
 } from "@/features/temas/types/temas/entidades";
 
 import { useAuthStore } from "@/features/auth/store/auth-store";
+import axiosInstance from "@/lib/axios/axios-instance";
 
 const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 const { idToken } = useAuthStore.getState();
@@ -18,21 +19,15 @@ export async function fetchAreaConocimientoFindByUsuarioId(
   usuarioId: number,
 ): Promise<AreaConocimiento[]> {
   try {
-    const response = await fetch(
-      `${baseUrl}/areaConocimiento/listarPorUsuario?usuarioId=${usuarioId}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      },
+    const response = await axiosInstance.get(
+      `/areaConocimiento/listarPorUsuario?usuarioId=${usuarioId}`
     );
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("Error al obtener las áreas de conocimiento.");
     }
 
-    const data = await response.json();
+    const data = response.data;
 
     return data;
   } catch (error) {
@@ -46,20 +41,14 @@ export async function fetchSubareasPorAreaConocimiento(
   areaId: number,
 ): Promise<Subareas[]> {
   try {
-    const response = await fetch(
-      `${baseUrl}/subAreaConocimiento/list/${areaId}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      },
+    const response = await axiosInstance.get(
+      `/subAreaConocimiento/list/${areaId}`
     );
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("Error al obtener las SubAreas de conocimiento.");
     }
 
-    const data = await response.json();
+    const data = response.data;
 
     return data;
   } catch (error) {
@@ -72,21 +61,15 @@ export async function fetchUsuariosFindById(
   usuarioId: number,
 ): Promise<Usuario> {
   try {
-    const response = await fetch(
-      `${baseUrl}/usuario/findById?idUsuario=${usuarioId}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      },
-    );
+    const response = await axiosInstance.get("/usuario/findById", {
+      params: { idUsuario: usuarioId },
+    });
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("Error al obtener los usuarios.");
     }
 
-    const data = await response.json();
+    const data = response.data;
 
     return data;
   } catch (error) {
@@ -97,19 +80,15 @@ export async function fetchUsuariosFindById(
 
 export async function obtenerCarrerasPorUsuario(): Promise<Carrera[]> {
   try {
-    const response = await fetch(`${baseUrl}/usuario/carreras`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${idToken}`,
-        "Content-Type": "application/json",
-      },
-    });
+    const response = await axiosInstance.get(
+      "/usuario/carreras"
+    );
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("Error al obtener las carreras del usuario");
     }
 
-    const data = await response.json();
+    const data = response.data;
     console.log(data);
     return data;
   } catch (error) {
@@ -124,22 +103,15 @@ export async function obtenerCarrerasPorUsuario(): Promise<Carrera[]> {
 export async function fetchTemasAPI(rol: string, estado: string) {
   try {
     console.log({ idToken });
-    const response = await fetch(
-      `${baseUrl}/temas/listarTemasPorUsuarioRolEstado?rolNombre=${rol}&estadoNombre=${estado}`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-          "Content-Type": "application/json",
-        },
-      },
+    const response = await axiosInstance.get(
+      `/temas/listarTemasPorUsuarioRolEstado?rolNombre=${rol}&estadoNombre=${estado}`
     );
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("Error al obtener los temas del usuario");
     }
 
-    const data = await response.json();
+    const data = response.data;
     return data;
   } catch (error) {
     console.error("La página no responde. No se obtuvieron los temas.", error);
@@ -150,21 +122,15 @@ export async function fetchTemasAPI(rol: string, estado: string) {
 export async function buscarTema(idTema: number) {
   try {
     console.log(`${baseUrl}/temas/buscarTemaPorId?idTema=${idTema}`);
-    const response = await fetch(
-      `${baseUrl}/temas/buscarTemaPorId?idTema=${idTema}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      },
+    const response = await axiosInstance.get(
+      `/temas/buscarTemaPorId?idTema=${idTema}`
     );
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("Error al obtener el tema");
     }
 
-    const data = await response.json();
+    const data = response.data;
     return data;
   } catch (error) {
     console.error("La página no responde. No se obtuvo el tema..", error);
@@ -174,22 +140,15 @@ export async function buscarTema(idTema: number) {
 
 export async function obtenerObservacionesTema() {
   try {
-    const response = await fetch(
-      `${baseUrl}/temas/listarSolicitudesPendientesTemaAlumnos`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-          "Content-Type": "application/json",
-        },
-      },
+    const response = await axiosInstance.get(
+      "/temas/listarSolicitudesPendientesTemaAlumnos"
     );
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("Error al obtener las observaciones.");
     }
 
-    const data = await response.json();
+    const data = response.data;
     return data;
   } catch (error) {
     console.error(
@@ -206,20 +165,13 @@ export async function crearTemaLibre(
   forzarGuardar: boolean = false,
 ) {
   try {
-    const response = await fetch(`${baseUrl}/temas/crearTemaLibre`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${idToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(tema),
-    });
+    const response = await axiosInstance.post("/temas/crearTemaLibre", tema);
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("Error al insertar el tema.");
     }
 
-    const temaId = await response.json();
+    const temaId = response.data;
     console.log("Tema creado con ID:", temaId);
 
     if (forzarGuardar && similares.length > 0) {
@@ -230,18 +182,11 @@ export async function crearTemaLibre(
           porcentajeSimilitud: sim.similarityScore,
         }));
 
-        const resSim = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/temas/guardarSimilitudes`,
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${idToken}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(similitudesPayload),
-          },
+        const resSim = await axiosInstance.post(
+          "/temas/guardarSimilitudes",
+          similitudesPayload
         );
-        if (!resSim.ok) {
+        if (!resSim.data) {
           throw new Error("Error al insertar las similitudes");
         }
       } catch (error) {
@@ -269,13 +214,9 @@ export async function verificarSimilitudTema(body: {
 }) {
   try {
     console.log("Verificando similitud del tema:", body);
-    const res = await fetch(`${baseUrl}/temas/findSimilar?threshold=75.0`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json();
-    if (!res.ok) {
+    const res = await axiosInstance.post("/temas/findSimilar?threshold=75.0", body);
+    const data = res.data;
+    if (!res.data) {
       throw new Error("Error al verificar similitud del tema.");
     }
     return data;
@@ -287,17 +228,7 @@ export async function verificarSimilitudTema(body: {
 
 export async function EliminarTema(idTema: number) {
   try {
-    const response = await fetch(`${baseUrl}/temas/deleteTema`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(idTema),
-    });
-
-    if (!response.ok) {
-      throw new Error("Error al eliminar el tema.");
-    }
+    await axiosInstance.post("/temas/deleteTema", idTema);
 
     return true;
   } catch (error) {
@@ -308,16 +239,9 @@ export async function EliminarTema(idTema: number) {
 
 export async function SolicitarEliminarTema(idTema: number) {
   try {
-    const response = await fetch(`${baseUrl}/solicitudes/solicitarDeleteTema`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${idToken}`,
-      },
-      body: JSON.stringify(idTema),
-    });
+    const response = await axiosInstance.post("/solicitudes/solicitarDeleteTema", idTema);
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("Error al solicitar la eliminación del tema.");
     }
 
@@ -330,22 +254,16 @@ export async function SolicitarEliminarTema(idTema: number) {
 
 export async function editarTema(body: TemaCreateLibre) {
   try {
-    const res = await fetch(`${baseUrl}/temas/actualizarTemaLibre`, {
-      method: "POST", // Usamos PUT para editar un recurso existente
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
+    const res = await axiosInstance.post("/temas/actualizarTemaLibre", body);
 
     // Verificar si la respuesta fue exitosa antes de intentar parsearla
-    if (!res.ok) {
-      const errorData = await res.json(); // Parsear el mensaje de error si no fue exitoso
+    if (!res.data) {
+      const errorData = res.data; // Parsear el mensaje de error si no fue exitoso
       throw new Error(errorData.message || "Error al editar el tema.");
     }
 
     // Parsear la respuesta solo si es exitosa
-    const data = await res.json();
+    const data = res.data;
     return data;
   } catch (err) {
     console.error("Error al editar tema:", err);
@@ -355,18 +273,15 @@ export async function editarTema(body: TemaCreateLibre) {
 
 export async function obtenerHistorialTema(idTema: number) {
   try {
-    const response = await fetch(`${baseUrl}/temas/${idTema}/historial`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+    const response = await axiosInstance.get(
+      `/temas/${idTema}/historial`
+    );
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("Error al obtener el historial del tema.");
     }
 
-    const data = await response.json();
+    const data = response.data;
     return data;
   } catch (error) {
     console.error(

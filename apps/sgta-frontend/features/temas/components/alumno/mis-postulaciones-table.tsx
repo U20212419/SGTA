@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuthStore } from "@/features/auth/store/auth-store";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { Eye, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Toaster, toast } from "sonner";
@@ -82,18 +83,13 @@ export function PostulacionesTable() {
     const fetchPostulaciones = async () => {
       try {
         const { idToken } = useAuthStore.getState();
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/temas/listarMisPostulacionesTemaLibre`,
-          {
-            headers: {
-              Authorization: `Bearer ${idToken}`,
-            },
-          }
+        const res = await axiosInstance.get(
+          `/temas/listarMisPostulacionesTemaLibre`
         );
 
-        if (!res.ok) throw new Error("Error al obtener postulaciones");
+        if (!res.data) throw new Error("Error al obtener postulaciones");
 
-        const data: TemaAPI[] = await res.json();
+        const data: TemaAPI[] = res.data;
         const mapped = data.map((tema) => {
           const asesorObj = tema.coasesores[0];
           const coasesoresObj = tema.coasesores.slice(1);
@@ -245,18 +241,10 @@ export function PostulacionesTable() {
               onClick={async () => {
                 if (!temaAEliminar) return;
                 try {
-                  const { idToken } = useAuthStore.getState();
-                  const res = await fetch(
-                    `${process.env.NEXT_PUBLIC_API_URL}/temas/eliminarPostulacionTemaLibre?temaId=${temaAEliminar.id}`,
-                    {
-                      method: "POST",
-                      headers: {
-                        Authorization: `Bearer ${idToken}`,
-                        "Content-Type": "application/json",
-                      },
-                    }
+                  const res = await axiosInstance.post(
+                    `/temas/eliminarPostulacionTemaLibre?temaId=${temaAEliminar.id}`
                   );
-                  if (!res.ok) throw new Error("Error al eliminar la postulación");
+                  if (!res.data) throw new Error("Error al eliminar la postulación");
                   toast.success("Postulación eliminada exitosamente", {
                     position: "bottom-right",
                   });

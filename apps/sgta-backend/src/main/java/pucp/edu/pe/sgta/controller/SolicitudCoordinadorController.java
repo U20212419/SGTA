@@ -51,7 +51,7 @@ import java.util.Map;
 
 
 @RestController
-@RequestMapping("/coordinador") // Ruta base general para acciones de coordinador
+@RequestMapping("/api/coordinador") // Ruta base general para acciones de coordinador
 public class SolicitudCoordinadorController {
 
     // Usar org.slf4j.Logger

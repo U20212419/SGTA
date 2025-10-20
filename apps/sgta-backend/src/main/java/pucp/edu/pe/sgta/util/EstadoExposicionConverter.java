@@ -3,7 +3,7 @@ package pucp.edu.pe.sgta.util;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
-@Converter(autoApply = true)
+@Converter(autoApply = false)
 public class EstadoExposicionConverter implements AttributeConverter<EstadoExposicion, String> {
 
     @Override
@@ -14,7 +14,6 @@ public class EstadoExposicionConverter implements AttributeConverter<EstadoExpos
 
     @Override
     public EstadoExposicion convertToEntityAttribute(String dbData) {
-        //System.out.println("Convirtiendo estado desde BD: '" + dbData + "'");
         if (dbData == null) return null;
         try {
             return EstadoExposicion.valueOf(dbData.toUpperCase()); // "sin_programar" -> SIN_PROGRAMAR

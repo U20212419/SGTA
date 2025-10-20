@@ -35,6 +35,7 @@ import { Plus, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import axiosInstance from "@/lib/axios/axios-instance";
 import React, { useEffect, useState } from "react";
 
 export interface Estudiante {
@@ -125,17 +126,11 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
           console.error("No authentication token available");
           return;
         }
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/areaConocimiento/listarPorUsuarioSub`,
-          {
-            headers: {
-              "Authorization": `Bearer ${idToken}`,
-              "Content-Type": "application/json"
-            }
-          }
+        const res = await axiosInstance.get(
+          `/areaConocimiento/listarPorUsuarioSub`
         );
-        if (!res.ok) throw new Error("Error loading áreas generales");
-        const data: Array<{ id: number; nombre: string }> = await res.json();
+        if (!res.data) throw new Error("Error loading áreas generales");
+        const data: Array<{ id: number; nombre: string }> = res.data;
         setAreasGenerales(data.map((a) => ({ id: a.id, nombre: a.nombre })));
       } catch (err) {
         console.error("Error cargando áreas generales:", err);
@@ -153,11 +148,11 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
           setAreas([]);
           return;
         }
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/subAreaConocimiento/list/${formData.areaGeneral}`
+        const res = await axiosInstance.get(
+          `/subAreaConocimiento/list/${formData.areaGeneral}`
         );
-        if (!res.ok) throw new Error("Error loading subáreas");
-        const data: Array<{ id: number; nombre: string }> = await res.json();
+        if (!res.data) throw new Error("Error loading subáreas");
+        const data: Array<{ id: number; nombre: string }> = res.data;
         if (Array.isArray(data)) {
           setAreas(data.map((a) => ({ id: a.id, nombre: a.nombre })));
         } else {
@@ -186,19 +181,12 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
       }
       try {
         const { idToken } = useAuthStore.getState();
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/temas/profesores-por-subareas`,
-          {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${idToken}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify(subareasSeleccionadas.map(s => s.id))
-          }
+        const res = await axiosInstance.post(
+          `/temas/profesores-por-subareas`,
+          subareasSeleccionadas.map(s => s.id)
         );
-        if (!res.ok) throw new Error("Error cargando asesores");
-        const data: Array<{ id: number; nombres: string; primerApellido: string }> = await res.json();
+        if (!res.data) throw new Error("Error cargando asesores");
+        const data: Array<{ id: number; nombres: string; primerApellido: string }> = res.data;
         setAsesores(
           data.map((u) => ({
             id: String(u.id),
@@ -280,15 +268,18 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
     if (!codigoCotesista.trim()) return;
 
     try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/usuario/findByCodigo?codigo=${codigoCotesista.trim()}`
+      const res = await axiosInstance.get(
+        `/usuario/findByCodigo`,
+        {
+          params: { codigo: codigoCotesista.trim() }
+        }
       );
-      if (!res.ok) {
+      if (!res.data) {
         toast.error("Error", { description: "No se encontró al estudiante",
                                   duration: 5000,
                                 });
       }
-      const data: Usuario = await res.json();
+      const data: Usuario = res.data;
       const nuevo: Estudiante = {
         id: String(data.id),
         codigo: data.codigoPucp,
@@ -344,15 +335,11 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
     };
 
     try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/temas/findSimilar?threshold=75.0`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }
+      const res = await axiosInstance.post(
+        `/temas/findSimilar?threshold=75.0`,
+        body
       );
-      const data = await res.json();
+      const data = res.data;
 
       if (Array.isArray(data) && data.length > 0) {
         setSimilares(data);

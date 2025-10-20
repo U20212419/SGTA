@@ -5,6 +5,8 @@ import lombok.*;
 
 import java.time.OffsetDateTime;
 
+import org.hibernate.annotations.JdbcType;
+
 @Entity
 @Getter
 @Setter
@@ -39,6 +41,7 @@ public class ParametroConfiguracion {
 
 	@Enumerated(EnumType.STRING)
     @Column(name = "tipo", nullable = false)
+	@JdbcType(org.hibernate.dialect.PostgreSQLEnumJdbcType.class)
 	private TipoDatoEnum tipoDato;
 
 }

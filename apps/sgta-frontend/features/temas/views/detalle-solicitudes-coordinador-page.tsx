@@ -2,19 +2,23 @@
 
 import { useEffect, useState } from "react";
 
+import axiosInstance from "@/lib/axios/axios-instance";
 import { useRouter } from "next/navigation";
 import { toast, Toaster } from "sonner";
+import RevisionesComiteSolicitud from "../components/comite/detalle-solicitud-tema/solicitud-comite-revisiones";
 import { AccionesDetalleSoliTema } from "../components/coordinador/detalle-solicitud-tema/acciones-detalle-soli-tema";
 import { AnalisisSimilitudTema } from "../components/coordinador/detalle-solicitud-tema/analisis-similitud-tema";
 import { ComentariosDetalleSolicitudTema } from "../components/coordinador/detalle-solicitud-tema/comentarios-detalle-solicitud-tema";
 import { EncabezadoDetalleSolicitudTema } from "../components/coordinador/detalle-solicitud-tema/encabezado-detalle-solicitud-tema";
 import { InfoDetalleSolicitudTema } from "../components/coordinador/detalle-solicitud-tema/info-detalle-solicitud-tema";
 import {
+  buscarTemaPorId,
   cambiarEstadoTemaPorCoordinador,
   crearSolicitudCambioResumen,
   crearSolicitudCambioTitulo,
   eliminarTemaPorCoordinador,
   fetchTemasSimilares,
+  rechazarSolicitudEliminacionTema
 } from "../types/solicitudes/data";
 import {
   RequestRevission,
@@ -26,8 +30,6 @@ import {
   TypeSolicitud,
 } from "../types/solicitudes/entities";
 import { EstadoTemaNombre } from "../types/temas/enums";
-import RevisionesComiteSolicitud from "../components/comite/detalle-solicitud-tema/solicitud-comite-revisiones";
-import axiosInstance from "@/lib/axios/axios-instance";
 
 const actionToStateMap: Record<SolicitudAction, EstadoTemaNombre> = {
   Aprobada: EstadoTemaNombre.REGISTRADO,
@@ -105,11 +107,11 @@ export default function DetalleSolicitudesCoordinadorPage({
               estadoTemaNombre: EstadoTemaNombre.EN_PROGRESO,
             },
             usuarioSolicitud: {
-              comentario,
-              tipoSolicitudNombre: "Solicitud de eliminación"
+              comentario
             },
           };
-          await cambiarEstadoTemaPorCoordinador(payload);
+          await rechazarSolicitudEliminacionTema(payload);
+          await buscarTemaPorId(solicitud.temaId); // Visualizar cambios
         }
 
 

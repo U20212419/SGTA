@@ -23,6 +23,7 @@ import {
 import ModalAsignarMiembroJurado from "./modal-asignar-miembro-jurado";
 import { getAllByCarreraId } from "@/features/configuracion/services/configuracion-service";
 import { Profesor } from "../types/temas.types";
+import { TesisDetalleExposicion } from "../types/juradoDetalle.types";
 // import { Button } from "@/components/ui/button";
 // import ModalAgregarHostsMeeting from "./modal-agregar-hosts-meeting";
 

@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { ObservacionV2 } from "@/features/temas/types/temas/entidades";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { AlertCircle, CheckCircle, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -29,16 +30,10 @@ export function ObservacionesCard({ observaciones }: { observaciones: Observacio
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/temas/porUsuarioTituloAreaCarreraEstadoFecha?titulo=&areaId=&carreraId=&estadoNombre=OBSERVADO&fechaCreacionDesde=&fechaCreacionHasta=`,
-      {
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-          "Content-Type": "application/json",
-        },
-      }
+    axiosInstance.get(
+      `/temas/porUsuarioTituloAreaCarreraEstadoFecha?titulo=&areaId=&carreraId=&estadoNombre=OBSERVADO&fechaCreacionDesde=&fechaCreacionHasta=`
     )
-      .then((res) => res.json())
+      .then((res) => res.data)
       .then((data) => {
         if (data && data[0]) {
           setTema({ titulo: data[0].titulo, resumen: data[0].resumen });
@@ -100,19 +95,12 @@ export function ObservacionesCard({ observaciones }: { observaciones: Observacio
     };
 
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/solicitudes/atenderSolicitudTemaInscrito`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${idToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(payload),
-        }
+      const response = await axiosInstance.post(
+        `/solicitudes/atenderSolicitudTemaInscrito`,
+        payload
       );
 
-      if (!response.ok) throw new Error("Error al enviar subsanaciones");
+      if (!response.data) throw new Error("Error al enviar subsanaciones");
 
       toast.success("¡Subsanaciones enviadas correctamente!");
       router.push("/alumno/temas");

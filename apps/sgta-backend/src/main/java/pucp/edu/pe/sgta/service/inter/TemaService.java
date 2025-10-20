@@ -13,6 +13,7 @@ import java.util.Map;
 
 import pucp.edu.pe.sgta.dto.exposiciones.ExposicionTemaMiembrosDto;
 import pucp.edu.pe.sgta.dto.temas.SolicitudTemaDto;
+import pucp.edu.pe.sgta.dto.temas.AsignarJuradosResponse;
 import pucp.edu.pe.sgta.dto.temas.TemasComprometidosDto;
 import pucp.edu.pe.sgta.model.Tema;
 
@@ -86,6 +87,8 @@ public interface TemaService {
 	List<TemaDto> listarTemasPorEstadoYCarrera(String estadoNombre, Integer carreraId, Integer limit, Integer offset);
 
 	void cambiarEstadoTemaCoordinador(Integer temaId, String nuevoEstadoNombre, String usuarioId, String comentario, String tipoSolicitudNombre);
+
+	void rechazarSolicitudEliminacionTema(Integer temaId, String nuevoEstadoNombre, String usuarioId, String comentario);
 
 	List<ExposicionTemaMiembrosDto> listarExposicionXTemaId(Integer temaId);
 
@@ -276,4 +279,6 @@ public interface TemaService {
 	String listarSolicitudesPendientesTemaAlumnos(String usuarioId, int offset, int limit);
 	void updateSolicitudesCoordinador(String usuarioId,Integer solicitudId,String respuesta);
 	List<UsuarioDto> listarProfesoresPorSubareasConMatch(List<Integer> subareaIds);
+	
+	AsignarJuradosResponse asignarJuradosAutomatico(List<Integer> temaIds);
 }

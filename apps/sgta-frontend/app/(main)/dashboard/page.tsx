@@ -110,7 +110,7 @@ const estadisticas = [
           icon: Search 
         },
         { title: "Temas de tesis", 
-          description: "Accede a los temas", 
+          description: "Accede a los temas de tesis", 
           href: "/jurado/temas", 
           icon: FileText 
         },

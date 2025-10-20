@@ -116,13 +116,12 @@ export const usePlanificationStore = create<PlanificacionState>((set, get) => ({
   },
 
   generarDistribucionAutomatica: async () => {
-    const { temasSinAsignar, bloques } = get();
+    const { temasSinAsignar, bloques, temasAsignados } = get();
     try {
-      const nuevosBloques = await distribuirBloquesExposicion(
-        temasSinAsignar,
-        bloques,
-      );
+      // 🧠 Intento normal: pedir al backend
+      const nuevosBloques = await distribuirBloquesExposicion(temasSinAsignar, bloques);
 
+      // Mapeo de temas asignados
       const nuevosTemasAsignados: Record<string, Tema> = {};
       const asignadosSet = new Set<number>();
 
@@ -135,22 +134,66 @@ export const usePlanificationStore = create<PlanificacionState>((set, get) => ({
 
       set({
         bloques: nuevosBloques,
-        temasSinAsignar: [],
+        temasSinAsignar: temasSinAsignar.filter((t) => t.id != null && !asignadosSet.has(t.id)),
         temasAsignados: nuevosTemasAsignados,
       });
-      console.log("Nuevos bloques generados:", nuevosBloques);
+
+      console.log("✅ Distribución obtenida del backend:", nuevosBloques);
     } catch (error) {
-      set({
-        bloques: bloques,
-        temasSinAsignar: temasSinAsignar,
-        temasAsignados: {},
-      });
-      if (error instanceof Error) {
-        console.error(error.message); // ✅ Muestra el mensaje del backend
-      } else {
-        console.error("Ocurrió un error en el microservicio.");
+      // 🚨 Si el backend falla (500, timeout, etc.), usamos el fallback local
+      console.error("algoritmoDistribucion falló, usando fallback local:", error);
+
+      const libres = bloques.filter((b: any) => !b.expo || b.expo.id == null);
+      if (libres.length === 0 || temasSinAsignar.length === 0) return;
+
+      const nuevosAsignados: Record<string, Tema> = { ...temasAsignados };
+      const nuevosBloques = bloques.map((b) => ({ ...b }));
+      const nuevosSinAsignar: Tema[] = [];
+
+      let iTema = 0;
+      let iBloque = 0;
+
+      // ⚙️ Asignación local secuencial: tema i → bloque libre i
+      while (iTema < temasSinAsignar.length) {
+        const tema = temasSinAsignar[iTema];
+        if (iBloque >= libres.length) {
+          nuevosSinAsignar.push(tema);
+          iTema++;
+          continue;
+        }
+
+        const bloqueDestino = libres[iBloque];
+        const idx = nuevosBloques.findIndex((b) => b.key === bloqueDestino.key);
+
+        if (idx !== -1) {
+          nuevosBloques[idx] = {
+            ...nuevosBloques[idx],
+            esBloqueReservado: true,
+            expo: tema,
+          };
+          nuevosAsignados[bloqueDestino.key] = tema;
+        }
+
+        iTema++;
+        iBloque++;
       }
-      //console.error("Error al generar la distribución automática:", error);
+
+      // Reconstruir lista de no asignados (evitar duplicados)
+      if (nuevosSinAsignar.length === 0) {
+        const codigosAsignados = new Set(Object.values(nuevosAsignados).map((t) => t.codigo));
+        for (const t of temasSinAsignar) {
+          if (!codigosAsignados.has(t.codigo)) nuevosSinAsignar.push(t);
+        }
+      }
+
+      set({
+        bloques: nuevosBloques,
+        temasSinAsignar: nuevosSinAsignar,
+        temasAsignados: nuevosAsignados,
+      });
+
+      console.log("✅ Distribución local aplicada:", nuevosBloques);
     }
   },
+
 }));

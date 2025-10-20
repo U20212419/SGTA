@@ -121,7 +121,7 @@ export const navigationItems: Record<string, NavigationItem[]> = {
       icon: CalendarIcon,
     },
     { name: "Revisión", href: "/jurado/revision", icon: Search },
-/*     { name: "Temas de tesis", href: "/jurado/temas", icon: FileText }, */
+    { name: "Temas de Tesis", href: "/jurado/temas", icon: FileText },
   ],
   asesor: [
     { name: "Proyectos", href: "/asesor/proyectos", icon: FileText },

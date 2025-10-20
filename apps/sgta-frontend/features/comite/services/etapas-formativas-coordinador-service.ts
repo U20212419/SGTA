@@ -1,10 +1,10 @@
-import axios from "@/lib/axios/axios-instance";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { EtapaFormativaDto } from "../dtos/EtapaFormativaDto";
 
 
 export const getEtapasFormativasDelCoordinador = async (
   usuarioId: number
 ): Promise<EtapaFormativaDto[]> => {
-  const response = await axios.get(`/etapas-formativas/listarActivasPorCoordinador/${usuarioId}`);
+  const response = await axiosInstance.get(`/etapas-formatiaxiosvas/listarActivasPorCoordinador/${usuarioId}`);
   return response.data;
 };

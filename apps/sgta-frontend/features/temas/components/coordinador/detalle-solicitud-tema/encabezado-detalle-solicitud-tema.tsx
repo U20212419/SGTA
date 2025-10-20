@@ -6,9 +6,9 @@ import clsx from "clsx";
 import { ArrowLeft, Calendar, Clock, User } from "lucide-react";
 import Link from "next/link";
 
+import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
 import { SolicitudDetalle } from "../../../types/solicitudes/entities";
 import { mapEstadoSolToClassName } from "../../../types/solicitudes/lib";
-import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
 
 const texts = {
   backButton: "Volver a solicitudes",

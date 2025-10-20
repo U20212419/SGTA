@@ -94,4 +94,6 @@ public interface NotificacionService {
      * Genera recordatorios automáticos para eventos próximos
     */
     void generarRecordatoriosAutomaticosEventos();
+
+    void crearNotificacion(Integer usuarioId, String tipoNotificacion, String mensaje, String canal);
 } 

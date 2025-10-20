@@ -6,6 +6,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -24,6 +25,8 @@ import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.SimilarityService;
 import pucp.edu.pe.sgta.service.inter.TemaService;
 import pucp.edu.pe.sgta.service.inter.UsuarioXCarreraService;
+import pucp.edu.pe.sgta.dto.temas.AsignarJuradosRequest;
+import pucp.edu.pe.sgta.dto.temas.AsignarJuradosResponse;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -36,7 +39,7 @@ import java.util.Map;
 
 @RestController
 
-@RequestMapping("/temas")
+@RequestMapping("/api/temas")
 public class TemaController {
 	// Constants for response keys
 	private static final String ERROR_KEY = "error";
@@ -308,6 +311,23 @@ public class TemaController {
 		String tipoSolicitudNombre = (String) solMap.get("tipoSolicitudNombre");
 
 		temaService.cambiarEstadoTemaCoordinador(id, estado, coordinadorId, comentario, tipoSolicitudNombre);
+		return ResponseEntity.noContent().build();
+	}
+
+	@PatchMapping("/rechazarSolicitudEliminacionTema")
+	@SuppressWarnings("unchecked")
+	public ResponseEntity<Void> rechazarSolicitudEliminacionTema(
+			@RequestBody Map<String, Object> body,
+			HttpServletRequest request) {
+		String coordinadorId = jwtService.extractSubFromRequest(request);
+		Map<String, Object> temaMap = (Map<String, Object>) body.get("tema");
+		Map<String, Object> solMap = (Map<String, Object>) body.get("usuarioSolicitud");
+
+		Integer id = (Integer) temaMap.get("id");
+		String estado = (String) temaMap.get("estadoTemaNombre");
+		String comentario = (String) solMap.get("comentario");
+
+		temaService.rechazarSolicitudEliminacionTema(id, estado, coordinadorId, comentario);
 		return ResponseEntity.noContent().build();
 	}
 
@@ -978,6 +998,13 @@ public class TemaController {
 						"Ocurrió un error: " + e.getMessage());
 		}
 	}
+	@PostMapping("/asignar-jurados-automatico")
+	@PreAuthorize("hasAnyRole('COORDINADOR','COMITE')")
+	public ResponseEntity<AsignarJuradosResponse> asignarJuradosAutomatico(@RequestBody AsignarJuradosRequest req) {
+		var resp = temaService.asignarJuradosAutomatico(req.getTemaIds());
+		return ResponseEntity.ok(resp);
+	}
+
 
 
 }

@@ -24,7 +24,7 @@ import java.util.List;
 
 @RestController
 
-@RequestMapping("/solicitudes")
+@RequestMapping("/api/solicitudes")
 public class SolicitudController {
 
     @Autowired

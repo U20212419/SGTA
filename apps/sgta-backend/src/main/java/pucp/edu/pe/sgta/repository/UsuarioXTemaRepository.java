@@ -165,6 +165,36 @@ public interface UsuarioXTemaRepository extends JpaRepository<UsuarioXTema, Inte
                 @Param("rolId") Integer rolId
         );
 
-        List<UsuarioXTema> findByTemaIdInAndActivoTrue(List<Integer> temaIds);
+        @Modifying
+        @Transactional
+        @Query("UPDATE UsuarioXTema u SET u.asignado = :asignado WHERE u.tema.id = :temaId AND u.rol.id = :rolId AND u.activo = true")
+        void updateAsignadoByTemaIdAndRolId(@Param("temaId") Integer temaId, @Param("rolId") Integer rolId, @Param("asignado") boolean asignado);
+		
+		
+		List<UsuarioXTema> findByTemaIdInAndActivoTrue(List<Integer> temaIds);
+        boolean existsByUsuarioIdAndTemaIdAndRolNombreAndActivoTrue(
+        Integer usuarioId,
+        Integer temaId,
+        String rolNombre
+        );
 
+        
+        @Query("SELECT COUNT(ut) FROM UsuarioXTema ut " +
+        "WHERE ut.tema.id = :temaId AND ut.rol.nombre = :rol AND ut.activo = true")
+        int countByTemaIdAndRolNombreAndActivoTrue(@Param("temaId") Integer temaId,
+                                                @Param("rol") String rol);
+
+        @Query("SELECT ut.id FROM UsuarioXTema ut " +
+        "WHERE ut.tema.id = :temaId AND ut.rol.nombre = :rol AND ut.activo = false")
+        List<Integer> findIdsByTemaRolAndActivoFalse(@Param("temaId") Integer temaId,
+                                                @Param("rol") String rol);
+
+        // Inactivos por tema y rol
+        List<UsuarioXTema> findByTemaIdAndRolNombreAndActivoFalse(Integer temaId, String nombreRol);
+
+        // Reactivar en lote (y dejarlos asignados)
+        @Modifying
+        @Transactional
+        @Query("UPDATE UsuarioXTema ut SET ut.activo = true, ut.asignado = true, ut.rechazado = false WHERE ut.id IN :ids")
+        int reactivarRelaciones(@Param("ids") List<Integer> ids);
 }

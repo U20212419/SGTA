@@ -13,7 +13,7 @@ import pucp.edu.pe.sgta.service.inter.CicloService;
 import pucp.edu.pe.sgta.service.inter.JwtService;
 
 @RestController
-@RequestMapping("/ciclos")
+@RequestMapping("/api/ciclos")
 public class CicloController {
 
     @Autowired

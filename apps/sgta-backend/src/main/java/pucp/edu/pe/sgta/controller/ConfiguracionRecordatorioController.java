@@ -14,7 +14,7 @@ import java.util.Map;
 
 @Slf4j
 @RestController
-@RequestMapping("/reminder-config")
+@RequestMapping("/api/reminder-config")
 @RequiredArgsConstructor
 @CrossOrigin(origins = "*")
 public class ConfiguracionRecordatorioController {

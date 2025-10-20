@@ -43,7 +43,7 @@ import java.io.IOException;
 
 
 @RestController
-@RequestMapping("/reports")
+@RequestMapping("/api/reports")
 public class ReportsController {
 
     private final IReportService reportingService;

@@ -23,7 +23,7 @@ import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.util.ResponseMessage;
 
 @RestController
-@RequestMapping("/bloqueHorarioExposicion")
+@RequestMapping("/api/bloqueHorarioExposicion")
 public class BloqueHorarioExposicionController {
     @Autowired
     private BloqueHorarioExposicionService bloqueHorarioExposicionService;

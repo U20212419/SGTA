@@ -11,6 +11,7 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuthStore } from "@/features/auth/store/auth-store";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { Check, Edit, Info, Save, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -61,17 +62,11 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
     if (!open) return;
     async function fetchAreas() {
       try {
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/subAreaConocimiento/listarPorCarreraDeUsuario`,
-          {
-            headers: {
-              Authorization: `Bearer ${idToken}`,
-              "Content-Type": "application/json",
-            },
-          }
+        const res = await axiosInstance.get(
+          `/subAreaConocimiento/listarPorCarreraDeUsuario`
         );
-        if (!res.ok) throw new Error("Error cargando áreas");
-        const data: Array<{ id: number; nombre: string }> = await res.json();
+        if (!res.data) throw new Error("Error cargando áreas");
+        const data: Array<{ id: number; nombre: string }> = res.data;
         setAreas(data.map((a) => ({ id: a.id, nombre: a.nombre })));
       } catch (err) {
         toast.error("Error cargando áreas");
@@ -84,17 +79,11 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
     if (!open) return;
     async function fetchSubareas() {
       try {
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/subAreaConocimiento/listarPorCarreraDeUsuario`,
-          {
-            headers: {
-              Authorization: `Bearer ${idToken}`,
-              "Content-Type": "application/json",
-            },
-          }
+        const res = await axiosInstance.get(
+          `/subAreaConocimiento/listarPorCarreraDeUsuario`
         );
-        if (!res.ok) throw new Error("Error cargando subáreas");
-        const data: Array<{ id: number; nombre: string }> = await res.json();
+        if (!res.data) throw new Error("Error cargando subáreas");
+        const data: Array<{ id: number; nombre: string }> = res.data;
         setSubareas(data);
       } catch (err) {
         toast.error("Error cargando subáreas");
@@ -107,17 +96,11 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
     if (!open) return;
     async function fetchAreasConocimiento() {
       try {
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/areaConocimiento/listarPorUsuarioSub`,
-          {
-            headers: {
-              Authorization: `Bearer ${idToken}`,
-              "Content-Type": "application/json",
-            },
-          }
+        const res = await axiosInstance.get(
+          `/areaConocimiento/listarPorUsuarioSub`
         );
-        if (!res.ok) throw new Error("Error cargando áreas de conocimiento");
-        const data: Array<{ id: number; nombre: string }> = await res.json();
+        if (!res.data) throw new Error("Error cargando áreas de conocimiento");
+        const data: Array<{ id: number; nombre: string }> = res.data;
         setAreasConocimiento(data);
       } catch (err) {
         toast.error("Error cargando áreas de conocimiento");
@@ -133,17 +116,11 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
     }
     async function fetchSubareas() {
       try {
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/subAreaConocimiento/list/${selectedAreaId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${idToken}`,
-              "Content-Type": "application/json",
-            },
-          }
+        const res = await axiosInstance.get(
+          `/subAreaConocimiento/list/${selectedAreaId}`
         );
-        if (!res.ok) throw new Error("Error cargando subáreas");
-        const data: Array<{ id: number; nombre: string }> = await res.json();
+        if (!res.data) throw new Error("Error cargando subáreas");
+        const data: Array<{ id: number; nombre: string }> = res.data;
         setSubareas(data);
       } catch (err) {
         toast.error("Error cargando subáreas");
@@ -272,18 +249,11 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
 
       console.log("Solicitudes a enviar:", solicitudes);
 
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/temas/registrarSolicitudesModificacionTema?temaId=${tema.id}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${idToken}`,
-          },
-          body: JSON.stringify(solicitudes),
-        }
+      const res = await axiosInstance.post(
+        `/temas/registrarSolicitudesModificacionTema?temaId=${tema.id}`,
+        solicitudes
       );
-      if (!res.ok) throw new Error("Error al enviar solicitud");
+      if (!res.data) throw new Error("Error al enviar solicitud");
       setCompletedFields(new Set(editingFields));
       setEditingFields(new Set());
       toast.success("Los cambios han sido enviados correctamente.");

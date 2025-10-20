@@ -21,7 +21,7 @@ import org.springframework.http.HttpHeaders;
 import java.util.List;
 
 @RestController
-@RequestMapping("/exposicion")
+@RequestMapping("/api/exposicion")
 public class ExposicionController {
     @Autowired
     ExposicionService exposicionService;

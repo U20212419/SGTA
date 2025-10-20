@@ -4,7 +4,10 @@ import org.springframework.http.ResponseEntity;
 import pucp.edu.pe.sgta.dto.*;
 import pucp.edu.pe.sgta.dto.calificacion.*;
 import pucp.edu.pe.sgta.dto.coordinador.ExposicionCoordinadorDto;
+import pucp.edu.pe.sgta.dto.coordinador.SolicitudPostulacionJuradoDto;
+import pucp.edu.pe.sgta.dto.coordinador.DetalleSolicitanteJuradoDto;
 import pucp.edu.pe.sgta.dto.coordinador.UpdateLinkGrabacionRequest;
+import pucp.edu.pe.sgta.dto.jurado.SolicitudJuradoDto;
 import pucp.edu.pe.sgta.dto.etapas.EtapasFormativasDto;
 import pucp.edu.pe.sgta.dto.exposiciones.ActualizarEstadoDisponibilidadRequest;
 import pucp.edu.pe.sgta.dto.exposiciones.EstadoControlExposicionRequest;
@@ -85,6 +88,23 @@ public interface MiembroJuradoService {
 
         List<DisponibilidadJuradoDto> listarDisponibilidadesPorExposicion(String usuarioCognito, Integer exposicionId, LocalDate fechaInicio, LocalDate fechaFin);
 
-        ResponseEntity<?> actualizarEstadoDisponibilidad(String usuarioCognito, Integer disponibilidadId, ActualizarEstadoDisponibilidadRequest request);
+        ResponseEntity<?> actualizarEstadoDisponibilidad(String usuarioCognito, Integer disponibiladId, ActualizarEstadoDisponibilidadRequest request);
+
+        ResponseEntity<?> solicitarPostulacionJurado(String usuarioCognito, Integer temaId, PostulacionJuradoRequest request);
+
+        // Coordinador - Listar solicitudes de postulación de jurados
+        List<SolicitudPostulacionJuradoDto> listarSolicitudesPostulacionJurado(String coordinadorCognito);
+
+        // Coordinador - Obtener detalle del solicitante de una postulación
+        DetalleSolicitanteJuradoDto obtenerDetalleSolicitante(Integer usuarioId, Integer temaId);
+
+        // Coordinador - Rechazar solicitud de postulación de jurado
+        ResponseEntity<?> rechazarSolicitudJurado(String usuarioCognito, Integer solicitudId);
+
+        // Coordinador - Aprobar solicitud de postulación de jurado
+        ResponseEntity<?> aprobarSolicitudJurado(String usuarioCognito, Integer solicitudId);
+
+        // Jurado - Listar mis solicitudes de postulación
+        List<SolicitudJuradoDto> listarMisSolicitudesJurado(String juradoCognito);
 
 }

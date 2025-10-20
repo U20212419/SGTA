@@ -48,6 +48,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import axiosInstance from "@/lib/axios/axios-instance";
 import {
   ArrowLeft,
+  CheckCircle2,
   Edit,
   FileSpreadsheet,
   MoreHorizontal,
@@ -56,9 +57,11 @@ import {
   Trash,
   Upload,
   X,
+  XCircle,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import * as XLSX from "xlsx";
 
 // Types for users
 interface User {
@@ -76,10 +79,17 @@ interface User {
   rolesIds?: number[];
   carreras?: object[];
 }
+
+interface UploadResult {
+  success: User[];
+  failed: { user: User; reason: string }[];
+}
+
 const ROL_ASESOR_ID = 1;
 const ROL_JURADO_ID = 2;
 const ROL_REVISOR_ID = 3;
 const ROL_ALUMNO_ID = 6;
+
 interface UserFromBack {
   roles: string[];
   id: string | number;
@@ -99,11 +109,15 @@ export default function ConfiguracionUsuariosPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [isAddUserDialogOpen, setIsAddUserDialogOpen] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  const [isResultsDialogOpen, setIsResultsDialogOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isConfirmUploadChecked, setIsConfirmUploadChecked] = useState(false);
+  const [uploadResults, setUploadResults] = useState<UploadResult | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+
   // New user form state
   const [formData, setFormData] = useState<User | null>(null);
   const [carreras, setCarreras] = useState<
@@ -131,6 +145,7 @@ export default function ConfiguracionUsuariosPage() {
     };
     fetchCarrera();
   }, []);
+
   const fetchUsuarios = async () => {
     try {
       const response = await axiosInstance.get("/usuario/find_all");
@@ -162,53 +177,51 @@ export default function ConfiguracionUsuariosPage() {
 
   // Filter users based on active tab and search query
   const filteredUsers = users.filter((user) => {
-  const roles = (user as UserFromBack).roles as string[] | undefined;
-  if (activeTab === "alumnos") {
-    return (!roles || roles.length === 0) && user.tipo?.toLowerCase() === "alumno";
-  }
-  if (activeTab === "asesores") {
-    return roles?.includes("Asesor");
-  }
-  if (activeTab === "jurados") {
-    return roles?.includes("Jurado");
-  }
-  if (activeTab === "revisores") {
-    return roles?.includes("Revisor");
-  }
-  return false;
-}).filter((user) => {
-  // Filtro de búsqueda
-  if (!searchQuery) return true;
-  
-  const query = searchQuery.toLowerCase().trim();
-  const queryWords = query.split(/\s+/);
-  
-  // Construir el texto completo del usuario para búsqueda
-  const fullName = `${user.nombre || ""} ${user.apellidoPaterno || ""} ${user.apellidoMaterno || ""}`.toLowerCase().trim();
-  const codigo = (user.codigo || "").toLowerCase();
-  const email = (user.email || "").toLowerCase();
-  
-  // Si es una búsqueda de una sola palabra, buscar en todos los campos
-  if (queryWords.length === 1) {
-    return (
-      fullName.includes(query) ||
-      codigo.includes(query) ||
-      email.includes(query)
+    const roles = (user as UserFromBack).roles as string[] | undefined;
+    if (activeTab === "alumnos") {
+      return (!roles || roles.length === 0) && user.tipo?.toLowerCase() === "alumno";
+    }
+    if (activeTab === "asesores") {
+      return roles?.includes("Asesor");
+    }
+    if (activeTab === "jurados") {
+      return roles?.includes("Jurado");
+    }
+    if (activeTab === "revisores") {
+      return roles?.includes("Revisor");
+    }
+    return false;
+  }).filter((user) => {
+    if (!searchQuery) return true;
+
+    const query = searchQuery.toLowerCase().trim();
+    const queryWords = query.split(/\s+/);
+
+    const fullName = `${user.nombre || ""} ${user.apellidoPaterno || ""} ${user.apellidoMaterno || ""}`.toLowerCase().trim();
+    const codigo = (user.codigo || "").toLowerCase();
+    const email = (user.email || "").toLowerCase();
+
+    if (queryWords.length === 1) {
+      return (
+        fullName.includes(query) ||
+        codigo.includes(query) ||
+        email.includes(query)
+      );
+    }
+
+    const allWordsInFullName = queryWords.every((word) => fullName.includes(word));
+    const exactNameMatch = fullName.includes(query);
+    const codeOrEmailMatch = codigo.includes(query) || email.includes(query);
+
+    return allWordsInFullName || exactNameMatch || codeOrEmailMatch;
+  });
+
+  // Check if email already exists
+  const emailExists = (email: string, excludeUserId?: string): boolean => {
+    return users.some(
+      (user) => user.email?.toLowerCase() === email.toLowerCase() && user.id !== excludeUserId
     );
-  }
-  
-  // Si son múltiples palabras, buscar coincidencias más inteligentes
-  // Opción 1: Todas las palabras están en el nombre completo
-  const allWordsInFullName = queryWords.every((word) => fullName.includes(word));
-  
-  // Opción 2: Coincidencia exacta con nombre + apellido(s)
-  const exactNameMatch = fullName.includes(query);
-  
-  // Opción 3: Coincidencia con código o email
-  const codeOrEmailMatch = codigo.includes(query) || email.includes(query);
-  
-  return allWordsInFullName || exactNameMatch || codeOrEmailMatch;
-});
+  };
 
   // Generar Excel de ejemplo para descargar
   const descargarEjemploExcel = () => {
@@ -216,22 +229,20 @@ export default function ConfiguracionUsuariosPage() {
     let filename = "";
 
     if (activeTab === "alumnos") {
-      // Para alumnos (sin columna de dedicación)
-      csvContent = "Nombres,Primer Apellido,Segundo Apellido,Correo Electrónico,Código PUCP\n";
-      csvContent += "Juan,Pérez,García,juan.perez@pucp.edu.pe,20201234\n";
-      csvContent += "María,López,Sánchez,maria.lopez@pucp.edu.pe,20201235\n";
-      csvContent += "Pedro,Ramírez,Torres,pedro.ramirez@pucp.edu.pe,20201236\n";
+      // Headers sin tildes ni espacios especiales
+      csvContent = "nombres,primerApellido,segundoApellido,correo,codigo\n";
+      csvContent += "Juan,Perez,Garcia,juan.perez@pucp.edu.pe,20201234\n";
+      csvContent += "Maria,Lopez,Sanchez,maria.lopez@pucp.edu.pe,20201235\n";
+      csvContent += "Pedro,Ramirez,Torres,pedro.ramirez@pucp.edu.pe,20201236\n";
       filename = "ejemplo_alumnos.csv";
     } else {
-      // Para profesores (con columna de dedicación)
-      csvContent = "Nombres,Primer Apellido,Segundo Apellido,Correo Electrónico,Código PUCP,Iniciales Dedicación\n";
-      csvContent += "Carlos,González,Ruiz,carlos.gonzalez@pucp.edu.pe,20151234,TC\n";
-      csvContent += "Ana,Martínez,Flores,ana.martinez@pucp.edu.pe,20151235,TP\n";
-      csvContent += "Luis,Fernández,Vega,luis.fernandez@pucp.edu.pe,20151236,TPA\n";
+      csvContent = "nombres,primerApellido,segundoApellido,correo,codigo,dedicacion\n";
+      csvContent += "Carlos,Gonzalez,Ruiz,carlos.gonzalez@pucp.edu.pe,20151234,TC\n";
+      csvContent += "Ana,Martinez,Flores,ana.martinez@pucp.edu.pe,20151235,TP\n";
+      csvContent += "Luis,Fernandez,Vega,luis.fernandez@pucp.edu.pe,20151236,TPA\n";
       filename = `ejemplo_${activeTab}.csv`;
     }
 
-    // Crear blob y descargar
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");
     const url = URL.createObjectURL(blob);
@@ -243,62 +254,182 @@ export default function ConfiguracionUsuariosPage() {
     document.body.removeChild(link);
   };
 
-  const uploadUsuariosMasivo = async (file: File) => {
-    const formData = new FormData();
-    formData.append("archivo", file);
+  // Normalize string for comparison (remove accents and convert to lowercase)
+  const normalizeString = (str: string): string => {
+    if (!str) return "";
+    return str
+      .toString()
+      .toLowerCase()
+      .trim()
+      .replace(/á/g, "a")
+      .replace(/é/g, "e")
+      .replace(/í/g, "i")
+      .replace(/ó/g, "o")
+      .replace(/ú/g, "u")
+      .replace(/ñ/g, "n")
+      .replace(/ü/g, "u");
+  };
 
-    // Configurar datosExtra según el tab activo
+  // Parse CSV/Excel file
+  const parseFile = async (file: File): Promise<User[]> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target?.result as ArrayBuffer);
+          const workbook = XLSX.read(data, { type: "array" });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+
+          // Let XLSX handle headers automatically
+          const jsonData = XLSX.utils.sheet_to_json(firstSheet) as any[];
+
+          if (jsonData.length === 0) {
+            reject(new Error("El archivo está vacío o no tiene datos"));
+            return;
+          }
+
+          console.log("Datos parseados por XLSX:", jsonData[0]);
+
+          // Validate headers
+          const headers = Object.keys(jsonData[0] || {});
+          const expected = ["nombres", "primerApellido", "segundoApellido", "correo", "codigo"];
+          const hasValidHeaders = expected.every((col) => headers.includes(col));
+
+          if (!hasValidHeaders) {
+            reject(new Error("El archivo no tiene el formato correcto. Use la plantilla de ejemplo con las columnas: nombres, primerApellido, segundoApellido, correo, codigo"));
+            return;
+          }
+
+          // Map the data to User objects
+          const users: User[] = jsonData.map((row) => ({
+            nombre: row.nombres ? String(row.nombres).trim() : "",
+            apellidoPaterno: row.primerApellido ? String(row.primerApellido).trim() : "",
+            apellidoMaterno: row.segundoApellido ? String(row.segundoApellido).trim() : "",
+            email: row.correo ? String(row.correo).trim() : "",
+            codigo: row.codigo ? String(row.codigo).trim() : "",
+          })).filter(user => user.email && user.nombre);
+
+          console.log("Usuarios parseados:", users);
+          resolve(users);
+        } catch (error) {
+          reject(error);
+        }
+      };
+      reader.onerror = () => reject(new Error("Error al leer el archivo"));
+      reader.readAsArrayBuffer(file);
+    });
+  };
+
+  // Upload users individually with validation
+  const uploadUsuariosMasivo = async (usersToUpload: User[]): Promise<UploadResult> => {
+    const results: UploadResult = {
+      success: [],
+      failed: [],
+    };
+
+    // Determine role based on active tab
     let tipoUsuarioNombre = "alumno";
     let rolesIds: number[] = [];
 
     switch (activeTab) {
       case "alumnos":
         tipoUsuarioNombre = "alumno";
-        rolesIds = [6]; // Rol Alumno
+        rolesIds = [ROL_ALUMNO_ID];
         break;
       case "asesores":
         tipoUsuarioNombre = "profesor";
-        rolesIds = [1]; // Rol Asesor
+        rolesIds = [ROL_ASESOR_ID];
         break;
       case "jurados":
         tipoUsuarioNombre = "profesor";
-        rolesIds = [2]; // Rol Jurado
+        rolesIds = [ROL_JURADO_ID];
         break;
       case "revisores":
         tipoUsuarioNombre = "profesor";
-        rolesIds = [3]; // Rol Revisor
+        rolesIds = [ROL_REVISOR_ID];
         break;
     }
 
-    // Usar la carrera del coordinador automáticamente
-    const datosExtra = {
-      tipoUsuarioNombre,
-      carreras: carreras.length > 0 ? carreras : [{ carreraId: 1, esCoordinador: false }],
-      rolesIds,
-      tipoDedicacionId: tipoUsuarioNombre === "profesor" ? 1 : undefined,
-    };
+    for (const user of usersToUpload) {
+      // Validate email
+      if (emailExists(user.email!)) {
+        results.failed.push({
+          user,
+          reason: "El correo ya existe en el sistema",
+        });
+        continue;
+      }
 
-    // Agregar datosExtra como JSON blob
-    const datosExtraBlob = new Blob([JSON.stringify(datosExtra)], {
-      type: "application/json",
-    });
-    formData.append("datosExtra", datosExtraBlob);
+      // Validate required fields with detailed error message
+      const missingFields: string[] = [];
+      if (!user.email) missingFields.push("correo");
+      if (!user.nombre) missingFields.push("nombre");
+      if (!user.apellidoPaterno) missingFields.push("primer apellido");
+      if (!user.codigo) missingFields.push("código");
 
-    try {
-      const response = await axiosInstance.post(
-        "/usuario/carga-masiva",
-        formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        },
-      );
-      return response.data;
-    } catch (error) {
-      console.error("Error al cargar usuarios masivamente:", error);
-      throw error;
+      if (missingFields.length > 0) {
+        results.failed.push({
+          user,
+          reason: `Faltan datos: ${missingFields.join(", ")}`,
+        });
+        continue;
+      }
+
+      try {
+        const response = await axiosInstance.post("/usuario/create", {
+          codigoPucp: user.codigo,
+          nombres: user.nombre,
+          primerApellido: user.apellidoPaterno,
+          segundoApellido: user.apellidoMaterno || "",
+          correoElectronico: user.email,
+          tipoUsuarioNombre,
+          tipoDedicacionId: tipoUsuarioNombre === "profesor" ? 1 : undefined,
+          rolesIds,
+          carreras: carreras.length > 0 ? carreras : [{ carreraId: 1, esCoordinador: false }],
+          activo: true,
+        });
+
+        // Verificar si el backend devolvió un error en el body (aunque sea status 200)
+        if (response.data.error || response.data.success === false) {
+          const errorMessage = response.data.message || response.data.error || "Error al crear el usuario";
+          results.failed.push({
+            user,
+            reason: errorMessage,
+          });
+        } else if (response.data.id) {
+          // Solo agregar a success si tiene un ID válido
+          results.success.push({
+            ...user,
+            id: String(response.data.id),
+          });
+        } else {
+          // Si no tiene ID, algo salió mal
+          results.failed.push({
+            user,
+            reason: "No se pudo crear el usuario (sin ID en respuesta)",
+          });
+        }
+      } catch (error: any) {
+        let errorMessage = error.response?.data?.message || "Error al crear el usuario";
+
+        // Detectar errores de Cognito o errores 500
+        if (
+          errorMessage.includes("Cognito") ||
+          errorMessage.includes("registrar el usuario") ||
+          errorMessage.includes("CognitoIdentityProvider") ||
+          error.response?.status === 500
+        ) {
+          errorMessage = "Usuario no registrado en Cognito.\nRegistre primero el usuario en AWS Cognito.";
+        }
+
+        results.failed.push({
+          user,
+          reason: errorMessage,
+        });
+      }
     }
+
+    return results;
   };
 
   // Handle form input changes
@@ -317,25 +448,21 @@ export default function ConfiguracionUsuariosPage() {
         ...prev,
         [name]: value,
       };
-      
-      // Handle role assignment based on user type
+
       if (name === "tipo") {
         if (value === "Alumno") {
-          // Alumno gets role 6 automatically
           updatedData.rolesIds = [ROL_ALUMNO_ID];
-          // Reset professor roles
           updatedData.rolAsesor = false;
           updatedData.rolJurado = false;
           updatedData.rolRevisor = false;
         } else if (value === "Profesor") {
-          // Profesor starts with no roles (will be set via checkboxes)
           updatedData.rolesIds = [];
           updatedData.rolAsesor = false;
           updatedData.rolJurado = false;
           updatedData.rolRevisor = false;
         }
       }
-      
+
       return updatedData;
     });
   };
@@ -344,8 +471,8 @@ export default function ConfiguracionUsuariosPage() {
   const handleAddUser = () => {
     setIsEditMode(false);
     setCurrentUser(null);
-    
-    // Determine user type based on active tab
+    setUploadError(null);
+
     let userType: string;
     switch (activeTab) {
       case "alumnos":
@@ -362,12 +489,10 @@ export default function ConfiguracionUsuariosPage() {
         break;
     }
 
-    // Initialize rolesIds based on user type
     let initialRolesIds: number[] = [];
     if (userType === "Alumno") {
       initialRolesIds = [ROL_ALUMNO_ID];
     }
-    // Profesor starts with no roles, they are assigned via checkboxes
 
     setFormData({
       codigo: "",
@@ -382,7 +507,7 @@ export default function ConfiguracionUsuariosPage() {
       rolRevisor: false,
       rolesIds: initialRolesIds,
       carreras: carreras.map((c) => ({
-        carreraId: c.carreraId, 
+        carreraId: c.carreraId,
         esCoordinador: c.esCoordinador,
       })),
     });
@@ -393,6 +518,7 @@ export default function ConfiguracionUsuariosPage() {
   const handleEditUser = (user: User) => {
     setIsEditMode(true);
     setCurrentUser(user);
+    setUploadError(null);
     setFormData({
       codigo: user.codigo,
       nombre: user.nombre,
@@ -414,7 +540,6 @@ export default function ConfiguracionUsuariosPage() {
       await axiosInstance.delete(`/usuario/delete/${userId}`);
       setUsers(users.filter((user) => user.id !== userId));
     } catch (error) {
-      setUploadError("Error al eliminar el usuario");
       console.error("Error al eliminar usuario:", error);
     }
   };
@@ -428,8 +553,19 @@ export default function ConfiguracionUsuariosPage() {
       return;
     }
 
+    // Validate email for duplicates
+    if (!isEditMode && emailExists(formData.email!)) {
+      setUploadError(`El correo ${formData.email} ya existe en el sistema`);
+      return;
+    }
+
     if (isEditMode && currentUser) {
-      // Update existing user
+      // Check if email changed and if new email exists
+      if (formData.email !== currentUser.email && emailExists(formData.email!, currentUser.id)) {
+        setUploadError(`El correo ${formData.email} ya existe en el sistema`);
+        return;
+      }
+
       try {
         await axiosInstance.put(`/usuario/update/${currentUser.id}`, {
           codigoPucp: formData.codigo,
@@ -444,7 +580,6 @@ export default function ConfiguracionUsuariosPage() {
           activo: true,
         });
 
-        // Actualiza el usuario localmente
         setUsers(
           users.map((user) =>
             user.id === currentUser.id
@@ -462,9 +597,10 @@ export default function ConfiguracionUsuariosPage() {
           ),
         );
         setIsAddUserDialogOpen(false);
-      } catch (error) {
-        setUploadError("Error al actualizar el usuario");
-        console.error("Error al actualizar usuario:", error);
+        setUploadError(null);
+      } catch (error: any) {
+        const errorMessage = error.response?.data?.message || "Error al actualizar el usuario";
+        setUploadError(errorMessage);
       }
     } else {
       try {
@@ -481,7 +617,6 @@ export default function ConfiguracionUsuariosPage() {
           activo: true,
         });
 
-        // Agrega el nuevo usuario a la lista local
         const newUser = {
           id: String(response.data.id),
           codigo: response.data.codigoPucp,
@@ -494,9 +629,10 @@ export default function ConfiguracionUsuariosPage() {
         };
         setUsers([...users, newUser]);
         setIsAddUserDialogOpen(false);
-      } catch (error) {
-        setUploadError("Error al crear el usuario");
-        console.error("Error al crear usuario:", error);
+        setUploadError(null);
+      } catch (error: any) {
+        const errorMessage = error.response?.data?.message || "Error al crear el usuario";
+        setUploadError(errorMessage);
       }
     }
   };
@@ -517,18 +653,36 @@ export default function ConfiguracionUsuariosPage() {
       return;
     }
 
+    setIsUploading(true);
+    setUploadError(null);
+
     try {
-      await uploadUsuariosMasivo(selectedFile);
-      // Recargar la lista de usuarios después de la carga exitosa
+      // Parse file
+      const parsedUsers = await parseFile(selectedFile);
+
+      if (parsedUsers.length === 0) {
+        setUploadError("No se encontraron usuarios válidos en el archivo");
+        setIsUploading(false);
+        return;
+      }
+
+      // Upload users
+      const results = await uploadUsuariosMasivo(parsedUsers);
+
+      // Refresh user list
       await fetchUsuarios();
+
+      // Show results
+      setUploadResults(results);
       setIsUploadDialogOpen(false);
+      setIsResultsDialogOpen(true);
       setSelectedFile(null);
       setIsConfirmUploadChecked(false);
-      setUploadError(null);
     } catch (error: any) {
-      console.error("Error al cargar usuarios masivamente:", error);
-      const errorMessage = error.response?.data?.message || "Error al cargar usuarios masivamente";
-      setUploadError(errorMessage);
+      console.error("Error al procesar el archivo:", error);
+      setUploadError(error.message || "Error al procesar el archivo");
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -684,7 +838,10 @@ export default function ConfiguracionUsuariosPage() {
       {/* Add/Edit User Dialog */}
       <Dialog
         open={isAddUserDialogOpen}
-        onOpenChange={() => setIsAddUserDialogOpen(false)}
+        onOpenChange={() => {
+          setIsAddUserDialogOpen(false);
+          setUploadError(null);
+        }}
       >
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
@@ -699,6 +856,12 @@ export default function ConfiguracionUsuariosPage() {
           </DialogHeader>
           <form onSubmit={handleSubmitUser}>
             <div className="grid gap-4 py-4">
+              {uploadError && (
+                <Alert variant="destructive">
+                  <AlertTitle>Error</AlertTitle>
+                  <AlertDescription>{uploadError}</AlertDescription>
+                </Alert>
+              )}
               <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="codigo">Código</Label>
@@ -729,7 +892,7 @@ export default function ConfiguracionUsuariosPage() {
                   </Select>
                 </div>
                 {formData?.tipo === "Profesor" && (
-                  <div className="grid grid-cols-3 gap-4 mt-2">
+                  <div className="grid grid-cols-3 gap-4 mt-2 col-span-2">
                     <div className="flex items-center gap-2">
                       <Checkbox
                         id="rol-asesor"
@@ -797,7 +960,6 @@ export default function ConfiguracionUsuariosPage() {
                           });
                         }}
                       />
-
                       <Label htmlFor="rol-revisor">Revisor</Label>
                     </div>
                   </div>
@@ -873,7 +1035,10 @@ export default function ConfiguracionUsuariosPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setIsAddUserDialogOpen(false)}
+                onClick={() => {
+                  setIsAddUserDialogOpen(false);
+                  setUploadError(null);
+                }}
               >
                 Cancelar
               </Button>
@@ -889,7 +1054,9 @@ export default function ConfiguracionUsuariosPage() {
       <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
-            <DialogTitle>Carga Masiva de {activeTab === "alumnos" ? "Alumnos" : activeTab === "asesores" ? "Asesores" : activeTab === "jurados" ? "Jurados" : "Revisores"}</DialogTitle>
+            <DialogTitle>
+              Carga Masiva de {activeTab === "alumnos" ? "Alumnos" : activeTab === "asesores" ? "Asesores" : activeTab === "jurados" ? "Jurados" : "Revisores"}
+            </DialogTitle>
             <DialogDescription>
               Cargue un archivo CSV o Excel con los usuarios. Los usuarios se
               registrarán automáticamente con la carrera del coordinador.
@@ -984,9 +1151,130 @@ export default function ConfiguracionUsuariosPage() {
             </Button>
             <Button
               onClick={handleUpload}
-              disabled={!selectedFile || !isConfirmUploadChecked}
+              disabled={!selectedFile || !isConfirmUploadChecked || isUploading}
             >
-              Cargar Usuarios
+              {isUploading ? "Cargando..." : "Cargar Usuarios"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Results Dialog */}
+      <Dialog open={isResultsDialogOpen} onOpenChange={setIsResultsDialogOpen}>
+        <DialogContent className="sm:max-w-[1000px] max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Resultados de Carga Masiva</DialogTitle>
+            <DialogDescription>
+              Resumen del proceso de carga de usuarios
+            </DialogDescription>
+          </DialogHeader>
+
+          {uploadResults && (
+            <div className="space-y-4">
+              {/* Summary */}
+              <div className="grid grid-cols-2 gap-4">
+                <Card className="bg-green-50 border-green-200">
+                  <CardContent className="p-4 flex items-center gap-3">
+                    <CheckCircle2 className="h-8 w-8 text-green-600" />
+                    <div>
+                      <p className="text-2xl font-bold text-green-700">
+                        {uploadResults.success.length}
+                      </p>
+                      <p className="text-sm text-green-600">
+                        Usuarios cargados
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card className="bg-red-50 border-red-200">
+                  <CardContent className="p-4 flex items-center gap-3">
+                    <XCircle className="h-8 w-8 text-red-600" />
+                    <div>
+                      <p className="text-2xl font-bold text-red-700">
+                        {uploadResults.failed.length}
+                      </p>
+                      <p className="text-sm text-red-600">
+                        Usuarios rechazados
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Successful users */}
+              {uploadResults.success.length > 0 && (
+                <div>
+                  <h3 className="font-semibold mb-2 text-green-700">
+                    Usuarios Cargados Exitosamente
+                  </h3>
+                  <div className="border rounded-md max-h-[200px] overflow-y-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Nombre</TableHead>
+                          <TableHead>Email</TableHead>
+                          <TableHead>Código</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {uploadResults.success.map((user, index) => (
+                          <TableRow key={index}>
+                            <TableCell>
+                              {user.nombre} {user.apellidoPaterno} {user.apellidoMaterno}
+                            </TableCell>
+                            <TableCell>{user.email}</TableCell>
+                            <TableCell>{user.codigo}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+              )}
+
+              {/* Failed users */}
+              {uploadResults.failed.length > 0 && (
+                <div>
+                  <h3 className="font-semibold mb-2 text-red-700">
+                    Usuarios Rechazados
+                  </h3>
+                  <div className="border rounded-md max-h-[200px] overflow-y-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Nombre</TableHead>
+                          <TableHead>Email</TableHead>
+                          <TableHead>Razón</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {uploadResults.failed.map((item, index) => (
+                          <TableRow key={index}>
+                            <TableCell>
+                              {item.user.nombre || "(sin nombre)"} {item.user.apellidoPaterno || ""} {item.user.apellidoMaterno || ""}
+                            </TableCell>
+                            <TableCell>{item.user.email || "(sin correo)"}</TableCell>
+                            <TableCell className="text-red-600 text-sm">
+                              <div className="whitespace-pre-line">{item.reason}</div>
+                              {item.reason.includes("Faltan datos") && (
+                                <div className="text-xs mt-1 text-gray-600">
+                                  Código detectado: {item.user.codigo || "(vacío)"}
+                                </div>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button onClick={() => setIsResultsDialogOpen(false)}>
+              Cerrar
             </Button>
           </DialogFooter>
         </DialogContent>
