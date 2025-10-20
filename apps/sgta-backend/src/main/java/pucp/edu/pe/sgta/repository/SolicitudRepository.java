@@ -1,6 +1,8 @@
 package pucp.edu.pe.sgta.repository;
 
 import org.springframework.data.jpa.repository.*;
+
+import pucp.edu.pe.sgta.dto.SolicitudTemaDetalleDto;
 import pucp.edu.pe.sgta.model.EstadoSolicitud;
 import pucp.edu.pe.sgta.model.Solicitud;
 import pucp.edu.pe.sgta.model.Tema;
@@ -30,6 +32,9 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Integer>, 
     List<Object[]> findSolicitudesByTemaWithProcedure(@Param("input_tema_id") Integer temaId,
             @Param("offset_val") Integer offset,
             @Param("limit_val") Integer limit);
+    
+    @Query(value = "SELECT * FROM buscar_informacion_solicitud_por_solicitud_id(:p_solicitud_id)", nativeQuery = true)
+    List<Object[]> findInformacionSolicitudTemaPorSolicitudWithProcedure(@Param("p_solicitud_id") Integer solicitudId);
 
     @Query(value = "SELECT COUNT(*) FROM get_solicitudes_by_tema_count(:temaId)", nativeQuery = true)
     Integer countSolicitudesByTema(@Param("temaId") Integer temaId);

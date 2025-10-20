@@ -36,13 +36,13 @@ export function ObservacionesAlumnoView() {
   const [observaciones, setObservaciones] = useState<ObservacionV2[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const temaId = 1; 
+  const temaId = 99; 
 
   useEffect(() => {
     const fetchObservaciones = async () => {
       try {
         const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/temas/TodasSolicitudesPendientes?offset=0&limit=100`,
+          `${process.env.NEXT_PUBLIC_API_URL}/temas/todasSolicitudesObservaciones?temaId=${temaId}`,
           {
             headers: {
               Authorization: `Bearer ${idToken}`,

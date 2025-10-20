@@ -11,12 +11,15 @@ import org.springframework.web.server.ResponseStatusException;
 
 
 import pucp.edu.pe.sgta.dto.SolicitudCeseDto;
+import pucp.edu.pe.sgta.dto.SolicitudTemaDetalleDto;
+import pucp.edu.pe.sgta.dto.TemaDto;
 import pucp.edu.pe.sgta.dto.asesores.*;
 import pucp.edu.pe.sgta.dto.temas.SolicitudTemaDto;
 import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.SolicitudService;
 import org.springframework.http.HttpStatus;
 
+import java.sql.SQLException;
 import java.util.List;
 
 @RestController
@@ -36,6 +39,12 @@ public class SolicitudController {
             @RequestParam(defaultValue = "10") Integer size) {
         return ResponseEntity.ok(solicitudService.findAllSolicitudesByTema(id, page, size));
     }
+
+    @GetMapping("/consultarInformacionSolicitudTemaPorSolicitud/{id}")
+	public ResponseEntity<SolicitudTemaDetalleDto> getInformacionSolicitudTemaPorSolicitud(
+        @PathVariable Integer id){
+		return ResponseEntity.ok(solicitudService.findInformacionSolicitudTemaPorSolicitud(id));
+	}
 
     @PostMapping("/atenderSolicitudTemaInscrito")
     public ResponseEntity<Void> atenderSolicitudTemaInscrito(@RequestBody SolicitudTemaDto solicitudAtendida,

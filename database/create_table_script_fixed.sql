@@ -688,6 +688,17 @@ CREATE TABLE IF NOT EXISTS etapa_formativa_x_sala_exposicion (
     CONSTRAINT fk_efse_sala FOREIGN KEY (sala_exposicion_id) REFERENCES sala_exposicion (sala_exposicion_id) ON DELETE RESTRICT
 );
 
+CREATE TABLE IF NOT EXISTS revision_comite (
+    revision_comite_id SERIAL PRIMARY KEY,
+    solicitud_id INTEGER NOT NULL,
+    usuario_id INTEGER NOT NULL,
+    comentario VARCHAR(500) NOT NULL,
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
+    fecha_modificacion TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_revcom_solicitud FOREIGN KEY (solicitud_id) REFERENCES solicitud (solicitud_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_revcom_usuario FOREIGN KEY (usuario_id) REFERENCES usuario (usuario_id) ON DELETE RESTRICT
+);
+
 -- Add any final tables or columns that were missing
 ALTER TABLE notificacion ADD COLUMN IF NOT EXISTS enlace_redireccion VARCHAR(500);
 ALTER TABLE solicitud ADD COLUMN IF NOT EXISTS asesor_propuesto_reasignacion_id INTEGER;

@@ -55,7 +55,7 @@ export const AccionesDetalleSoliTema: React.FC<
   setDialogAbierto,
   handleAccion,
   accionesConfig = defaultConfig,
-  loading,
+  loading
 }) => {
   const config = { ...defaultConfig, ...accionesConfig };
 
@@ -79,7 +79,7 @@ export const AccionesDetalleSoliTema: React.FC<
                     disabled={config.observar.disabled}
                   >
                     <Eye className="w-4 h-4 mr-2" />
-                    Observar
+                    Observar algo
                   </Button>
                 </DialogTrigger>
                 <Tooltip>

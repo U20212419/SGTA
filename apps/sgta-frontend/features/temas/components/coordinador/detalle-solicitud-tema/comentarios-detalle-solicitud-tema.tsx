@@ -18,12 +18,12 @@ import {
 } from "@/components/ui/select";
 
 const texts = {
-  title: "Comentarios del Comité",
+  title: "Registro de observación",
   description:
-    "Ingrese el tipo de solicitud y un comentario para observar un tema te tesis.",
+    "Ingrese el tipo de observación y un comentario para el tema de tesis.",
   comentario: {
     title: "Comentario",
-    placeholder: "Escriba el comentario de la solicitud aquí ...",
+    placeholder: "Escriba la descripción de la observación aquí ...",
     placeholderSinSolicitud: "Registre un comentario opcional ...",
   },
 };
@@ -64,7 +64,7 @@ export const ComentariosDetalleSolicitudTema: React.FC<
     <CardContent>
       {/* Solicitud Type */}
       <Label htmlFor="tipo-comentario" className="mb-2 block">
-        Tipo de Solicitud
+        Tipo de Observación
       </Label>
       <Select
         defaultValue={"no-enviar"}

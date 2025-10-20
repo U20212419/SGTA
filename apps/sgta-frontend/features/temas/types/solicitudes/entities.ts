@@ -12,6 +12,95 @@ export interface SolicitudPendiente {
   estado: EstadoTemaNombre;
 }
 
+export interface SolicitudInscripcionTema  {
+    solicitudId: number,
+    codigo: string,
+    titulo: string,
+    resumen: string,
+    metodologia: string,
+    objetivos: string,
+    fechaLimite: string,
+    requisitos: string,
+    carrera: number,
+    cambio: string,
+    justificacion: string,
+    estadoNombre: string,
+    subareas: [
+      {
+        id: number,
+        nombre: string
+      }
+    ],
+    asesores: [
+      {
+        id: number,
+        nombreCompleto: string,
+        codigoPucp: string,
+        rol: string,
+        asignado: boolean
+      }
+    ],
+    tesistas: [
+      {
+        id: number,
+        nombreCompleto: string,
+        asignado: boolean
+      }
+    ],
+    fechaModificacion: string
+  }
+
+
+export interface SolicitudDetalleAsesor{
+  id: number,
+  nombres: string,
+  primerApellido: string,
+  segundoApellido: string,
+  correoElectronico: string,
+  codigoPucp: string,
+  rol: string,
+  asignado: boolean
+}
+
+export interface SolicitudDetalleTesista{      
+  id: number,
+  nombres: string,
+  primerApellido: string,
+  segundoApellido: string,
+  correoElectronico: string,
+  codigoPucp: string,
+  asignado: boolean
+}
+
+
+export interface SolicitudDetalle{
+    solicitudId: number,
+    temaId: number,
+    codigo: string,
+    titulo: string,
+    resumen: string,
+    metodologia: string,
+    objetivos: string,
+    fechaLimite: string,
+    fechaModificacion: string,
+    requisitos: string,
+    carreraId: number,
+    cambio: string,
+    justificacion: string,
+    estadoSolicitud: string,
+    estadoTema: string,
+    tipoSolicitud: string,
+    subareas: [
+        {
+            id: number,
+            nombre: string
+        }
+    ],
+    asesores: SolicitudDetalleAsesor[],
+    tesistas: SolicitudDetalleTesista[]
+}
+
+
 export interface Solicitante {
   id: number;
   tipoSolicitante: string;
@@ -28,7 +117,15 @@ export interface TemasPages {
   totalCounts: number;
 }
 
+export interface SolicitudInscripcionTemaPages {
+  pages: Record<number, SolicitudInscripcionTema[]>;
+  current: number;
+  totalCounts: number;
+}
+
 export type PagesList = Partial<Record<EstadoTemaNombre, TemasPages>>;
+
+export type SolicitudInscripcionTemasPagesList = Partial<Record<EstadoTemaNombre, SolicitudInscripcionTemaPages>>;
 
 export type SolicitudAction =
   | "Aprobada"
@@ -111,3 +208,10 @@ export interface SolicitudTema {
   usuarios: User[];
 }
 
+export interface RequestRevission{
+  id: number,
+  photoUrl: string | null,
+  name: string,
+  registerDateTime: string,
+  comment: string
+}

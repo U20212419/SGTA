@@ -168,6 +168,33 @@ public interface TemaRepository extends JpaRepository<Tema, Integer> {
       @Param("offset")                 Integer offset
   );
 
+  @Query(
+    value = """
+      SELECT *
+        FROM listar_solicitudes_inscripcion_temas_filtrado_completo(
+          :titulo,
+          :estadoNombre,
+          :carreraId,
+          :nombreUsuario,
+          :primerApellidoUsuario,
+          :segundoApellidoUsuario,
+          :limit,
+          :offset
+        )
+      """,
+    nativeQuery = true
+  )
+  List<Object[]> listarCompletoSolicitudInscripcionTemas(
+      @Param("titulo")                 String titulo,
+      @Param("estadoNombre")           String estadoNombre,
+      @Param("carreraId")              Integer carreraId,
+      @Param("nombreUsuario")          String nombreUsuario,
+      @Param("primerApellidoUsuario")  String primerApellidoUsuario,
+      @Param("segundoApellidoUsuario") String segundoApellidoUsuario,
+      @Param("limit")                  Integer limit,
+      @Param("offset")                 Integer offset
+  );
+
   @Query(value = "SELECT * FROM listar_temas_activos()", nativeQuery = true)
   List<Object[]> listarTemasActivos();
 

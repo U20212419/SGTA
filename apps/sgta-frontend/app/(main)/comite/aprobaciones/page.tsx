@@ -46,24 +46,7 @@ const Page: React.FC = () => {
     SolicitudGeneral[]
   >([]);
 
-  async function fetchSolicitudesGenerales(
-    offset: number = 0,
-    limit: number = 100,
-  ) {
-    try {
-      const data = await fetchTodasSolicitudesPendientes(offset, limit);
-      setSolicitudesGenerales(data);
-    } catch (error) {
-      console.error("Error al obtener las solicitudes:", error);
-      throw error;
-    }
-  }
 
-  useEffect(() => {
-    if (selectedTab === TypeView.Solicitud) {
-      fetchSolicitudesGenerales();
-    }
-  }, [selectedTab]);
 
   return (
     <Tabs
@@ -111,6 +94,7 @@ const Page: React.FC = () => {
           solicitudes={solicitudesGenerales}
           state={stateGeneral}
           setState={setStateGeneral}
+          roleName={"comite"}
         />
       </TabsContent>
     </Tabs>

@@ -2,6 +2,8 @@ import { Tema } from "@/features/temas/types/temas/entidades";
 import {
   SolicitudPendiente,
   Solicitante,
+  SolicitudInscripcionTema,
+  SolicitudDetalle,
 } from "@/features/temas/types/solicitudes/entities";
 import {
   EstadoSolicitud,
@@ -9,6 +11,7 @@ import {
 } from "@/features/temas/types/solicitudes/enums";
 import { ejemploSolicitanteCooasesor } from "@/features/temas/types/solicitudes/mock";
 import { EstadoTemaNombre } from "../temas/enums";
+import axiosInstance from "@/lib/axios/axios-instance";
 
 /**
  * Transforma un Tema en una SolicitudPendiente.
@@ -46,6 +49,24 @@ export function getSolicitudFromTema(
     estado:
       (tema.estadoTemaNombre as EstadoTemaNombre) || EstadoTemaNombre.INSCRITO,
   };
+}
+
+export async function getSolicitudInscripcionFromTema(
+  temaId: number
+): Promise<SolicitudInscripcionTema> {
+    const { data } = await axiosInstance.get<SolicitudInscripcionTema>(
+    `/solicitudes/solicitudInscripcionByTema/${temaId}`
+  );
+  return data;
+}
+
+export async function getSolicitudTemaDetalle(
+  temaId: number
+): Promise<SolicitudDetalle> {
+    const { data } = await axiosInstance.get<SolicitudDetalle>(
+    `/solicitudes/consultarInformacionSolicitudTemaPorSolicitud/${temaId}`
+  );
+  return data;
 }
 
 function mapEstadoTemaToEstadoSolicitud(estadoTema: string): EstadoSolicitud {

@@ -17,43 +17,41 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { joinUsers, usuarioCoincideConBusqueda } from "@/lib/temas/lib";
+import { joinUsers, joinUsersSolicitudesInscripcionTemas, usuarioCoincideConBusqueda, usuarioCoincideConBusquedaSolicitudInscripcionTema } from "@/lib/temas/lib";
 import { titleCase } from "@/lib/utils";
 import { Eye, SquarePen } from "lucide-react";
 import Link from "next/link";
 import { SolicitudPendiente } from "../../types/solicitudes/entities";
 import { mapEstadoSolToClassName } from "../../types/solicitudes/lib";
 import { EstadoTemaNombre } from "../../types/temas/enums";
+import { SolicitudInscripcionTema } from "../../types/temas/entidades";
 
-export interface SolicitudesTableProps {
-  readonly solicitudes: readonly SolicitudPendiente[];
-  readonly page: readonly SolicitudPendiente[];
+export interface SolicitudesInscripcionTemaTableProps {
+  readonly solicitudes: readonly SolicitudInscripcionTema[];
   readonly isLoading: boolean;
   readonly searchQuery: string;
-  readonly limit: number;
 }
 
-export function SolicitudesTable({
+export function SolicitudesInscripcionTemaTable({
   solicitudes,
-  page,
   isLoading,
-  searchQuery,
-  limit,
-}: SolicitudesTableProps) {
+  searchQuery
+}: SolicitudesInscripcionTemaTableProps) {
+  
   // Filtrar por búsqueda
   let filtrados;
   if (searchQuery) {
     const query = searchQuery.toLowerCase();
     filtrados = solicitudes.filter(
       (sol) =>
-        sol?.tema?.titulo?.toLowerCase().includes(query) ||
-        sol?.titulo?.toLowerCase().includes(query) ||
-        usuarioCoincideConBusqueda(sol?.solicitante, query) ||
-        sol?.tema?.tesistas?.some((t) => usuarioCoincideConBusqueda(t, query)),
+        sol.titulo?.toLowerCase().includes(query) ||
+        sol.tesistas?.some((t) => usuarioCoincideConBusquedaSolicitudInscripcionTema(t, query)),
     );
-  } else {
-    filtrados = page;
   }
+  else{
+    filtrados=solicitudes;
+  }
+
 
   let tableBodyContent;
   if (isLoading) {
@@ -83,35 +81,35 @@ export function SolicitudesTable({
       <TableRow key={sol.id}>
         {/* Tesis */}
         <TableCell className="max-w-xs whitespace-normal">
-          {sol.tema.titulo}
+          {sol.titulo}
         </TableCell>
 
         {/* Asesores */}
         <TableCell>
           <div className="flex flex-col max-w-xs whitespace-normal">
-            <span>{joinUsers(sol.tema.coasesores ?? [])}</span>
+            <span>{joinUsersSolicitudesInscripcionTemas(sol.asesores??[])}</span>
           </div>
         </TableCell>
 
         {/* Tesistas */}
         <TableCell>
           <div className="flex flex-col max-w-xs whitespace-normal">
-            <span>{joinUsers(sol.tema.tesistas ?? [])}</span>
+            <span>{joinUsersSolicitudesInscripcionTemas(sol.tesistas ?? [])}</span>
           </div>
         </TableCell>
 
         {/* Fecha */}
         <TableCell>
-          {new Date(sol.fechaSolicitud).toLocaleDateString()}
+          {new Date(sol.fechaCreacion).toLocaleDateString()}
         </TableCell>
 
         {/* Estado */}
         <TableCell>
           <Badge
             variant="outline"
-            className={mapEstadoSolToClassName(sol.estado)}
+            className={mapEstadoSolToClassName(sol.estadoNombre as EstadoTemaNombre)}
           >
-            {titleCase(sol.estado)}
+            {titleCase(sol.estadoNombre as EstadoTemaNombre)}
           </Badge>
         </TableCell>
 
@@ -121,12 +119,12 @@ export function SolicitudesTable({
             {/* Ver detalles */}
             <TooltipProvider>
               {[EstadoTemaNombre.INSCRITO, EstadoTemaNombre.OBSERVADO].includes(
-                sol.estado,
+                sol.estadoNombre as EstadoTemaNombre,
               ) ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Link
-                      href={`/coordinador/aprobaciones/${sol.tema.id}`}
+                      href={`/coordinador/aprobaciones/${sol.id}`}
                       passHref
                     >
                       <Button variant="ghost" size="icon">
@@ -143,7 +141,7 @@ export function SolicitudesTable({
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Link
-                      href={`/coordinador/aprobaciones/${sol.tema.id}`}
+                      href={`/coordinador/aprobaciones/${sol.id}`}
                       passHref
                     >
                       <Button variant="ghost" size="icon">

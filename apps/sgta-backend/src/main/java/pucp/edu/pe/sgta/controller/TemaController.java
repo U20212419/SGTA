@@ -15,7 +15,9 @@ import pucp.edu.pe.sgta.dto.*;
 import pucp.edu.pe.sgta.dto.asesores.InfoTemaPerfilDto;
 import pucp.edu.pe.sgta.dto.asesores.TemaConAsesorDto;
 import pucp.edu.pe.sgta.dto.exposiciones.ExposicionTemaMiembrosDto;
+import pucp.edu.pe.sgta.dto.temas.SolicitudTemaDto;
 import pucp.edu.pe.sgta.dto.temas.TemasComprometidosDto;
+import pucp.edu.pe.sgta.model.Solicitud;
 import pucp.edu.pe.sgta.model.UsuarioXCarrera;
 import pucp.edu.pe.sgta.service.imp.TemaServiceImpl;
 import pucp.edu.pe.sgta.service.inter.JwtService;
@@ -25,7 +27,9 @@ import pucp.edu.pe.sgta.service.inter.UsuarioXCarreraService;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -378,6 +382,33 @@ public class TemaController {
 		return ResponseEntity.ok("Solicitud de cambio de título creada correctamente.");
 	}
 
+	@PostMapping("/revisionComite/{solicitudId}")
+	public ResponseEntity<String> registrarRevisionComite(
+			@PathVariable Integer solicitudId,
+			@RequestBody Map<String, Object> body,
+			HttpServletRequest request) {
+
+		String usuarioComiteId = jwtService.extractSubFromRequest(request);
+		Map<String, Object> solMap = (Map<String, Object>) body.get("revisionComite");
+		String comentario = (String) solMap.get("comentario");
+		String fechaHoraRegistroStr = (String) solMap.get("fechaHoraRegistro");
+		OffsetDateTime fechaHoraRegistro = ZonedDateTime.parse(fechaHoraRegistroStr).toOffsetDateTime();
+		temaService.registrarRevisionComite(usuarioComiteId, solicitudId, comentario, fechaHoraRegistro);
+		return ResponseEntity.ok("Revision de comite registrada correctamente.");
+	}
+
+	@PostMapping("/revisionComite/listaRevisionesPorSolicitud/{solicitudId}")
+	public List<RevisionComiteDto> listarRevisionesComitePorSolicitud(
+			@PathVariable Integer solicitudId,
+			@RequestBody Map<String, Object> body,
+			HttpServletRequest request) {
+
+		String usuarioComiteId = jwtService.extractSubFromRequest(request);
+		Integer limit = (Integer) body.get("limit");
+		Integer offset = (Integer) body.get("offset");
+		return temaService.listarRevisionesComitePorSolicitud(usuarioComiteId, solicitudId, limit, offset);
+	}
+
 	@PostMapping("/postularTemaLibre")
 	public void postularTemaLibre(@RequestParam("temaId") Integer temaId,
 			@RequestParam("comentario") String comentario,
@@ -572,6 +603,36 @@ public class TemaController {
 				filtroEstado,
 				carreraId,
 				areaId,
+				filtroNombreUsuario,
+				filtroPrimerApellido,
+				filtroSegundoApellido,
+				limit,
+				offset
+		);
+	}
+
+	@GetMapping("/filtradoCompletoSolicitudInscripcionTemas")
+	public List<SolicitudInscripcionTemaDto> filtrarCompletoSolicitudInscripcionTemas(
+			@RequestParam(value = "titulo",                   required = false) String titulo,
+			@RequestParam(value = "estadoNombre",             required = false) String estadoNombre,
+			@RequestParam(value = "carreraId",                required = false) Integer carreraId,
+			@RequestParam(value = "nombreUsuario",            required = false) String nombreUsuario,
+			@RequestParam(value = "primerApellidoUsuario",    required = false) String primerApellidoUsuario,
+			@RequestParam(value = "segundoApellidoUsuario",   required = false) String segundoApellidoUsuario,
+			@RequestParam(value = "limit",   defaultValue = "10") Integer limit,
+			@RequestParam(value = "offset",  defaultValue = "0")  Integer offset
+	) {
+		// Convertir posibles nulls a cadenas vacías (para que la función SQL los trate como "no filtro")
+		String filtroTitulo          = (titulo                  == null ? "" : titulo);
+		String filtroEstado          = (estadoNombre            == null ? "" : estadoNombre);
+		String filtroNombreUsuario   = (nombreUsuario           == null ? "" : nombreUsuario);
+		String filtroPrimerApellido  = (primerApellidoUsuario   == null ? "" : primerApellidoUsuario);
+		String filtroSegundoApellido = (segundoApellidoUsuario  == null ? "" : segundoApellidoUsuario);
+
+		return temaService.listarCompletoSolicitudInscripcionTemas(
+				filtroTitulo,
+				filtroEstado,
+				carreraId,
 				filtroNombreUsuario,
 				filtroPrimerApellido,
 				filtroSegundoApellido,
@@ -835,6 +896,21 @@ public class TemaController {
         try {
             String usuarioId = jwtService.extractSubFromRequest(request);
             String json = temaService.listarSolicitudesPendientesPorUsuario(usuarioId, offset, limit);
+            return ResponseEntity.ok(json);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "No autorizado para listar pendientes: " + e.getMessage());
+        }
+    }
+
+	@GetMapping("/todasSolicitudesObservaciones")
+    public ResponseEntity<String> listarObservacionesAlumnoPendientes(
+            @RequestParam(value = "temaId") int temaId,
+            HttpServletRequest request) {
+        try {
+            String usuarioId = jwtService.extractSubFromRequest(request);
+            String json = temaService.listarObservacionesAlumnoPendientes(usuarioId, temaId);
             return ResponseEntity.ok(json);
         } catch (RuntimeException e) {
             throw new ResponseStatusException(

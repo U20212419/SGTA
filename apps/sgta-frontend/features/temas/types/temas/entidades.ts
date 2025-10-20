@@ -25,6 +25,38 @@ export interface Tema {
   areaConocimiento: AreaConocimiento[];
 }
 
+export interface SolicitudInscripcionTemaAsesores{
+      id: number,
+      nombres: string,
+      primerApellido: string,
+      segundoApellido: string,
+      correoElectronico: string,
+      codigoPucp: string,
+      rol: string,
+      asignado: boolean
+}
+
+export interface SolicitudInscripcionTemaTesistas{
+      id: number,
+      nombres: string,
+      primerApellido: string,
+      segundoApellido: string,
+      correoElectronico: string,
+      codigoPucp: string,
+      rol: string,
+      asignado: boolean
+}
+
+
+export interface SolicitudInscripcionTema {
+  id: number,
+  titulo: string,
+  fechaCreacion: string,
+  estadoNombre: string,
+  asesores: SolicitudInscripcionTemaAsesores[],
+  tesistas: SolicitudInscripcionTemaTesistas[]
+}
+
 export interface Carrera {
   id: number;
   unidadAcademicaId: number | null;

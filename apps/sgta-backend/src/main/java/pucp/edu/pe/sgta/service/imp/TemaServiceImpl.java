@@ -24,6 +24,7 @@ import pucp.edu.pe.sgta.dto.asesores.TemaConAsesorDto;
 import pucp.edu.pe.sgta.dto.asesores.TemaResumenDto;
 import pucp.edu.pe.sgta.dto.exposiciones.ExposicionTemaMiembrosDto;
 import pucp.edu.pe.sgta.dto.exposiciones.MiembroExposicionDto;
+import pucp.edu.pe.sgta.dto.temas.SolicitudTemaDto;
 import pucp.edu.pe.sgta.dto.temas.TemasComprometidosDto;
 import pucp.edu.pe.sgta.exception.BusinessRuleException;
 import pucp.edu.pe.sgta.exception.CustomException;
@@ -584,6 +585,21 @@ public class TemaServiceImpl implements TemaService {
 				"Solicitud de cambio de resumen para el tema con ID: " + temaId);
 	}
 
+	@Override
+	public void registrarRevisionComite(String usuarioComiteId,
+			Integer solicitudId,
+			String comentario,
+			OffsetDateTime fechaHoraRegistro) {
+		UsuarioDto usuarioDto = usuarioService.findByCognitoId(usuarioComiteId);
+		Integer idUsuarioCreador = usuarioDto.getId();
+		registrarRevisionComite(
+				solicitudId,
+				idUsuarioCreador,
+				comentario,
+				fechaHoraRegistro);
+	}
+	
+
 	@Transactional
 	private void crearSolicitudTemaCoordinadorV2(
 			Tema tema,
@@ -608,6 +624,33 @@ public class TemaServiceImpl implements TemaService {
 			throw new RuntimeException(
 				"Error al crear solicitud de '" + tipoSolicitudNombre +
 				"' para tema " + tema.getId() + ": " + ex.getMessage(), ex);
+		}
+	}
+
+	@Transactional
+	private void registrarRevisionComite(
+			Integer idSolicitud,
+			Integer idUsuarioCreador,
+			String comentario,
+			OffsetDateTime fechaHoraRegistro) {
+		try {
+			entityManager
+				.createNativeQuery(
+					"SELECT registrar_revision_comite(" +
+					"    :p_solicitud_id, " +
+					"    :p_usuario_id, " +
+					"    :p_comentario," +
+					"    :p_fecha_hora_registro " +
+					")")
+				.setParameter("p_solicitud_id", idSolicitud)
+				.setParameter("p_usuario_id", idUsuarioCreador)
+				.setParameter("p_comentario", comentario)
+				.setParameter("p_fecha_hora_registro", fechaHoraRegistro)
+				.getSingleResult();
+		} catch (Exception ex) {
+			throw new RuntimeException(
+				"Error al registrar revision de comite de la solicitud '" + idSolicitud +
+				"' : " + ex.getMessage(), ex);
 		}
 	}
 
@@ -1863,6 +1906,40 @@ public class TemaServiceImpl implements TemaService {
 		}
 
 		return dto;
+	}
+
+	@Override
+	@Transactional
+	public List<RevisionComiteDto> listarRevisionesComitePorSolicitud(String usuarioComiteId,
+																Integer solicitudId,
+																Integer limit,
+																Integer offset){
+		
+		@SuppressWarnings("unchecked")
+		List<Object[]> rows = entityManager
+					.createNativeQuery("SELECT * FROM listar_revisiones_por_solicitud(:p_solicitud_id, :p_offset, :p_limit)")
+					.setParameter("p_solicitud_id", solicitudId)
+					.setParameter("p_offset", offset)
+					.setParameter("p_limit", limit)
+					.getResultList();
+		if (rows.isEmpty()){
+			return (new ArrayList<RevisionComiteDto>());
+		}
+		List<RevisionComiteDto> resultados = new ArrayList<>(rows.size());
+		for (Object[] r : rows) {
+			Instant instant = (Instant) r[3];
+			OffsetDateTime dateTime = instant == null ? null : instant.atOffset(ZoneOffset.UTC);
+
+			RevisionComiteDto dto = RevisionComiteDto.builder()
+				.id(((Number) r[0]).intValue())
+				.photoUrl((String) r[1])
+				.name((String) r[2])
+				.registerDateTime(dateTime)
+				.comment((String) r[4])
+				.build();
+			resultados.add(dto);
+		}
+		return resultados;
 	}
 
 	@Override
@@ -3226,6 +3303,116 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 
 		return resultados;
 	}
+	
+	@Override
+	@Transactional
+	public List<SolicitudInscripcionTemaDto> listarCompletoSolicitudInscripcionTemas(
+			String titulo,
+			String estadoNombre,
+			Integer carreraId,
+			String nombreUsuario,
+			String primerApellidoUsuario,
+			String segundoApellidoUsuario,
+			Integer limit,
+			Integer offset) {
+		
+		// 1) Normalizar parámetros para evitar nulls
+		String filtroTitulo = (titulo != null ? titulo : "");
+		String filtroEstado = (estadoNombre != null ? estadoNombre : "");
+		String filtroNombreUsuario = (nombreUsuario != null ? nombreUsuario : "");
+		String filtroPrimerApellido = (primerApellidoUsuario != null ? primerApellidoUsuario : "");
+		String filtroSegundoApellido = (segundoApellidoUsuario != null ? segundoApellidoUsuario : "");
+		Integer filtroCarrera = carreraId; // puede ser null
+		Integer pagLimit = (limit != null ? limit : 10);
+		Integer pagOffset = (offset != null ? offset : 0);
+
+		// 2) Llamar al repositorio nativo
+		List<Object[]> rows = temaRepository.listarCompletoSolicitudInscripcionTemas(
+				filtroTitulo,
+				filtroEstado,
+				filtroCarrera,
+				filtroNombreUsuario,
+				filtroPrimerApellido,
+				filtroSegundoApellido,
+				pagLimit,
+				pagOffset);
+
+		// 3) Mapear cada Object[] a SolicitudInscripcionTemaDto
+		List<SolicitudInscripcionTemaDto> resultados = new ArrayList<>(rows.size());
+		for (Object[] r : rows) {
+			SolicitudInscripcionTemaDto dto = new SolicitudInscripcionTemaDto();
+
+			// 0: solicitud_id
+			dto.setId(((Number) r[0]).intValue());
+			
+			// 1: titulo
+			dto.setTitulo((String) r[1]);
+			
+			// 2: fecha_creacion (TIMESTAMPTZ)
+			if (r[2] != null) {
+				if (r[2] instanceof Instant) {
+					dto.setFechaCreacion(((Instant) r[2])
+							.atZone(java.time.ZoneId.systemDefault()));
+				}
+			}
+			
+			// 16: estado_nombre
+			dto.setEstadoNombre((String) r[16]);
+
+			// 3: asesores_id, 4: asesores_nombres, 5: asesores_primerApellido, 6: asesores_segundoApellido, 7: asesores_correoElectronico, 8: asesores_codigoPucp, 9: asesor_roles, 17: asesor_asignado
+			List<SolicitudInscripcionTemaDto.AsesorInfo> listaAsesores = new ArrayList<>();
+			Integer[] asesorIdsArr = (Integer[]) r[3];
+			String[] asesorNombresArr = (String[]) r[4];
+			String[] asesorPrimerApellidosArr = (String[]) r[5];
+			String[] asesorSegundoApellidosArr = (String[]) r[6];
+			String[] asesorCorreosElectronicosArr = (String[]) r[7];
+			String[] asesorCodigosPucpArr = (String[]) r[8];
+			String[] asesorRolesArr = (String[]) r[9];
+			Boolean[] asesorAsignadoArr = (Boolean[]) r[17];
+			if (asesorIdsArr != null && asesorNombresArr != null && asesorPrimerApellidosArr != null && asesorSegundoApellidosArr != null && asesorCorreosElectronicosArr != null && asesorCodigosPucpArr != null && asesorAsignadoArr!=null) {
+				for (int i = 0; i < asesorIdsArr.length; i++) {
+					SolicitudInscripcionTemaDto.AsesorInfo asesor = new SolicitudInscripcionTemaDto.AsesorInfo();
+					asesor.setId(asesorIdsArr[i]);
+					asesor.setNombres(asesorNombresArr[i]);
+					asesor.setPrimerApellido(asesorPrimerApellidosArr[i]);
+					asesor.setSegundoApellido(asesorSegundoApellidosArr[i]);
+					asesor.setCorreoElectronico(asesorCorreosElectronicosArr[i]);
+					asesor.setCodigoPucp(asesorCodigosPucpArr[i]);
+					asesor.setRol(asesorRolesArr[i]); // "Asesor" o "Coasesor"
+					asesor.setAsignado(asesorAsignadoArr[i]);
+					listaAsesores.add(asesor);
+				}
+			}
+			dto.setAsesores(listaAsesores);
+
+			// 6: tesista_ids, 7: tesista_nombres, 10: tesista_asignado
+			List<SolicitudInscripcionTemaDto.TesistaInfo> listaTesistas = new ArrayList<>();
+			Integer[] tesistaIdsArr = (Integer[]) r[10];
+			String[] tesistaNombresArr = (String[]) r[11];
+			String[] tesistaPrimerApellidosArr = (String[]) r[12];
+			String[] tesistaSegundoApellidosArr = (String[]) r[13];
+			String[] tesistaCorreosElectronicosArr = (String[]) r[14];
+			String[] tesistaCodigosPucpArr = (String[]) r[15];
+			Boolean[] tesistaAsignadoArr = (Boolean[]) r[18];
+			if (tesistaIdsArr != null && tesistaNombresArr != null && tesistaAsignadoArr != null) {
+				for (int i = 0; i < tesistaIdsArr.length; i++) {
+					SolicitudInscripcionTemaDto.TesistaInfo tesista = new SolicitudInscripcionTemaDto.TesistaInfo();
+					tesista.setId(tesistaIdsArr[i]);
+					tesista.setNombres(tesistaNombresArr[i]);
+					tesista.setPrimerApellido(tesistaPrimerApellidosArr[i]);
+					tesista.setSegundoApellido(tesistaSegundoApellidosArr[i]);
+					tesista.setCorreoElectronico(tesistaCorreosElectronicosArr[i]);
+					tesista.setCodigoPucp(tesistaCodigosPucpArr[i]);
+					tesista.setAsignado(tesistaAsignadoArr[i]);
+					listaTesistas.add(tesista);
+				}
+			}
+			dto.setTesistas(listaTesistas);
+			resultados.add(dto);
+		}
+
+		return resultados;
+	}
 
 	@Override
 	@Transactional
@@ -3627,10 +3814,28 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
         }
         Integer uid = usuDto.getId();
         Object result = entityManager.createNativeQuery(
-                        "SELECT listar_solicitudes_pendientes_por_usuario(:uid, :off, :lim)")
+                        "SELECT listar_solicitudes_pendientes_por_usuario_comite(:uid, :off, :lim)")
                 .setParameter("uid", uid)
                 .setParameter("off", offset)
                 .setParameter("lim", limit)
+                .getSingleResult();
+        return result != null ? result.toString() : "[]";
+    }
+
+	@Override
+    @Transactional()
+    public String listarObservacionesAlumnoPendientes(String usuarioId, int temaId) {
+
+        UsuarioDto usuDto = usuarioService.findByCognitoId(usuarioId);
+        if (usuDto == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + usuarioId);
+        }
+        Integer uid = usuDto.getId();
+        Object result = entityManager.createNativeQuery(
+                        "SELECT listar_observaciones_solicitud_por_tema(:p_tema_id)")
+                .setParameter("p_tema_id", temaId)
                 .getSingleResult();
         return result != null ? result.toString() : "[]";
     }
@@ -3856,7 +4061,7 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 			Tema temaAux = temaRepository.findById(solicitud.getTema().getId())
 					.orElseThrow(() -> new RuntimeException("Tema no encontrado con ID: " + solicitud.getTema().getId()));
 
-			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), "Solicitud de " + tipo.getNombre() + "aprobada" );
+			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), "Solicitud de " + tipo.getNombre() + " aprobada" );
 			historialAccionService.registrarAccion(usuarioId, "Se aprobó la solicitud del tipo " + tipo.getNombre()  + " del tema con ID: " + solicitud.getTema().getId());
 
 		} catch (Exception e) {

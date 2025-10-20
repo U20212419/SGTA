@@ -41,16 +41,19 @@ const stateTexts = {
   },
 };
 
+type RolSolicitud = "coordinador" | "comite";
 interface SolicitudesPendientesProps {
   readonly solicitudes: SolicitudGeneral[];
   readonly state: SolicitudState;
   readonly setState: React.Dispatch<React.SetStateAction<SolicitudState>>;
+  readonly roleName: RolSolicitud;
 }
 
 export default function SolicitudesPendientesGeneral({
   solicitudes,
   state,
   setState,
+  roleName,
 }: SolicitudesPendientesProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(false);
@@ -108,6 +111,7 @@ export default function SolicitudesPendientesGeneral({
             )}
             loading={loading}
             searchQuery={searchQuery}
+            roleName={roleName}
           />
         </CardContent>
       </Card>

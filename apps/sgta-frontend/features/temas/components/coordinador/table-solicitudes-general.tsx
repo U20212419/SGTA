@@ -42,7 +42,7 @@ export function mapEstadoSolToClassName(estado: SolicitudState): string {
 
 const texts = {
   tooltips: {
-    goDetails: "Ver y editar tema",
+    goDetails: "Editar solicitud",
     doAction: "Editar Tema",
   },
 };
@@ -51,12 +51,14 @@ export interface SolicitudesTableProps {
   readonly solicitudes: readonly SolicitudGeneral[];
   readonly loading: boolean;
   readonly searchQuery: string;
+  readonly roleName: string;
 }
 
 export function SolicitudesTableGeneral({
   solicitudes,
   loading,
   searchQuery,
+  roleName
 }: SolicitudesTableProps) {
   // Filtrar por búsqueda
   let filtrados = solicitudes;
@@ -132,7 +134,7 @@ export function SolicitudesTableGeneral({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Link
-                    href={`/coordinador/aprobaciones/${sol.tema_id}`}
+                    href={`/${roleName}/aprobaciones/${sol.solicitud_id}`}
                     passHref
                   >
                     <Button variant="ghost" size="icon">
