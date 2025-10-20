@@ -19,10 +19,6 @@ export async function fetchPostulacionesAlAsesor(
       `/temas/listarPostuladosTemaLibre?busqueda=${debouncedSearchTerm}&estado=${debounceEstado}&fechaLimite=${debounceFechaFin}&limit=${limit}&offset=${offset}`
     );
 
-    if (!response.data) {
-      throw new Error("Error al obtener las postulaciones.");
-    }
-
     const data = response.data;
 
     return data;
@@ -35,7 +31,7 @@ export async function fetchPostulacionesAlAsesor(
 export async function buscarUsuarioPorToken() {
   try {
     const response = await axiosInstance.get(
-      `/usuario/getInfoUsuarioLogueado`
+      "/usuario/getInfoUsuarioLogueado"
     );
 
     if (!response.data) {
@@ -57,7 +53,7 @@ export async function buscarUsuarioPorToken() {
 export async function rechazarPostulacionDeAlumno(tema: TemaDto) {
   try {
     const response = await axiosInstance.put(
-      `/temas/rechazarPostulacionAlumnoTemaLibre`,
+      "/temas/rechazarPostulacionAlumnoTemaLibre",
       tema
     );
 
@@ -77,14 +73,10 @@ export async function rechazarPostulacionDeAlumno(tema: TemaDto) {
 
 export async function aceptarPostulacionDeAlumno(tema: TemaDto) {
   try {
-    const response = await axiosInstance.put(
-      `/temas/aceptarPostulacionAlumnoTemaLibre`,
+    await axiosInstance.put(
+      "/temas/aceptarPostulacionAlumnoTemaLibre",
       tema
     );
-
-    if (!response.data) {
-      throw new Error("Error al aceptar la postulación.");
-    }
 
     console.log("Postulación aceptada correctamente");
   } catch (error) {
@@ -105,10 +97,6 @@ export async function contarPostulacionesAlAsesor(
     const response = await axiosInstance.get(
       `/temas/contarPostuladosAlumnosTemaLibreAsesor?busqueda=${debouncedSearchTerm}&estado=${debounceEstado}&fechaLimite=${debounceFechaFin}`
     );
-
-    if (!response.data) {
-      throw new Error("Error al obtener las postulaciones.");
-    }
 
     const data = response.data;
 
