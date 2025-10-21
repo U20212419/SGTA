@@ -28,14 +28,12 @@ interface ContactoModalProps {
 interface SendHistory {
   id: string
   status: "Enviado"
-  subject: string
+  ticketNumber: string
   timestamp: Date
 }
 
 export function ContactoModal({ isOpen, onClose, advisorEmail, studentEmail, studentName }: ContactoModalProps) {
-  const defaultMessage = `Ej: Estimado/a, me gustaría conversar sobre tu propuesta antes de tomar una decisión.`
-  const [subject, setSubject] = useState("")
-  const [message, setMessage] = useState("")
+  const [additionalComments, setAdditionalComments] = useState("")
   const [isSending, setIsSending] = useState(false)
   const [sendHistory, setSendHistory] = useState<SendHistory[]>([])
 
@@ -44,18 +42,20 @@ export function ContactoModal({ isOpen, onClose, advisorEmail, studentEmail, stu
 
     // Simula llamada POST /api/proposals/contact
     setTimeout(() => {
+      const ticketNumber = `Solicitud #${String(sendHistory.length + 1).padStart(3, "0")}`
+
       // Mock API call
       console.log({
         from: advisorEmail,
         to: studentEmail,
-        subject: subject,
-        message: message,
+        additionalComments: additionalComments,
+        ticketNumber: ticketNumber,
       })
 
       const newSend: SendHistory = {
         id: Date.now().toString(),
         status: "Enviado",
-        subject: subject,
+        ticketNumber: ticketNumber,
         timestamp: new Date(),
       }
 
@@ -64,8 +64,7 @@ export function ContactoModal({ isOpen, onClose, advisorEmail, studentEmail, stu
       // Muestra toast de confirmación
       toast.success("Mensaje enviado correctamente")
 
-      setSubject("")
-      setMessage("")
+      setAdditionalComments("")
 
       setIsSending(false)
     }, 1500)
@@ -104,27 +103,14 @@ export function ContactoModal({ isOpen, onClose, advisorEmail, studentEmail, stu
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="subject" className="text-sm font-medium text-gray-700">
-              Asunto
-            </Label>
-            <Input
-              id="subject"
-              placeholder="Ej: Consulta sobre tu propuesta"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              disabled={isSending}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="message" className="text-sm font-medium text-gray-700">
-              Mensaje
+            <Label htmlFor="comments" className="text-sm font-medium text-gray-700">
+              Comentarios adicionales (opcional)
             </Label>
             <Textarea
-              id="message"
-              placeholder={defaultMessage}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              id="comments"
+              placeholder="Agrega comentarios adicionales si lo deseas..."
+              value={additionalComments}
+              onChange={(e) => setAdditionalComments(e.target.value)}
               className="min-h-24 resize-none"
               disabled={isSending}
             />
@@ -142,7 +128,7 @@ export function ContactoModal({ isOpen, onClose, advisorEmail, studentEmail, stu
                         <Badge variant="default" className="bg-green-600 hover:bg-green-700 text-xs flex-shrink-0">
                           {send.status}
                         </Badge>
-                        <span className="text-sm font-medium text-gray-800 truncate">{send.subject}</span>
+                        <span className="text-sm font-medium text-gray-800 truncate">{send.ticketNumber}</span>
                       </div>
                       <span className="text-xs font-medium text-gray-600 flex-shrink-0">
                         {formatDateTime(send.timestamp)}
