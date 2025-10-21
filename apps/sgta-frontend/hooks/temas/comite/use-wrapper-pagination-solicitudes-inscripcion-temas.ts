@@ -1,17 +1,16 @@
 import { pageSolicitudesInscripcionTemaTexts } from "@/features/temas/types/solicitudes/constants";
 import {
   fetchCarrerasMiembroComite,
-  lenSolicitudesInscripcionTemasPorCarrera,
   listarSolicitudesInscripcionTemasPorCarrera,
 } from "@/features/temas/types/solicitudes/data";
 import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
 import { useCallback, useState } from "react";
-import { usePaginationSolicitudInscripcionTemas } from "../use-pagination-solicitud-inscripcion-tema";
+import { usePaginationSolicitudInscripcionTemas } from "../../../features/comite/hooks/use-pagination-solicitud-inscripcion-tema";
 
 const LIMIT = 8;
 const FETCH_ALL_PAGES = true;
 
-export function usePaginationSolicitudesInscripcionTemas() {
+export function useWrapperPaginationSolicitudesInscripcionTemas() {
   const [estadoTema, setEstadoTema] = useState<EstadoTemaNombre>(
     EstadoTemaNombre.INSCRITO,
   );
@@ -72,6 +71,24 @@ export function usePaginationSolicitudesInscripcionTemas() {
     [carrerasIds, addNewPage],
   );
 
+
+  const getOrFetchCarrerasIds = useCallback(
+    async () => {
+      try {
+        let ids = carrerasIds;
+        if (!ids?.length) {
+          const carreras = await fetchCarrerasMiembroComite();
+          ids = (carreras || []).map((c) => c.id);
+          setCarrerasIds(ids);
+        }
+        return ids;
+      } catch (err) {
+        console.error("Error loading carreras: ", err);
+      }
+    }, [carrerasIds]
+  );
+
+
   // Cargar los conteos y la primera página de cada estado
   const fetchTotalCountsAndFirstPages = useCallback(
     async (ids: number[]) => {
@@ -131,22 +148,8 @@ export function usePaginationSolicitudesInscripcionTemas() {
     },
     [solicitudesInscripcionTemas, fetchPage],
   );
+  
 
-
-
-  const getOrFetchCarrerasIds = async () => {
-    try {
-      let ids = carrerasIds;
-      if (!ids?.length) {
-        const carreras = await fetchCarrerasMiembroComite();
-        ids = (carreras || []).map((c) => c.id);
-        setCarrerasIds(ids);
-      }
-      return ids;
-    } catch (err) {
-      console.error("Error loading carreras: ", err);
-    }
-  };
 
   const fetchAllPagesState = useCallback(
     async (

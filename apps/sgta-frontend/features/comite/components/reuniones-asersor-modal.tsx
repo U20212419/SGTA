@@ -12,20 +12,6 @@ import { useEffect, useState } from "react";
 import { getReunionesXUsuario, getReunionPorId } from "../services/reuniones-asesor-service";
 
 
-const formatFecha = (fechaString?: string) => {
-    if (!fechaString) return "Sin fecha";
-    const fecha = new Date(fechaString);
-    return fecha.toLocaleString("es-PE", {
-      weekday: "long",
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
-};
-
 export function ReunionesAsesorModal({
   asesorId,
   alumnoId,

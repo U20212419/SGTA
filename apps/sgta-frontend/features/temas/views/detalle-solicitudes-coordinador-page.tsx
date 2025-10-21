@@ -4,11 +4,9 @@ import { useEffect, useState } from "react";
 
 import { useRouter } from "next/navigation";
 import { toast, Toaster } from "sonner";
-import { AccionesDetalleSoliTema } from "../components/coordinador/detalle-solicitud-tema/acciones-detalle-soli-tema";
-import { AnalisisSimilitudTema } from "../components/coordinador/detalle-solicitud-tema/analisis-similitud-tema";
-import { ComentariosDetalleSolicitudTema } from "../components/coordinador/detalle-solicitud-tema/comentarios-detalle-solicitud-tema";
-import { EncabezadoDetalleSolicitudTema } from "../components/coordinador/detalle-solicitud-tema/encabezado-detalle-solicitud-tema";
-import { InfoDetalleSolicitudTema } from "../components/coordinador/detalle-solicitud-tema/info-detalle-solicitud-tema";
+import { AccionesDetalleSoliTema } from "../../comite/components/acciones-detalle-soli-tema";
+import { AnalisisSimilitudTema } from "../../comite/components/analisis-similitud-tema";
+import { InfoDetalleSolicitudTema } from "../../comite/components/info-detalle-solicitud-tema";
 import {
   cambiarEstadoTemaPorCoordinador,
   crearSolicitudCambioResumen,
@@ -28,6 +26,7 @@ import {
 import { EstadoTemaNombre } from "../types/temas/enums";
 import RevisionesComiteSolicitud from "../components/comite/detalle-solicitud-tema/solicitud-comite-revisiones";
 import axiosInstance from "@/lib/axios/axios-instance";
+import { EncabezadoDetalleSolicitudTema } from "@/features/comite/components/encabezado-detalle-solicitud-tema";
 
 const actionToStateMap: Record<SolicitudAction, EstadoTemaNombre> = {
   Aprobada: EstadoTemaNombre.REGISTRADO,
@@ -200,7 +199,7 @@ export default function DetalleSolicitudesCoordinadorPage({
             setUpdateRevissions(false);
           }
     }
-      loadRevissions(solicitud.solicitudId, 0, 10);
+      loadRevissions(solicitud.solicitudId, 0, 100);
     }, [setLoadingRevissions, solicitud.solicitudId, updateRevissions, setUpdateRevissions]);
 
   async function obtenerTemasSimilares(
@@ -294,19 +293,6 @@ export default function DetalleSolicitudesCoordinadorPage({
               setDialogAbierto={setDialogAbierto}
               loading={loading}
             />
-
-            {/* Comentarios del Comité y selección del tipo de solicitud */}
-            {temaPorObservar && (
-              <ComentariosDetalleSolicitudTema
-                tipoSolicitud={tipoSolicitud}
-                setTipoSolicitud={setTipoSolicitud}
-                comentario={comentario}
-                setComentario={setComentario}
-                errorComentario={errorComentario}
-                errorTipoSolicitud={errorTipoSolicitud}
-                comentarioOpcional={tipoSolicitud === "no-enviar"}
-              />
-            )}
 
             <RevisionesComiteSolicitud
               solicitudId={solicitud.solicitudId}

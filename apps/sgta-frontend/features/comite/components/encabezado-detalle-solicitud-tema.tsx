@@ -1,13 +1,15 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { joinUsers } from "@/lib/temas/lib";
 import clsx from "clsx";
 import { ArrowLeft, Calendar, Clock, User } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { SolicitudPendiente } from "../../../types/solicitudes/entities";
-import { mapEstadoSolToClassName } from "../../../types/solicitudes/lib";
+
+
+import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
+import { joinUsersSolicitudesDetalle } from "@/features/comite/lib/lib";
+import { SolicitudDetalle } from "@/features/temas/types/solicitudes/entities";
+import { mapEstadoSolToClassName } from "@/features/temas/types/solicitudes/lib";
 
 const texts = {
   backButton: "Volver a solicitudes",
@@ -17,20 +19,18 @@ const texts = {
 };
 
 interface EncabezadoDetalleSolicitudTemaProps {
-  solicitud: SolicitudPendiente;
+  solicitud: SolicitudDetalle;
 }
 
 export const EncabezadoDetalleSolicitudTema: React.FC<
   EncabezadoDetalleSolicitudTemaProps
 > = ({ solicitud }) => {
-  const router = useRouter();
-
   return (
     <Card>
       <CardHeader>
         <div className="flex items-center gap-4 mb-4">
-          <Link href="/comite/aprobaciones">
-            <Button variant="outline" size="sm">
+          <Link href="/coordinador/aprobaciones">
+            <Button variant="outline" size="sm" className="cursor-pointer">
               <ArrowLeft className="w-4 h-4 mr-2" />
               {texts.backButton}
             </Button>
@@ -39,7 +39,7 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
         <div className="space-y-4">
           <div>
             <CardTitle className="text-2xl font-bold text-[#042354] mb-1.5">
-              {solicitud.tema.titulo}
+              Solicitud de {solicitud.tipoSolicitud}
             </CardTitle>
             {/* Badges */}
             <div className="flex gap-1.5">
@@ -47,14 +47,14 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
                 variant="outline"
                 className={clsx(
                   "flex items-center gap-1",
-                  mapEstadoSolToClassName(solicitud.estado),
+                  mapEstadoSolToClassName(solicitud.estadoTema as EstadoTemaNombre),
                 )}
               >
                 <Clock className="w-4 h-4" />
-                {solicitud.estado}
+                {solicitud.estadoTema}
               </Badge>
               <Badge variant="secondary" className="text-sm">
-                # {solicitud.tema.id}
+                # {solicitud.solicitudId}
               </Badge>
             </div>
           </div>
@@ -64,7 +64,7 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
               <User className="w-4 h-4 text-gray-500" />
               <div className="flex flex-col lg:flex-row md:items-center gap-0.5 md:gap-2">
                 <span className="font-medium">{texts.estudiantes}</span>
-                <span>{joinUsers(solicitud.tema.tesistas || [])}</span>
+                <span>{joinUsersSolicitudesDetalle(solicitud.tesistas || [])}</span>
               </div>
             </div>
             {/* Asesores */}
@@ -72,7 +72,7 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
               <User className="w-4 h-4 text-gray-500" />
               <div className="flex flex-col lg:flex-row md:items-center gap-0.5 md:gap-2">
                 <span className="font-medium">{texts.asesores}</span>
-                <span>{joinUsers(solicitud.tema.coasesores || [])}</span>
+                <span>{joinUsersSolicitudesDetalle(solicitud.asesores || [])}</span>
               </div>
             </div>
             {/* Date */}
@@ -81,7 +81,7 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
               <div className="flex flex-col lg:flex-row md:items-center gap-0.5 md:gap-2">
                 <span className="font-medium">{texts.fecha}</span>
                 <span>
-                  {new Date(solicitud.fechaSolicitud).toLocaleDateString(
+                  {new Date(solicitud.fechaModificacion).toLocaleDateString(
                     "es-PE",
                     {
                       day: "numeric",

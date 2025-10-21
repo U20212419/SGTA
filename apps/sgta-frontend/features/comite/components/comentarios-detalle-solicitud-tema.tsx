@@ -51,17 +51,11 @@ export const ComentariosDetalleSolicitudTema: React.FC<
   errorTipoSolicitud,
   comentarioOpcional,
 }) => (
-  <Card>
+  <div>
     {/* Header */}
-    <CardHeader>
-      <CardTitle className="flex items-center gap-2">
-        <MessageSquare className="w-5 h-5" />
-        {texts.title}
-      </CardTitle>
-      <CardDescription>{texts.description}</CardDescription>
-    </CardHeader>
+    
 
-    <CardContent>
+    
       {/* Solicitud Type */}
       <Label htmlFor="tipo-comentario" className="mb-2 block">
         Tipo de Observación
@@ -109,7 +103,7 @@ export const ComentariosDetalleSolicitudTema: React.FC<
       {errorComentario && (
         <p className="mt-1 text-sm text-red-600">{errorComentario}</p>
       )}
-    </CardContent>
-  </Card>
+    
+  </div>
 );
 

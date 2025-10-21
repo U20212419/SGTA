@@ -1,7 +1,7 @@
-import { Carrera, SolicitudInscripcionTema, Tema } from "@/features/temas/types/temas/entidades";
+import { Carrera, Tema } from "@/features/temas/types/temas/entidades";
 import axiosInstance from "@/lib/axios/axios-instance";
 import { EstadoTemaNombre } from "../temas/enums";
-import { SolicitudDetalle, SolicitudTema, TemaSimilar } from "./entities";
+import { SolicitudDetalle, SolicitudInscripcionTema, SolicitudTema, TemaSimilar } from "./entities";
 
 /**
  * 1) Obtener las carreras (y el ID implícito del usuario) de un miembro del comité
@@ -285,7 +285,7 @@ export async function fetchTodasSolicitudesPendientes(
 ) {
   try {
     const { data } = await axiosInstance.get(
-      "/temas/TodasSolicitudesPendientes",
+      "/temas/listSolicitudesCambioTema",
       {
         params: { offset, limit },
       },

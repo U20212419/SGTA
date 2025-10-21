@@ -5612,6 +5612,97 @@ END;
 $$;
 
 
+CREATE OR REPLACE FUNCTION listar_solicitudes_cambio_tema_por_usuario_comite(
+    p_usuario_id INTEGER,
+    p_offset     INTEGER,
+    p_limit      INTEGER
+)
+RETURNS JSON
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_carrera_id       INTEGER;
+    v_coordinador_id   INTEGER;
+    resultado          JSON;
+BEGIN
+    -- 1) Obtener el id del coordinador para poder extraer las solicitudes
+    SELECT carrera_id
+      INTO v_carrera_id
+      FROM usuario_carrera
+     WHERE usuario_id = p_usuario_id;
+
+    SELECT usuario_id
+      INTO v_coordinador_id
+      FROM usuario_carrera
+    WHERE carrera_id = v_carrera_id
+      AND es_coordinador = true
+    limit 1;
+
+    -- 2) Construir el JSON
+    SELECT COALESCE(JSON_AGG(item), '[]'::JSON)
+    INTO   resultado
+    FROM (
+        SELECT
+            s.solicitud_id,
+			te.titulo,
+            s.descripcion,
+            ts.nombre      AS tipo_solicitud,
+            es.nombre      AS estado_solicitud,
+            s.tema_id,
+            s.fecha_creacion,
+            s.fecha_modificacion,          -- agregado
+            (
+                -- Todos los registros de usuario_solicitud activos para esta solicitud,
+                -- incluyendo datos del usuario
+                SELECT COALESCE(JSON_AGG(
+                    JSON_BUILD_OBJECT(
+                        'usuario_solicitud_id', us2.usuario_solicitud_id,
+                        'usuario_id',           us2.usuario_id,
+                        'nombres',              u2.nombres,
+                        'primer_apellido',      u2.primer_apellido,
+                        'segundo_apellido',     u2.segundo_apellido,
+                        'codigo',               u2.codigo_pucp,
+                        'accion_solicitud',     a.nombre,
+                        'rol_solicitud',        rs.nombre,
+                        'comentario',           us2.comentario,
+                        'fecha_creacion',       us2.fecha_creacion,
+                        'fecha_modificacion',   us2.fecha_modificacion
+                    )
+                ), '[]'::JSON)
+                FROM usuario_solicitud us2
+                JOIN usuario          u2  ON us2.usuario_id      = u2.usuario_id
+                JOIN accion_solicitud a   ON us2.accion_solicitud = a.accion_solicitud_id
+                JOIN rol_solicitud   rs   ON us2.rol_solicitud    = rs.rol_solicitud_id
+                WHERE us2.solicitud_id = s.solicitud_id
+                  AND us2.activo       = TRUE
+            ) AS usuarios
+        FROM solicitud s
+        JOIN tipo_solicitud   ts ON s.tipo_solicitud_id = ts.tipo_solicitud_id
+        JOIN estado_solicitud es ON s.estado_solicitud  = es.estado_solicitud_id
+        JOIN usuario_solicitud us ON us.solicitud_id     = s.solicitud_id
+		JOIN tema te ON te.tema_id = s.tema_id
+        WHERE us.usuario_id        = v_coordinador_id
+          --AND us.activo            = TRUE
+		  AND ts.nombre in ('Solicitud de cambio de título', 'Solicitud de cambio de resumen', 'Solicitud de cambio de objetivos', 'Solicitud de cambio de área', 'Solicitud de cambio de subárea')
+        GROUP BY
+            s.solicitud_id,
+            s.descripcion,
+            ts.nombre,
+            es.nombre,
+            s.tema_id,
+            s.fecha_creacion,
+            s.fecha_modificacion,   -- agregado al GROUP BY
+			te.titulo
+        ORDER BY s.fecha_creacion DESC
+        OFFSET p_offset
+        LIMIT  p_limit
+    ) AS item;
+
+    RETURN resultado;
+END;
+$$;
+
+
 CREATE OR REPLACE FUNCTION listar_observaciones_solicitud_por_tema(
     p_tema_id 		INTEGER
 )

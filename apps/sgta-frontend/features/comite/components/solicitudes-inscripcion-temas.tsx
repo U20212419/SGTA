@@ -12,12 +12,11 @@ import {
 import CessationRequestPagination from "@/features/asesores/components/cessation-request/pagination-cessation-request";
 import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
-import { SolicitudesInscripcionTemaTable } from "../components/coordinador/table-solicitudes-pagination";
-import { pageSolicitudesInscripcionTemaTexts } from "../types/solicitudes/constants";
-import { PagesList, SolicitudInscripcionTemasPagesList } from "../types/solicitudes/entities";
-import { getSolicitudFromTema } from "../types/solicitudes/lib";
-import { SolicitudInscripcionTema } from "../types/temas/entidades";
-import { EstadoTemaNombre } from "../types/temas/enums";
+import { pageSolicitudesInscripcionTemaTexts } from "../../temas/types/solicitudes/constants";
+import { SolicitudInscripcionTema, SolicitudInscripcionTemasPagesList } from "../../temas/types/solicitudes/entities";
+import { EstadoTemaNombre } from "../../temas/types/temas/enums";
+import { SolicitudesInscripcionTemaTable } from "./table-solicitudes-pagination";
+import { rolSolicitudTema } from "../dtos/RolSolicitudTemaDto";
 
 interface SolicitudesInscripcionTemasProps {
   readonly fetchAllPagesState: (
@@ -36,16 +35,20 @@ interface SolicitudesInscripcionTemasProps {
   ) => number;
   readonly handlePageChange: (page: number) => void;
   readonly limit: number;
+  readonly rolename: rolSolicitudTema;
 }
 
 export default function SolicitudesInscripcionTemas({
   fetchAllPagesState,
   estadoTema,
   handleTabChange,
+  loading,
   getPage,
   solicitudesInscripcionTema,
   getTotalPages,
-  handlePageChange
+  handlePageChange,
+  limit,
+  rolename
 }: SolicitudesInscripcionTemasProps) {
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -54,8 +57,6 @@ export default function SolicitudesInscripcionTemas({
       fetchAllPagesState(estadoTema);
     }
   }, [estadoTema, fetchAllPagesState, solicitudesInscripcionTema]);
-
-  console.log(solicitudesInscripcionTema);
 
   // Get Texts
   const { title, description } =
@@ -112,14 +113,14 @@ export default function SolicitudesInscripcionTemas({
           </div>
         </CardHeader>
         
-        <div>{}</div>
         
         {/* Solicitudes */}
         <CardContent>
           <SolicitudesInscripcionTemaTable
             solicitudes={getPage(solicitudesInscripcionTema, estadoTema)}
-            isLoading={false}
+            isLoading={loading}
             searchQuery={searchQuery}
+            rolename={rolename}
           />
         </CardContent>
       </Card>

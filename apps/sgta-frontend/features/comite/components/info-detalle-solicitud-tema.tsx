@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { FileText, Target } from "lucide-react";
-import { SolicitudDetalle } from "../../../types/solicitudes/entities";
+import { SolicitudDetalle } from "../../temas/types/solicitudes/entities";
 
 interface InfoDetalleSolicitudTemaProps {
   solicitud: SolicitudDetalle;

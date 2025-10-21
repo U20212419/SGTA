@@ -277,7 +277,7 @@ export default function DetalleSolicitudesComitePage({
             setUpdateRevissions(false);
           }
     }
-      loadRevissions(solicitud.id, 0, 10);
+      loadRevissions(solicitud.id, 0, 100);
     }, [setLoadingRevissions, solicitud.id, updateRevissions, setUpdateRevissions]);
 
   return (

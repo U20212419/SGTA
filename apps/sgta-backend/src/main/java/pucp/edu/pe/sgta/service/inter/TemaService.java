@@ -244,6 +244,8 @@ public interface TemaService {
 
 	String listarSolicitudesPendientesPorUsuario(String usuarioId, int offset, int limit);
 
+	String listAllSolicitudesCambioTemaByUsuario(String usuarioId, int offset, int limit);
+
 	String listarObservacionesAlumnoPendientes(String usuarioId, int temaId);
 
 	/**

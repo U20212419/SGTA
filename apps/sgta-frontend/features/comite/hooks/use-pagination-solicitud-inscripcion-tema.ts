@@ -1,8 +1,9 @@
+"use client";
 import {
+  SolicitudInscripcionTema,
   SolicitudInscripcionTemaPages,
   SolicitudInscripcionTemasPagesList
 } from "@/features/temas/types/solicitudes/entities";
-import { SolicitudInscripcionTema } from "@/features/temas/types/temas/entidades";
 import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
 import { useState } from "react";
 
@@ -48,7 +49,8 @@ export function usePaginationSolicitudInscripcionTemas(initialPagesList: Solicit
 
 
   // Obtener la página actual de un estado
-  function getPage(pagesList: SolicitudInscripcionTemasPagesList, state: EstadoTemaNombre){
+  function getPage(pagesList: SolicitudInscripcionTemasPagesList, state: EstadoTemaNombre): SolicitudInscripcionTema[] {
+    console.log(pagesList[state]?.pages[pagesList[state].current]);
     return pagesList[state]?.pages[pagesList[state].current] || [];
   }
 

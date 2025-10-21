@@ -15,8 +15,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { SolicitudAction } from "@/features/temas/types/solicitudes/entities";
+import { SolicitudAction, TypeSolicitud } from "@/features/temas/types/solicitudes/entities";
 import { Check, Eye, Info, Trash2, X } from "lucide-react";
+import { useState } from "react";
+import { ComentariosDetalleSolicitudTema } from "./comentarios-detalle-solicitud-tema";
 
 type AccionKey = "aprobar" | "rechazar" | "observar" | "eliminar";
 type EstadoAccion = { show?: boolean; disabled?: boolean };
@@ -58,6 +60,10 @@ export const AccionesDetalleSoliTema: React.FC<
   loading,
 }) => {
   const config = { ...defaultConfig, ...accionesConfig };
+  const [comentario, setComentario] = useState("");
+  const [errorComentario, setErrorComentario] = useState("");
+  const [tipoSolicitud, setTipoSolicitud] = useState<TypeSolicitud>("no-enviar");
+  const [errorTipoSolicitud, setErrorTipoSolicitud] = useState("");
 
   return (
     <Card>
@@ -76,7 +82,6 @@ export const AccionesDetalleSoliTema: React.FC<
                 <DialogTrigger asChild>
                   <Button
                     className="flex-1 bg-yellow-600 hover:bg-yellow-700"
-                    disabled={config.observar.disabled}
                   >
                     <Eye className="w-4 h-4 mr-2" />
                     Observar
@@ -98,9 +103,19 @@ export const AccionesDetalleSoliTema: React.FC<
                 <DialogHeader>
                   <DialogTitle>Confirmar Observación</DialogTitle>
                   <DialogDescription>
-                    ¿Seguro de observar esta solicitud?
+                    Ingrese el tipo de observación y un comentario para el tema de tesis
                   </DialogDescription>
                 </DialogHeader>
+                {/* Comentarios del Comité y selección del tipo de solicitud */}
+                <ComentariosDetalleSolicitudTema
+                  tipoSolicitud={tipoSolicitud}
+                  setTipoSolicitud={setTipoSolicitud}
+                  comentario={comentario}
+                  setComentario={setComentario}
+                  errorComentario={errorComentario}
+                  errorTipoSolicitud={errorTipoSolicitud}
+                  comentarioOpcional={tipoSolicitud === "no-enviar"}
+                />
                 <DialogFooter>
                   <Button
                     variant="outline"
@@ -111,7 +126,7 @@ export const AccionesDetalleSoliTema: React.FC<
                   </Button>
                   <Button
                     onClick={() => handleAccion("Observada")}
-                    disabled={loading}
+                    disabled={loading || comentario.length === 0 || (tipoSolicitud !== "titulo" && tipoSolicitud !== "resumen")}
                   >
                     Confirmar
                   </Button>
@@ -222,62 +237,6 @@ export const AccionesDetalleSoliTema: React.FC<
                   <Button
                     variant="destructive"
                     onClick={() => handleAccion("Rechazada")}
-                    disabled={loading}
-                  >
-                    Confirmar
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          )}
-
-          {/* Eliminar */}
-          {config.eliminar.show && (
-            <Dialog
-              open={dialogAbierto === "eliminar"}
-              onOpenChange={(o) => setDialogAbierto(o ? "eliminar" : "")}
-            >
-              <div className="flex items-center gap-2">
-                <DialogTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="flex-1 border-red-200 text-red-600 hover:bg-red-50"
-                    disabled={config.eliminar.disabled}
-                  >
-                    <Trash2 className="w-4 h-4 mr-2" />
-                    Eliminar
-                  </Button>
-                </DialogTrigger>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span
-                      tabIndex={-1}
-                      className="inline-flex items-center justify-center rounded-md p-1"
-                    >
-                      <Info className="w-4 h-4 text-muted-foreground" />
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>{tooltips.eliminar}</TooltipContent>
-                </Tooltip>
-              </div>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Confirmar Eliminación</DialogTitle>
-                  <DialogDescription>
-                    ¿Seguro de eliminar esta solicitud?
-                  </DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                  <Button
-                    variant="outline"
-                    onClick={() => setDialogAbierto("")}
-                    disabled={loading}
-                  >
-                    Cancelar
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    onClick={() => handleAccion("Eliminada")}
                     disabled={loading}
                   >
                     Confirmar

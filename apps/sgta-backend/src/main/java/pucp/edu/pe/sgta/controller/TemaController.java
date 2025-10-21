@@ -904,6 +904,23 @@ public class TemaController {
         }
     }
 
+	@GetMapping("/listSolicitudesCambioTema")
+    public ResponseEntity<String> listSolicitudesCambioTema(
+            @RequestParam(value = "offset", defaultValue = "0") int offset,
+            @RequestParam(value = "limit",  defaultValue = "100") int limit,
+            HttpServletRequest request) {
+        try {
+            String usuarioId = jwtService.extractSubFromRequest(request);
+            String json = temaService.listAllSolicitudesCambioTemaByUsuario(usuarioId, offset, limit);
+            return ResponseEntity.ok(json);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "No autorizado para listar solicitudes de cambio de tema pendientes: " + e.getMessage());
+        }
+    }
+
+
 	@GetMapping("/todasSolicitudesObservaciones")
     public ResponseEntity<String> listarObservacionesAlumnoPendientes(
             @RequestParam(value = "temaId") int temaId,

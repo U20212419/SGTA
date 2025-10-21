@@ -17,25 +17,31 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { joinUsers, joinUsersSolicitudesInscripcionTemas, usuarioCoincideConBusqueda, usuarioCoincideConBusquedaSolicitudInscripcionTema } from "@/lib/temas/lib";
 import { titleCase } from "@/lib/utils";
 import { Eye, SquarePen } from "lucide-react";
 import Link from "next/link";
-import { SolicitudPendiente } from "../../types/solicitudes/entities";
-import { mapEstadoSolToClassName } from "../../types/solicitudes/lib";
-import { EstadoTemaNombre } from "../../types/temas/enums";
-import { SolicitudInscripcionTema } from "../../types/temas/entidades";
+
+
+import { EstadoTemaNombre } from "../../temas/types/temas/enums";
+import { SolicitudInscripcionTema } from "../../temas/types/solicitudes/entities";
+import { joinUsersSolicitudesInscripcionTemas, usuarioCoincideConBusquedaSolicitudInscripcionTema } from "../lib/lib";
+import { mapNameEstadoTemaToEstadoSolicitud, mapStyleEstadoInscripcionTemaSolicitud } from "@/features/temas/types/solicitudes/lib";
+import { rolSolicitudTema } from "../dtos/RolSolicitudTemaDto";
+
+
 
 export interface SolicitudesInscripcionTemaTableProps {
   readonly solicitudes: readonly SolicitudInscripcionTema[];
   readonly isLoading: boolean;
   readonly searchQuery: string;
+  readonly rolename: rolSolicitudTema;
 }
 
 export function SolicitudesInscripcionTemaTable({
   solicitudes,
   isLoading,
-  searchQuery
+  searchQuery,
+  rolename
 }: SolicitudesInscripcionTemaTableProps) {
   
   // Filtrar por búsqueda
@@ -107,9 +113,9 @@ export function SolicitudesInscripcionTemaTable({
         <TableCell>
           <Badge
             variant="outline"
-            className={mapEstadoSolToClassName(sol.estadoNombre as EstadoTemaNombre)}
+            className={mapStyleEstadoInscripcionTemaSolicitud(sol.estadoNombre as EstadoTemaNombre)}
           >
-            {titleCase(sol.estadoNombre as EstadoTemaNombre)}
+            {titleCase(mapNameEstadoTemaToEstadoSolicitud(sol.estadoNombre as EstadoTemaNombre))}
           </Badge>
         </TableCell>
 
@@ -124,7 +130,7 @@ export function SolicitudesInscripcionTemaTable({
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Link
-                      href={`/coordinador/aprobaciones/${sol.id}`}
+                      href={`/${rolename}/aprobaciones/${sol.id}`}
                       passHref
                     >
                       <Button variant="ghost" size="icon">
@@ -141,7 +147,7 @@ export function SolicitudesInscripcionTemaTable({
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Link
-                      href={`/coordinador/aprobaciones/${sol.id}`}
+                      href={`/${rolename}/aprobaciones/${sol.id}`}
                       passHref
                     >
                       <Button variant="ghost" size="icon">
@@ -167,10 +173,10 @@ export function SolicitudesInscripcionTemaTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Tesis</TableHead>
+            <TableHead>Tema de Tesis</TableHead>
             <TableHead>Asesores</TableHead>
             <TableHead>Tesistas</TableHead>
-            <TableHead>Fecha</TableHead>
+            <TableHead>Fecha de Registro</TableHead>
             <TableHead>Estado</TableHead>
             <TableHead className="text-right">Acción</TableHead>
           </TableRow>

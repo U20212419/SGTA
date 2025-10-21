@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { registrarComentarionComite } from "@/features/temas/types/solicitudes/data";
 import { RequestRevission } from "@/features/temas/types/solicitudes/entities";
 import { ChevronLeft, ChevronRight, MessageSquare, Plus, Search } from "lucide-react";
-import React, { JSX, useEffect, useMemo, useState } from "react";
+import React, { JSX, useEffect, useMemo, useState, useCallback } from "react";
 
 interface Props {
   solicitudId: number;
@@ -26,15 +26,33 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, set
   const [paginaActual, setPaginaActual] = useState<number>(1);
   const pageSize = 5;
 
-
   const caracteresRestantes = 500 - nuevoComentario.length;
 
+  // Memoizar cálculos de paginación
+  const { totalPaginas, comentariosPaginados } = useMemo(() => {
+    const total = Math.max(1, Math.ceil(revissions.length / pageSize));
+    const indiceInicio = (paginaActual - 1) * pageSize;
+    const indiceFin = indiceInicio + pageSize;
+    const paginados = revissions.slice(indiceInicio, indiceFin);
+    
+    return {
+      totalPaginas: total,
+      comentariosPaginados: paginados
+    };
+  }, [revissions, paginaActual, pageSize]);
 
-  const totalPaginas = Math.max(1, Math.ceil(revissions.length / pageSize));
-  const indiceInicio = (paginaActual - 1) * pageSize;
-  const indiceFin = indiceInicio + pageSize;
+  // Funciones de paginación memoizadas
+  const handlePaginaAnterior = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setPaginaActual((prev) => Math.max(1, prev - 1));
+  }, []);
 
-  const comentariosPaginados = revissions.slice(indiceInicio, indiceFin);
+  const handlePaginaSiguiente = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setPaginaActual((prev) => Math.min(totalPaginas, prev + 1));
+  }, [totalPaginas]);
 
   function resetFormulario() {
     setNuevoComentario("");
@@ -53,7 +71,7 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, set
     setUpdateRevissions(true);
   }
 
-  useEffect(()=>{
+  useEffect(() => {
     setNuevoComentario("");
   }, [modalAbierto]);
 
@@ -129,8 +147,6 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, set
         </CardHeader>
 
         <CardContent className="space-y-4">
-
-
           <Separator />
 
           {/* Lista de Comentarios */}
@@ -167,7 +183,6 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, set
                         </p>
                       </div>
                     </div>
-
                   </div>
 
                   <p className="text-sm leading-relaxed text-muted-foreground break-words [overflow-wrap:anywhere]">
@@ -183,13 +198,13 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, set
             <>
               <Separator />
               <div className="space-y-3">
-
                 <div className="flex items-center justify-center gap-2">
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setPaginaActual((prev) => Math.max(1, prev - 1))}
+                    onClick={handlePaginaAnterior}
                     disabled={paginaActual === 1}
+                    type="button"
                   >
                     <ChevronLeft className="size-4" />
                   </Button>
@@ -201,8 +216,9 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, set
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setPaginaActual((prev) => Math.min(totalPaginas, prev + 1))}
+                    onClick={handlePaginaSiguiente}
                     disabled={paginaActual === totalPaginas}
+                    type="button"
                   >
                     <ChevronRight className="size-4" />
                   </Button>

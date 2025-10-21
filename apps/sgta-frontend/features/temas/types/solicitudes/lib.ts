@@ -69,7 +69,7 @@ export async function getSolicitudTemaDetalle(
   return data;
 }
 
-function mapEstadoTemaToEstadoSolicitud(estadoTema: string): EstadoSolicitud {
+export function mapNameEstadoTemaToEstadoSolicitud(estadoTema: string): EstadoSolicitud {
   switch (estadoTema) {
     case "INSCRITO":
       return EstadoSolicitud.PENDIENTE;
@@ -81,6 +81,21 @@ function mapEstadoTemaToEstadoSolicitud(estadoTema: string): EstadoSolicitud {
       return EstadoSolicitud.OBSEVADA;
     default:
       return EstadoSolicitud.PENDIENTE;
+  }
+}
+
+export function mapStyleEstadoInscripcionTemaSolicitud(estado: EstadoTemaNombre): string {
+  switch (estado) {
+    case EstadoTemaNombre.INSCRITO:
+      return "bg-purple-100 text-purple-800 hover:bg-purple-100";
+    case EstadoTemaNombre.REGISTRADO:
+      return "bg-green-100 text-green-800 hover:bg-green-100";
+    case EstadoTemaNombre.OBSERVADO:
+      return "bg-yellow-100 text-yellow-800 hover:bg-yellow-100";
+    case EstadoTemaNombre.RECHAZADO:
+      return "bg-red-100 text-red-800 hover:bg-red-100";
+    default:
+      return "bg-purple-100 text-purple-800 hover:bg-purple-100";
   }
 }
 

@@ -65,7 +65,7 @@ export function SolicitudesTableGeneral({
   if (searchQuery) {
     const query = searchQuery.toLowerCase();
     filtrados = filtrados.filter((solicitud) =>
-      solicitud?.descripcion?.toLowerCase().includes(query),
+      solicitud?.titulo?.toLowerCase().includes(query),
     );
   }
 
@@ -97,11 +97,11 @@ export function SolicitudesTableGeneral({
       <TableRow key={sol.solicitud_id}>
         {/* Description */}
         <TableCell className="max-w-xs whitespace-normal">
-          {sol.tipo_solicitud}
+          {sol.titulo}
         </TableCell>
         {/* Description */}
         <TableCell className="max-w-xs whitespace-normal">
-          {sol.descripcion}
+          {sol.tipo_solicitud}
         </TableCell>
 
         {/* Remitente */}
@@ -161,10 +161,10 @@ export function SolicitudesTableGeneral({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Tipo Solicitud</TableHead>
-            <TableHead>Descripción</TableHead>
+            <TableHead>Tema de tesis</TableHead>
+            <TableHead>Tipo de solicitud</TableHead>
             <TableHead>Remitente</TableHead>
-            <TableHead>Fecha</TableHead>
+            <TableHead>Fecha de Registro</TableHead>
             <TableHead>Estado</TableHead>
             <TableHead className="text-right">Acción</TableHead>
           </TableRow>

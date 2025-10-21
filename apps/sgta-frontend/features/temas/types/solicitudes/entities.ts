@@ -12,44 +12,6 @@ export interface SolicitudPendiente {
   estado: EstadoTemaNombre;
 }
 
-export interface SolicitudInscripcionTema  {
-    solicitudId: number,
-    codigo: string,
-    titulo: string,
-    resumen: string,
-    metodologia: string,
-    objetivos: string,
-    fechaLimite: string,
-    requisitos: string,
-    carrera: number,
-    cambio: string,
-    justificacion: string,
-    estadoNombre: string,
-    subareas: [
-      {
-        id: number,
-        nombre: string
-      }
-    ],
-    asesores: [
-      {
-        id: number,
-        nombreCompleto: string,
-        codigoPucp: string,
-        rol: string,
-        asignado: boolean
-      }
-    ],
-    tesistas: [
-      {
-        id: number,
-        nombreCompleto: string,
-        asignado: boolean
-      }
-    ],
-    fechaModificacion: string
-  }
-
 
 export interface SolicitudDetalleAsesor{
   id: number,
@@ -117,15 +79,45 @@ export interface TemasPages {
   totalCounts: number;
 }
 
+export interface SolicitudInscripcionTemaAsesores{
+      id: number,
+      nombres: string,
+      primerApellido: string,
+      segundoApellido: string,
+      correoElectronico: string,
+      codigoPucp: string,
+      rol: string,
+      asignado: boolean
+}
+
+export interface SolicitudInscripcionTemaTesistas{
+      id: number,
+      nombres: string,
+      primerApellido: string,
+      segundoApellido: string,
+      correoElectronico: string,
+      codigoPucp: string,
+      asignado: boolean
+}
+
+
+export interface SolicitudInscripcionTema {
+  id: number,
+  titulo: string,
+  fechaCreacion: string,
+  estadoNombre: string,
+  asesores: SolicitudInscripcionTemaAsesores[],
+  tesistas: SolicitudInscripcionTemaTesistas[]
+}
 export interface SolicitudInscripcionTemaPages {
   pages: Record<number, SolicitudInscripcionTema[]>;
   current: number;
   totalCounts: number;
 }
 
-export type PagesList = Partial<Record<EstadoTemaNombre, TemasPages>>;
-
 export type SolicitudInscripcionTemasPagesList = Partial<Record<EstadoTemaNombre, SolicitudInscripcionTemaPages>>;
+
+export type PagesList = Partial<Record<EstadoTemaNombre, TemasPages>>;
 
 export type SolicitudAction =
   | "Aprobada"
@@ -192,6 +184,7 @@ export interface User {
 
 export interface SolicitudGeneral {
   solicitud_id: number;
+  titulo: string;
   descripcion: string;
   tipo_solicitud: SolicitudType;
   estado_solicitud: SolicitudState;
