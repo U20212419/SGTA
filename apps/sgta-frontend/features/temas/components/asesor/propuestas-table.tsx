@@ -540,11 +540,13 @@ export function PropuestasTable({
         <ContactoModal
           isOpen={contactoOpen}
           onClose={() => setContactoOpen(false)}
-          advisorEmail={selectedPropuesta?.coasesores?.[0]?.correoElectronico ?? ""}
-          studentEmail={selectedPropuesta?.estudiantes?.[0]?.correoElectronico ?? ""}
-          studentName={`${selectedPropuesta?.estudiantes?.[0]?.nombres ?? ""} ${selectedPropuesta?.estudiantes?.[0]?.primerApellido ?? ""}`.trim()}
+          studentEmails={(selectedPropuesta?.estudiantes ?? []).map((e) => e.correoElectronico ?? "").filter((email) => email.length > 0)}
+          propuestaId={selectedPropuesta.id}
         />
       )}      
     </>
   );
 }
+
+
+          

@@ -20,10 +20,12 @@ import { Badge } from "@/components/ui/badge"
 interface ContactoModalProps {
   isOpen: boolean
   onClose: () => void
-  advisorEmail: string
-  studentEmail: string
-  studentName: string
+  studentEmails: string[]
+  propuestaId: number
 }
+
+//propuestaId <- pasarlo como prop
+//comentario
 
 interface SendHistory {
   id: string
@@ -32,42 +34,46 @@ interface SendHistory {
   timestamp: Date
 }
 
-export function ContactoModal({ isOpen, onClose, advisorEmail, studentEmail, studentName }: ContactoModalProps) {
+export function ContactoModal({ isOpen, onClose, studentEmails, propuestaId }: ContactoModalProps) {
   const [additionalComments, setAdditionalComments] = useState("")
   const [isSending, setIsSending] = useState(false)
   const [sendHistory, setSendHistory] = useState<SendHistory[]>([])
+  const emailsValue = (studentEmails ?? []).filter(Boolean).join(", ")
 
   const handleSendMessage = async () => {
-    setIsSending(true)
+    try {
+      setIsSending(true)
 
-    // Simula llamada POST /api/proposals/contact
-    setTimeout(() => {
+      // Simula llamada POST /api/proposals/contact
+      await new Promise<void>((resolve) => setTimeout(() => resolve(), 1500))
+
       const ticketNumber = `Solicitud #${String(sendHistory.length + 1).padStart(3, "0")}`
 
       // Mock API call
       console.log({
-        from: advisorEmail,
-        to: studentEmail,
-        additionalComments: additionalComments,
-        ticketNumber: ticketNumber,
+        propuestaId,
+        studentEmails,
+        additionalComments,
+        ticketNumber,
       })
 
       const newSend: SendHistory = {
         id: Date.now().toString(),
         status: "Enviado",
-        ticketNumber: ticketNumber,
+        ticketNumber,
         timestamp: new Date(),
       }
 
-      setSendHistory((prev) => [newSend, ...prev])
-
-      // Muestra toast de confirmación
-      toast.success("Mensaje enviado correctamente")
-
-      setAdditionalComments("")
-
+     setSendHistory((prev) => [newSend, ...prev])
+     
+     toast.success("Mensaje enviado correctamente")
+     setAdditionalComments("")
+    } catch (error) {
+      console.error("Error al enviar mensaje de contacto", error)
+      toast.error("No se pudo enviar el mensaje. Intenta nuevamente.")
+    } finally {
       setIsSending(false)
-    }, 1500)
+  }
   }
 
   const formatDateTime = (date: Date) => {
@@ -79,6 +85,8 @@ export function ContactoModal({ isOpen, onClose, advisorEmail, studentEmail, stu
 
     return `${day}/${month}/${year} - ${hours}:${minutes}`
   }
+
+  
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -99,7 +107,7 @@ export function ContactoModal({ isOpen, onClose, advisorEmail, studentEmail, stu
             <Label htmlFor="student-email" className="text-sm font-medium text-gray-700">
               Correo del estudiante
             </Label>
-            <Input id="student-email" type="email" value={studentEmail} disabled className="bg-gray-50 text-gray-600" />
+            <Input id="student-email" type="text" value={emailsValue} disabled className="bg-gray-50 text-gray-600" />
           </div>
 
           <div className="space-y-2">
