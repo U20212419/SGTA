@@ -36,6 +36,8 @@ import { CheckCircle, Eye, Send, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast, Toaster } from "sonner";
+import { Mail } from "lucide-react"; // El ícono para el nuevo botón
+import axiosInstance from "@/lib/axios/axios-instance"; // Tu cliente HTTP para llamar a la API
 // Datos de ejemplo
 /*const propuestasData = [
   {
@@ -246,6 +248,47 @@ export function PropuestasTable({
     setSelectedPropuesta(propuesta);
   };
 
+  const handleEnviarConsulta = async (propuesta: Proyecto_M) => {
+    // Verificación de seguridad
+    if (!propuesta || !propuesta.id) {
+      toast.error("No se pudo identificar la propuesta para enviar el correo.");
+      return;
+    }
+
+    // Comentario de prueba que enviaremos al backend
+    // Más adelante, este valor vendrá de un modal.
+    const comentarioDePrueba = "Este es un comentario de prueba desde el frontend. El asesor solicita una revisión de los objetivos planteados.";
+
+    // Muestra una notificación de "cargando..."
+    const toastId = toast.loading("Enviando correo a los participantes...");
+
+    try {
+      // Prepara los parámetros para la URL
+      const params = new URLSearchParams();
+      params.append("propuestaId", propuesta.id.toString());
+      
+      // Adjunta el comentario al cuerpo de la petición si existe
+      if (comentarioDePrueba) {
+          params.append("comentario", comentarioDePrueba);
+      }
+
+      // Llama al endpoint del backend
+      await axiosInstance.post(`/notifications/enviar-consulta-propuesta?${params.toString()}`);
+
+      // Si la llamada tiene éxito, actualiza la notificación a "éxito"
+      toast.success("Correo enviado exitosamente.", {
+        id: toastId,
+      });
+
+    } catch (error) {
+      // Si la llamada falla, actualiza la notificación a "error"
+      console.error("Error al enviar el correo de consulta:", error);
+      toast.error("Hubo un error al enviar el correo.", {
+        id: toastId,
+      });
+    }
+  };
+
   return (
     <>
       <Toaster position="bottom-right" richColors />
@@ -400,6 +443,14 @@ export function PropuestasTable({
                                 ></PropuestasModal>
                               )}
                           </Dialog>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            title="Enviar consulta por correo"
+                            onClick={() => handleEnviarConsulta(propuesta)} // Llama directamente a la función de la API
+                          >
+                            <Mail className="h-4 w-4 text-gray-600" />
+                          </Button>
                           {propuesta.tipo === "general" && (
                             <Dialog>
                               <DialogTrigger asChild>

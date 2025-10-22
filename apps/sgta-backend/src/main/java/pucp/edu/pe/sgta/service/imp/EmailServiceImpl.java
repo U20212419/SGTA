@@ -12,6 +12,7 @@ import pucp.edu.pe.sgta.service.inter.EmailService;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import java.util.regex.Pattern;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -427,7 +428,25 @@ public class EmailServiceImpl implements EmailService {
         );
     }
 
-
-
+    @Override
+    public void enviarCorreoHtmlMultiplesDestinatarios(List<String> destinatarios, String asunto, String contenidoHtml) {
+        if (destinatarios == null || destinatarios.isEmpty()) {
+            log.warn("Se intentó enviar un correo sin destinatarios.");
+            return;
+        }
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(remitente);
+            helper.setTo(destinatarios.toArray(new String[0])); // La clave está aquí
+            helper.setSubject(asunto);
+            helper.setText(contenidoHtml, true);
+            mailSender.send(message);
+            log.info("Correo enviado exitosamente a {} destinatarios. Asunto: {}", destinatarios.size(), asunto);
+        } catch (MessagingException e) {
+            log.error("Error al enviar correo a múltiples destinatarios: {}", e.getMessage(), e);
+            // Podrías lanzar una excepción personalizada aquí si quieres un manejo de error más granular
+        }
+    }
 
 } 
