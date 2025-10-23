@@ -320,6 +320,20 @@ export const EntregableModal: React.FC<EntregableModalProps> = ({
               />
             </div>
             <div className="grid gap-2">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="chkEsEvaluable"
+                  checked={formData.esEvaluable}
+                  onCheckedChange={(checked) =>
+                    setFormData((prev) => ({ ...prev, esEvaluable: !!checked }))
+                  }
+                />
+                <Label htmlFor="chkEsEvaluable" className="cursor-pointer">
+                  Este entregable es evaluable
+                </Label>
+              </div>
+            </div>
+            <div className="grid gap-2">
               <div className="flex items-center gap-2">
                 <Label htmlFor="maximoDocumentos">Máximo de Documentos</Label>
                 <Checkbox
