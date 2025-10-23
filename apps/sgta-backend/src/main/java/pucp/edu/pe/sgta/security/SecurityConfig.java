@@ -11,6 +11,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtDecoders;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -45,6 +46,7 @@ public class SecurityConfig {
                             "/swagger-ui/**",
                             "/swagger-ui.html")
                     .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/oauth2/callback").permitAll()
                     .anyRequest().authenticated());
         }
 
