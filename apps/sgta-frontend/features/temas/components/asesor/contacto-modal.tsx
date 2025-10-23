@@ -1,165 +1,150 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Mail } from "lucide-react"
-import { toast } from "sonner"
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogFooter,
-  DialogTitle,
   DialogDescription,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Proyecto_M } from "@/features/temas/types/propuestas/entidades";
+import { Clock, Loader2, Mail, MessageSquare, User } from "lucide-react";
+import { useState, useEffect } from "react";
 
+// Interfaz para el historial
+interface HistorialItem {
+  id: string;
+  fecha: string;
+  comentario: string;
+}
+
+// Props del componente
 interface ContactoModalProps {
-  isOpen: boolean
-  onClose: () => void
-  studentEmails: string[]
-  propuestaId: number
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (comentario: string) => void;
+  propuesta: Proyecto_M | null;
+  isLoading: boolean;
 }
 
-//propuestaId <- pasarlo como prop
-//comentario
+export function ContactoModal({
+  isOpen,
+  onClose,
+  onSubmit,
+  propuesta,
+  isLoading,
+}: ContactoModalProps) {
+  const [comentario, setComentario] = useState("");
+  const [historial, setHistorial] = useState<HistorialItem[]>([]);
 
-interface SendHistory {
-  id: string
-  status: "Enviado"
-  ticketNumber: string
-  timestamp: Date
-}
+  useEffect(() => {
+    if (isOpen) {
+      setComentario("");
+      setHistorial([]);
+    }
+  }, [isOpen]);
 
-export function ContactoModal({ isOpen, onClose, studentEmails, propuestaId }: ContactoModalProps) {
-  const [additionalComments, setAdditionalComments] = useState("")
-  const [isSending, setIsSending] = useState(false)
-  const [sendHistory, setSendHistory] = useState<SendHistory[]>([])
-  const emailsValue = (studentEmails ?? []).filter(Boolean).join(", ")
+  const handleSubmit = () => {
+    if (!isLoading) {
+      onSubmit(comentario);
+    }
+  };
 
-  const handleSendMessage = async () => {
-    try {
-      setIsSending(true)
-
-      // Simula llamada POST /api/proposals/contact
-      await new Promise<void>((resolve) => setTimeout(() => resolve(), 1500))
-
-      const ticketNumber = `Solicitud #${String(sendHistory.length + 1).padStart(3, "0")}`
-
-      // Mock API call
-      console.log({
-        propuestaId,
-        studentEmails,
-        additionalComments,
-        ticketNumber,
-      })
-
-      const newSend: SendHistory = {
-        id: Date.now().toString(),
-        status: "Enviado",
-        ticketNumber,
-        timestamp: new Date(),
-      }
-
-     setSendHistory((prev) => [newSend, ...prev])
-     
-     toast.success("Mensaje enviado correctamente")
-     setAdditionalComments("")
-    } catch (error) {
-      console.error("Error al enviar mensaje de contacto", error)
-      toast.error("No se pudo enviar el mensaje. Intenta nuevamente.")
-    } finally {
-      setIsSending(false)
+  if (!propuesta) {
+    return null;
   }
-  }
-
-  const formatDateTime = (date: Date) => {
-    const day = String(date.getDate()).padStart(2, "0")
-    const month = String(date.getMonth() + 1).padStart(2, "0")
-    const year = date.getFullYear()
-    const hours = String(date.getHours()).padStart(2, "0")
-    const minutes = String(date.getMinutes()).padStart(2, "0")
-
-    return `${day}/${month}/${year} - ${hours}:${minutes}`
-  }
-
-  
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl rounded-xl bg-white shadow-sm">
-        <DialogHeader className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Mail className="h-5 w-5 text-blue-600" />
-            <DialogTitle className="text-lg font-semibold text-gray-800">Contactar al estudiante</DialogTitle>
-          </div>
-          <DialogDescription className="text-sm text-gray-600">
-            Envía un mensaje de contacto antes de tomar una decisión sobre la propuesta.
+      <DialogContent className="sm:max-w-[525px]">
+        <DialogHeader>
+          {/* --- CAMBIO CLAVE AQUÍ: Añadimos un margen inferior (mb-2) al título --- */}
+          <DialogTitle className="flex items-center gap-2 mb-2">
+            <Mail className="h-5 w-5" />
+            Contactar Estudiantes
+          </DialogTitle>
+          <DialogDescription>
+            Envía un mensaje para los participantes de la propuesta:
+            <br />
+            <span className="font-semibold italic">{`"${propuesta.titulo}"`}</span>
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
-          {/* Email del estudiante */}
+        <div className="grid gap-6 py-4">
+          {/* Sección de Destinatarios */}
           <div className="space-y-2">
-            <Label htmlFor="student-email" className="text-sm font-medium text-gray-700">
-              Correo del estudiante
-            </Label>
-            <Input id="student-email" type="text" value={emailsValue} disabled className="bg-gray-50 text-gray-600" />
+            <h4 className="font-medium text-sm text-muted-foreground flex items-center gap-2">
+                <User className="h-4 w-4" />
+                Destinatarios
+            </h4>
+            <div className="max-h-24 overflow-y-auto space-y-1 pr-2">
+                {propuesta.estudiantes && propuesta.estudiantes.length > 0 ? (
+                    propuesta.estudiantes.map((estudiante) => (
+                        <div key={estudiante.id} className="flex items-center gap-2 text-xs p-1.5 bg-gray-50 rounded">
+                            <User className="h-4 w-4 text-gray-500" />
+                            <div className="flex-grow">
+                                <p className="font-medium text-gray-800">{`${estudiante.nombres} ${estudiante.primerApellido}`}</p>
+                                <p className="text-gray-500">{estudiante.correoElectronico}</p>
+                            </div>
+                        </div>
+                    ))
+                ) : (
+                    <p className="text-xs text-center text-gray-500">No se encontraron estudiantes asociados.</p>
+                )}
+            </div>
           </div>
-
+          
+          {/* Sección de Comentario */}
           <div className="space-y-2">
-            <Label htmlFor="comments" className="text-sm font-medium text-gray-700">
-              Comentarios adicionales (opcional)
-            </Label>
+            <h4 className="font-medium text-sm text-muted-foreground flex items-center gap-2">
+                <MessageSquare className="h-4 w-4" />
+                {"Comentario (Opcional)"}
+            </h4>
             <Textarea
-              id="comments"
-              placeholder="Agrega comentarios adicionales si lo deseas..."
-              value={additionalComments}
-              onChange={(e) => setAdditionalComments(e.target.value)}
-              className="min-h-24 resize-none"
-              disabled={isSending}
+              id="comentario"
+              value={comentario}
+              onChange={(e) => setComentario(e.target.value)}
+              placeholder="Escribe tu consulta o comentario aquí..."
+              rows={4}
             />
           </div>
 
-          {/* Historial de envíos */}
-          <div className="space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-4">
-            <h3 className="text-sm font-semibold text-gray-800">Historial de envíos ({sendHistory.length})</h3>
-            {sendHistory.length > 0 ? (
-              <div className="max-h-48 space-y-2 overflow-y-auto">
-                {sendHistory.map((send) => (
-                  <div key={send.id} className="space-y-1 border-l-2 border-green-600 bg-white p-3 rounded">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 flex-1 min-w-0">
-                        <Badge variant="default" className="bg-green-600 hover:bg-green-700 text-xs flex-shrink-0">
-                          {send.status}
-                        </Badge>
-                        <span className="text-sm font-medium text-gray-800 truncate">{send.ticketNumber}</span>
-                      </div>
-                      <span className="text-xs font-medium text-gray-600 flex-shrink-0">
-                        {formatDateTime(send.timestamp)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-gray-500">Sin mensajes enviados</p>
-            )}
+          {/* Sección de Historial de Envíos */}
+          <div className="space-y-3">
+            <h4 className="font-medium text-sm text-muted-foreground flex items-center gap-2">
+                <Clock className="h-4 w-4" />
+                Historial de Envíos
+            </h4>
+            <div className="max-h-32 overflow-y-auto space-y-2 pr-2">
+                {historial.length === 0 ? (
+                    <p className="text-xs text-center text-gray-500 bg-gray-50 p-3 rounded-md">
+                        No hay envíos anteriores para esta propuesta.
+                    </p>
+                ) : (
+                    historial.map((item) => (
+                        <div key={item.id} className="text-xs border p-2 rounded-md">
+                            <p className="font-semibold">{new Date(item.fecha).toLocaleString()}</p>
+                            <p className="text-gray-600">{item.comentario}</p>
+                        </div>
+                    ))
+                )}
+            </div>
           </div>
         </div>
 
-        <DialogFooter className="gap-2">
-          <Button variant="secondary" onClick={onClose} disabled={isSending} className="text-gray-700">
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={isLoading}>
             Cancelar
           </Button>
-          <Button onClick={handleSendMessage} disabled={isSending} className="bg-blue-600 hover:bg-blue-700 text-white">
-            {isSending ? "Enviando..." : "Enviar mensaje de contacto"}
+          <Button onClick={handleSubmit} disabled={isLoading}>
+            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isLoading ? "Enviando..." : "Enviar Correo"}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
