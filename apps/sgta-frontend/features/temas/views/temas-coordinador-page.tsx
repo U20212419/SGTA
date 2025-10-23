@@ -439,8 +439,7 @@ const TemasCoordinadorPage = () => {
             showTipo={false}
             searchQuery={searchQuery}
             cicloId={selectedCiclo === "todos" ? undefined : parseInt(selectedCiclo)}
-            subareaIds={selectedArea === "todas" ? [] : subareasForSelectedArea}
-			subareaIds={subareaFilter}
+			      subareaIds={subareaFilter}
             onDataLoaded={setTemasActuales}
           />
         </CardContent>

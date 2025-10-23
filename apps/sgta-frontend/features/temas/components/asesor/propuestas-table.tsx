@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { PropuestasModal } from "@/features/temas/components/asesor/propuesta-modal";
+import { ContactoModal } from "@/features/temas/components/asesor/contacto-modal";
 import {
   enlazarTesistasATemaPropuestoDirecta,
   fetchTemasPropuestosAlAsesor,
@@ -32,10 +32,13 @@ import {
   Proyecto_M,
   SubAreaConocimiento,
 } from "@/features/temas/types/propuestas/entidades";
-import { CheckCircle, Eye, Send, X } from "lucide-react";
+import axiosInstance from "@/lib/axios/axios-instance";
+import { CheckCircle, Eye, Mail, Send, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast, Toaster } from "sonner";
+import { PropuestasModal } from "./propuesta-modal";
+
 // Datos de ejemplo
 /*const propuestasData = [
   {
@@ -99,7 +102,7 @@ interface PropuestasTableProps {
   setSearchTerm?: (searchTerm: string) => void;
   subAreasData?: SubAreaConocimiento[];
   isLoading?: boolean;
-}
+};
 
 export function PropuestasTable({
   propuestasData,
@@ -114,11 +117,16 @@ export function PropuestasTable({
   const [selectedPropuesta, setSelectedPropuesta] = useState<Proyecto_M | null>(
     null,
   );
+  // Estados para los modales existentes
   const [comentario, setComentario] = useState("");
   const [aceptarPropuesta, setAceptarPropuesta] = useState(false);
   const [postularPropuesta, setPostularPropuesta] = useState(false);
   const [rechazarPropuesta, setRechazarPropuesta] = useState(false);
   const [tipoRechazo, setTipoRechazo] = useState(0);
+
+  // Estados para el modal de contacto
+  const [isContactoModalOpen, setIsContactoModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const router = useRouter();
 
@@ -134,6 +142,40 @@ export function PropuestasTable({
     }
     return true;
   });
+
+  // Lógica de la API para enviar correo
+  const handleEnviarConsulta = async (comentarioModal: string) => {
+    if (!selectedPropuesta || !selectedPropuesta.id) {
+      toast.error("No se pudo identificar la propuesta para enviar el correo.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    const toastId = toast.loading("Enviando correo a los participantes...");
+
+    try {
+      const params = new URLSearchParams();
+      params.append("propuestaId", selectedPropuesta.id.toString());
+      if (comentarioModal) {
+          params.append("comentario", comentarioModal);
+      }
+      await axiosInstance.post(`/notifications/enviar-consulta-propuesta?${params.toString()}`);
+      
+      toast.success("Correo enviado exitosamente.", { id: toastId });
+      setIsContactoModalOpen(false); // Cerramos el modal en caso de éxito
+    } catch (error) {
+      console.error("Error al enviar el correo de consulta:", error);
+      toast.error("Hubo un error al enviar el correo.", { id: toastId });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Función para abrir el modal de contacto
+  const handleOpenContactoModal = (propuesta: Proyecto_M) => {
+    setSelectedPropuesta(propuesta);
+    setIsContactoModalOpen(true);
+  };
 
   const handleOpenDialog = (propuesta: Proyecto_M) => {
     console.log("abriendo detalle ...");
@@ -318,9 +360,11 @@ export function PropuestasTable({
                       <TableCell>
                         {Array.from(
                           new Set(
-                            propuesta.subAreas.map(
-                              (subArea) => subArea.areaConocimiento.nombre,
-                            ),
+                            propuesta.subareas
+                              .map(
+                                (subArea) => subArea?.areaConocimiento?.nombre,
+                              )
+                              .filter(Boolean), // Filtra los valores null o undefined
                           ),
                         ).join(", ")}
                       </TableCell>
@@ -333,8 +377,6 @@ export function PropuestasTable({
                           .join(", ")}
                       </TableCell>
                       <TableCell>
-                        {" "}
-                        {/*Se necesita ver la cantidad de asesores postulando (Pendiente)*/}
                         {propuesta.cantPostulaciones &&
                         propuesta.cantPostulaciones > 0 ? (
                           <Badge
@@ -368,6 +410,7 @@ export function PropuestasTable({
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-center gap-2">
+                          {/* Botón para Ver Detalles */}
                           <Dialog>
                             <DialogTrigger asChild>
                               <Button
@@ -397,9 +440,22 @@ export function PropuestasTable({
                                   rechazarPropuesta={rechazarPropuesta}
                                   setRechazarPropuesta={setRechazarPropuesta}
                                   setTipoRechazo={setTipoRechazo}
-                                ></PropuestasModal>
+                                />
                               )}
                           </Dialog>
+                          
+                          {/* Botón para Enviar Correo */}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            title="Enviar consulta por correo"
+                            onClick={() => handleOpenContactoModal(propuesta)}
+                          >
+                            <Mail className="h-4 w-4 text-gray-600" />
+                            <span className="sr-only">Enviar Correo</span>
+                          </Button>
+
+                          {/* Botones Condicionales */}
                           {propuesta.tipo === "general" && (
                             <Dialog>
                               <DialogTrigger asChild>
@@ -430,7 +486,7 @@ export function PropuestasTable({
                                   rechazarPropuesta={rechazarPropuesta}
                                   setRechazarPropuesta={setRechazarPropuesta}
                                   setTipoRechazo={setTipoRechazo}
-                                ></PropuestasModal>
+                                />
                               )}
                             </Dialog>
                           )}
@@ -446,7 +502,7 @@ export function PropuestasTable({
                                       handlerRechazarPropuesta(propuesta)
                                     }
                                   >
-                                    <X className="h-4 w-4" /> {/* Rechazar */}
+                                    <X className="h-4 w-4" />
                                   </Button>
                                 </DialogTrigger>
                                 {selectedPropuesta && rechazarPropuesta && (
@@ -464,7 +520,7 @@ export function PropuestasTable({
                                     rechazarPropuesta={rechazarPropuesta}
                                     setRechazarPropuesta={setRechazarPropuesta}
                                     setTipoRechazo={setTipoRechazo}
-                                  ></PropuestasModal>
+                                  />
                                 )}
                               </Dialog>
                               <Dialog>
@@ -477,8 +533,7 @@ export function PropuestasTable({
                                       handlerAceptarPropuesta(propuesta)
                                     }
                                   >
-                                    <CheckCircle className="h-4 w-4" />{" "}
-                                    {/* Aceptar */}
+                                    <CheckCircle className="h-4 w-4" />
                                   </Button>
                                 </DialogTrigger>
                                 {selectedPropuesta && aceptarPropuesta && (
@@ -496,7 +551,7 @@ export function PropuestasTable({
                                     rechazarPropuesta={rechazarPropuesta}
                                     setRechazarPropuesta={setRechazarPropuesta}
                                     setTipoRechazo={setTipoRechazo}
-                                  ></PropuestasModal>
+                                  />
                                 )}
                               </Dialog>
                             </>
@@ -511,6 +566,15 @@ export function PropuestasTable({
           </div>
         )}
       </div>
+
+      <ContactoModal
+        isOpen={isContactoModalOpen}
+        onClose={() => setIsContactoModalOpen(false)}
+        onSubmit={handleEnviarConsulta}
+        propuesta={selectedPropuesta}
+        isLoading={isSubmitting}
+      />
     </>
   );
 }
+          
