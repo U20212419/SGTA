@@ -27,6 +27,7 @@ export function NavUser({ user }: { user: User }) {
   const { isMobile } = useSidebar();
   const { logout, redirectToLogin } = useAuth();
   const router = useRouter();
+  const rolesDisponibles = (user?.roles ?? []).filter(role => !role.toLowerCase().startsWith('us-east'));
 
   //console.log("user", user);
 
@@ -50,7 +51,7 @@ export function NavUser({ user }: { user: User }) {
                     : user.email}
                 </span>
                 <div className="flex flex-wrap gap-1 w-full">
-                  {user?.roles?.map((role, index) => (
+                  {rolesDisponibles?.map((role, index) => (
                     <Badge
                       key={index}
                       variant="default"
