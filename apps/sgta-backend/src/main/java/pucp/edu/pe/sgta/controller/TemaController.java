@@ -11,17 +11,23 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import pucp.edu.pe.sgta.dto.*;
 import pucp.edu.pe.sgta.dto.asesores.InfoTemaPerfilDto;
+import pucp.edu.pe.sgta.dto.asesores.PerfilUsuarioDto;
 import pucp.edu.pe.sgta.dto.asesores.TemaConAsesorDto;
 import pucp.edu.pe.sgta.dto.exposiciones.ExposicionTemaMiembrosDto;
 import pucp.edu.pe.sgta.dto.temas.TemasComprometidosDto;
 import pucp.edu.pe.sgta.model.UsuarioXCarrera;
+import pucp.edu.pe.sgta.repository.UsuarioRepository;
 import pucp.edu.pe.sgta.service.imp.TemaServiceImpl;
+import pucp.edu.pe.sgta.service.inter.EmailService;
 import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.SimilarityService;
 import pucp.edu.pe.sgta.service.inter.TemaService;
+import pucp.edu.pe.sgta.service.inter.UsuarioService;
 import pucp.edu.pe.sgta.service.inter.UsuarioXCarreraService;
 import pucp.edu.pe.sgta.dto.temas.AsignarJuradosRequest;
 import pucp.edu.pe.sgta.dto.temas.AsignarJuradosResponse;
@@ -32,9 +38,10 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
+@Slf4j
 @RestController
-
 @RequestMapping("/api/temas")
 public class TemaController {
 	// Constants for response keys
@@ -44,6 +51,15 @@ public class TemaController {
 
 	@Autowired
 	TemaService temaService;
+
+	@Autowired
+	UsuarioService usuarioService;
+
+	@Autowired
+	UsuarioRepository usuarioRepository;
+
+	@Autowired
+	EmailService emailService;
 
 	@Autowired
 	JwtService jwtService;
@@ -70,15 +86,86 @@ public class TemaController {
 	}
 
 	@PostMapping("/createPropuesta")
+	@Transactional
 	public Integer createTema(@RequestBody TemaDto dto,
 			@RequestParam(name = "tipoPropuesta", defaultValue = "0") Integer tipoPropuesta,
 			HttpServletRequest request) {
 		try {
 			String idUsuarioCreador = jwtService.extractSubFromRequest(request);
-			return temaService.createTemaPropuesta(dto, idUsuarioCreador, tipoPropuesta);
+
+			// Crear la propuesta de tema
+			Integer nuevoTemaId = temaService.createTemaPropuesta(dto, idUsuarioCreador, tipoPropuesta);
+			
+			// Verificar si es propuesta directa (tipo 1) para enviar correo
+			if (tipoPropuesta == 1) {
+				log.info("Propuesta directa detectada (tipo 1). Id de tema: {}. Iniciando envío de correo.", nuevoTemaId);
+
+				// Obtener datos de la propuesta
+				String tituloPropuesta = dto.getTitulo();
+				String resumenPropuesta = dto.getResumen();
+				
+				// Obtener tesistas
+				String listaAlumnos = "N/A";
+                if (dto.getTesistas() != null && !dto.getTesistas().isEmpty()) {
+					// Obtener los perfiles de usuario de los tesistas y crear la lista de alumnos
+					for (UsuarioDto tesista : dto.getTesistas()) {
+						if (listaAlumnos.equals("N/A")) {
+							listaAlumnos = "";
+						} else {
+							listaAlumnos += ", ";
+						}
+						List<Object[]> queryResult = usuarioRepository.obtenerPerfilUsuario(tesista.getId());
+						if (queryResult.isEmpty()) {
+							throw new RuntimeException("No se encontró al tesista con ID: " + tesista.getId());
+						}
+						PerfilUsuarioDto dtoPerfilTesista = PerfilUsuarioDto.fromMainQuery(queryResult.get(0));
+						listaAlumnos += dtoPerfilTesista.getNombre();
+					}
+				}
+
+				// Obtener asesores y enviar correos
+				List<UsuarioDto> asesores = dto.getCoasesores();
+
+				if (asesores == null || asesores.isEmpty()) {
+                    log.warn("Propuesta directa {} no tiene asesores en la lista 'coasesores'. No se enviarán correos.", nuevoTemaId);
+                    return nuevoTemaId;
+                }
+
+				for (UsuarioDto asesor : asesores) {
+					List<Object[]> queryResult = usuarioRepository.obtenerPerfilUsuario(asesor.getId());
+					if(queryResult.isEmpty()) {
+						throw new RuntimeException("No se encontró al asesor con ID: " + asesor.getId());
+					}
+					PerfilUsuarioDto dtoPerfilAsesor = PerfilUsuarioDto.fromMainQuery(queryResult.get(0));
+
+                    if (asesor != null && dtoPerfilAsesor.getEmail() != null && emailService.esEmailValido(dtoPerfilAsesor.getEmail())) {
+
+                        String emailAsesor = dtoPerfilAsesor.getEmail();
+                        String nombreAsesor = dtoPerfilAsesor.getNombre();
+
+                        // Llamar al servicio de email
+                        emailService.enviarNotificacionPropuestaDirecta(
+                            emailAsesor,
+                            nombreAsesor,
+                            tituloPropuesta,
+                            listaAlumnos,
+                            resumenPropuesta
+                        );
+                        log.info("Correo de propuesta directa enviado a {}", emailAsesor);
+
+                    } else {
+                        log.warn("Asesor con ID {} no tiene correo válido o es nulo ({}). Omitiendo.", asesor.getId(), dtoPerfilAsesor.getEmail());
+                    }
+                }
+			}
+
+			return nuevoTemaId;
 		} catch (RuntimeException e) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
-		}
+		} catch (Exception e) {
+             log.error("Error inesperado en createTema: {}", e.getMessage(), e);
+             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error inesperado al crear la propuesta.");
+        }
 	}
 
 	@PostMapping("/createInscripcion") // Inscripcion de tema oficial por asesor
@@ -153,22 +240,19 @@ public class TemaController {
 	}
 
 	@PostMapping("/enlazarTesistasATemaPropuestDirecta")
-	public void enlazarTesistasATemaPropuestDirecta(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+    public void enlazarTesistasATemaPropuestDirecta(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        try {
+            String profesorId = jwtService.extractSubFromRequest(request);
+            List<Integer> usuariosIdList = (List<Integer>) body.get("usuariosId");
+            Integer[] usuariosId = usuariosIdList.toArray(new Integer[0]);
+            Integer temaId = (Integer) body.get("temaId");
+            String comentario = (String) body.getOrDefault("comentario", ""); // por defecto vacío
 
-		try {
-			String profesorId = jwtService.extractSubFromRequest(request);
-			List<Integer> usuariosIdList = (List<Integer>) body.get("usuariosId");
-			Integer[] usuariosId = usuariosIdList.toArray(new Integer[0]);
-			Integer temaId = (Integer) body.get("temaId");
-			String comentario = (String) body.getOrDefault("comentario", ""); // por defecto vacío
-
-			temaService.enlazarTesistasATemaPropuestDirecta(usuariosId, temaId, profesorId, comentario);
-
-		} catch (RuntimeException e) {
-			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
-		}
-
-	}
+            temaService.enlazarTesistasATemaPropuestDirecta(usuariosId, temaId, profesorId, comentario);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+    }
 
 	@GetMapping("/listarTemasPorUsuarioRolEstado")
 	public List<TemaDto> listarTemasPorUsuarioRolEstado(

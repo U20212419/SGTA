@@ -46,4 +46,9 @@ public interface EmailService {
      * Envía un correo con múltiples destinatarios (propuesta directa)
      */
     void enviarCorreoHtmlMultiplesDestinatarios(List<String> destinatarios, String asunto, String contenidoHtml);
-} 
+
+    /**
+     * Envía una notificación al asesor cuando recibe una propuesta directa.
+     */
+    void enviarNotificacionPropuestaDirecta(String emailAsesor, String nombreAsesor, String tituloPropuesta, String listaAlumnos, String resumen);
+}
