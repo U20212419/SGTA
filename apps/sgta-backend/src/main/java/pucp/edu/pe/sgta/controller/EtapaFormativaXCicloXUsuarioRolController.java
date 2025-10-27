@@ -10,7 +10,6 @@ import pucp.edu.pe.sgta.dto.UsuarioRolRevisorDto;
 import pucp.edu.pe.sgta.model.UsuarioXCarrera;
 import pucp.edu.pe.sgta.service.inter.EtapaFormativaXCicloXUsuarioRolService;
 import pucp.edu.pe.sgta.service.inter.JwtService;
-import jakarta.servlet.http.HttpServletRequest;
 import pucp.edu.pe.sgta.service.inter.UsuarioXCarreraService;
 
 import java.util.List;
@@ -40,6 +39,19 @@ public class EtapaFormativaXCicloXUsuarioRolController {
                 return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
             }
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error interno del servidor.");
+        }
+    }
+
+    @DeleteMapping("/desasignarRevisor/curso/{cursoId}/revisor/{revisorId}")
+    public ResponseEntity<String> desasignarRevisor(@PathVariable Integer cursoId, @PathVariable Integer revisorId,
+                                                     HttpServletRequest request) {
+        String cognitoId = jwtService.extractSubFromRequest(request);
+        try {
+            etapaFormativaXCicloXUsuarioRolService.desasignarRevisor(cursoId, revisorId, cognitoId);
+            return ResponseEntity.ok("Revisor desasignado correctamente (activo = false).");
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error al desasignar revisor: " + e.getMessage());
         }
     }
 

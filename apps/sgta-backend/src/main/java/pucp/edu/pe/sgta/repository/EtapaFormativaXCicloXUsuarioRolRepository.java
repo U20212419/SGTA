@@ -14,6 +14,9 @@ public interface EtapaFormativaXCicloXUsuarioRolRepository extends JpaRepository
     @Query(value = "SELECT asignar_revisor(:cursoId, :revisorId)", nativeQuery = true)
     void asignarRevisor(Integer cursoId, Integer revisorId);
 
+    @Query(value = "SELECT desasignar_revisor(:cursoId, :revisorId)", nativeQuery = true)
+    void desasignarRevisor(@Param("cursoId") Integer cursoId, @Param("revisorId") Integer revisorId);
+
     @Query(value = "SELECT asociar_temas_a_revisor(:cursoId, :revisorId)", nativeQuery = true)
     void asociarTemasARevisor(@Param("cursoId") Integer cursoId, @Param("revisorId") Integer revisorId);
 

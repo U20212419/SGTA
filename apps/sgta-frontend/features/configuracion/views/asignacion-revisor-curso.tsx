@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -14,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import axiosInstance from "@/lib/axios/axios-instance";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ChevronDown } from "lucide-react";
+import { ArrowLeft, ChevronDown, Edit, X } from "lucide-react";
 import { Curso } from "../dtos/curso";
 import { RevisorPorAsignar } from "../dtos/revisor-por-asignar"; // Renombra si lo deseas
 import { toast } from "sonner";
@@ -51,6 +52,8 @@ const AsignacionRevisorCursoPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [filtro, setFiltro] = useState("");
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [showGestionSalonesModal, setShowGestionSalonesModal] = useState(false);
+  const [cursoParaGestionSalones, setCursoParaGestionSalones] = useState<Curso | null>(null);
 
   useEffect(() => {
     const fetchCursos = async () => {
@@ -199,6 +202,34 @@ const AsignacionRevisorCursoPage: React.FC = () => {
     await handleAsociar();
   };
 
+  const handleOpenGestionSalones = (curso: Curso) => {
+    setCursoParaGestionSalones(curso);
+    setShowGestionSalonesModal(true);
+  };
+
+  const handleCloseGestionSalones = () => {
+    setShowGestionSalonesModal(false);
+    setCursoParaGestionSalones(null);
+  };
+
+  const handleEliminarRevisor = async (revisorId: number, cursoId: number) => {
+    try {
+      await axiosInstance.delete(
+        `/etapaFormativaXCicloXUsuarioRol/desasignarRevisor/curso/${cursoId}/revisor/${revisorId}`
+      );
+      
+      // Actualizar la lista de revisores asignados
+      setRevisoresAsignados((prev) =>
+        prev.filter((r) => !(r.id === revisorId && r.etapaFormativaXCicloId === cursoId))
+      );
+      
+      toast.success("Revisor desasignado correctamente.");
+    } catch (error) {
+      console.error("Error al desasignar revisor:", error);
+      toast.error("No se pudo desasignar el revisor.");
+    }
+  };
+
   return (
     <div className="w-full px-6 py-6">
       <div className="flex items-center mb-6 justify-between">
@@ -243,9 +274,12 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                   <TableHead className="min-w-[300px] text-left">
                     Nombre del curso
                   </TableHead>
-                  <TableHead className="w-40 min-w-40 text-left">Ciclo</TableHead>
-                  <TableHead className="min-w-[250px] text-left">
+                  <TableHead className="w-32 min-w-32 text-left">Ciclo</TableHead>
+                  <TableHead className="w-44 min-w-44 text-left">
                     Revisores asignados
+                  </TableHead>
+                  <TableHead className="w-32 min-w-32 text-center">
+                    Gestión de Salones
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -253,7 +287,7 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                 {cursos.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={4}
+                      colSpan={5}
                       className="text-center text-muted-foreground py-4"
                     >
                       No hay cursos para mostrar.
@@ -277,10 +311,10 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                         <TableCell className="text-left">
                           {curso.etapaFormativaNombre}
                         </TableCell>
-                        <TableCell className="text-left w-40">
+                        <TableCell className="text-left w-32">
                           {curso.cicloNombre}
                         </TableCell>
-                        <TableCell className="text-left">
+                        <TableCell className="text-left w-44">
                           {revisoresCurso.length > 0 ? (
                             <div className="flex items-center gap-2">
                               <span className="truncate">
@@ -323,6 +357,21 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                             <span className="text-muted-foreground text-xs">
                               Sin revisores
                             </span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {revisoresCurso.length > 0 ? (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              onClick={() => handleOpenGestionSalones(curso)}
+                              aria-label={`Gestionar salón para ${curso.etapaFormativaNombre}`}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                          ) : (
+                            <span className="text-muted-foreground text-xs">-</span>
                           )}
                         </TableCell>
                       </TableRow>
@@ -446,6 +495,72 @@ const AsignacionRevisorCursoPage: React.FC = () => {
               Confirmar
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de Gestión de Salones */}
+      <Dialog open={showGestionSalonesModal} onOpenChange={(open) => !open && handleCloseGestionSalones()}>
+        <DialogContent className="max-w-4xl" onInteractOutside={(e) => e.preventDefault()}>
+          <DialogHeader>
+            <div className="flex items-center justify-between">
+              <DialogTitle>
+                Gestión de Salones - {cursoParaGestionSalones?.etapaFormativaNombre} ({cursoParaGestionSalones?.cicloNombre})
+              </DialogTitle>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6"
+                onClick={handleCloseGestionSalones}
+                aria-label="Cerrar modal"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          </DialogHeader>
+          <div className="py-4">
+            {/* Lista de revisores asignados */}
+            <div className="mb-6">
+              <h3 className="text-sm font-semibold mb-3">Revisores asignados:</h3>
+              <div className="flex flex-wrap gap-2">
+                {cursoParaGestionSalones && 
+                  revisoresAsignados
+                    .filter((rev) => rev.etapaFormativaXCicloId === cursoParaGestionSalones.id)
+                    .map((revisor) => (
+                      <Badge
+                        key={revisor.id}
+                        variant="secondary"
+                        className="px-3 py-1.5 text-sm flex items-center gap-2"
+                      >
+                        <span>
+                          {revisor.nombres} {revisor.primerApellido} {revisor.segundoApellido}
+                        </span>
+                        <button
+                          onClick={() => handleEliminarRevisor(revisor.id, cursoParaGestionSalones.id)}
+                          className="ml-1 hover:bg-destructive/20 rounded-full p-0.5 transition-colors"
+                          aria-label={`Eliminar ${revisor.nombres} ${revisor.primerApellido}`}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    ))}
+              </div>
+              {cursoParaGestionSalones &&
+                revisoresAsignados.filter(
+                  (rev) => rev.etapaFormativaXCicloId === cursoParaGestionSalones.id
+                ).length === 0 && (
+                  <p className="text-sm text-muted-foreground italic">
+                    No hay revisores asignados a este curso.
+                  </p>
+                )}
+            </div>
+
+            {/* Aquí irá el contenido adicional del modal */}
+            <div className="border-t pt-4">
+              <p className="text-sm text-muted-foreground">
+                Contenido adicional de gestión de salones...
+              </p>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

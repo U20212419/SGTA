@@ -360,34 +360,26 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION asignar_revisor(
-    p_curso_id INTEGER,
-    p_usuario_rol_id INTEGER
-)
-RETURNS VOID
-LANGUAGE plpgsql
-AS $$
-DECLARE
-    existe INTEGER;
+CREATE OR REPLACE FUNCTION asignar_revisor(p_curso_id integer, p_usuario_rol_id integer)
+ RETURNS void
+ LANGUAGE plpgsql
+AS $function$
 BEGIN
-    SELECT 1 INTO existe
-    FROM etapa_formativa_x_ciclo_x_usuario_rol
-    WHERE etapa_formativa_x_ciclo_id = p_curso_id
-      AND usuario_rol_id = p_usuario_rol_id;
-
-    IF existe IS NOT NULL THEN
-        RAISE EXCEPTION 'Ya existe un revisor con usuario_rol_id=% para el curso etapa_formativa_x_ciclo_id=%', p_usuario_rol_id, p_curso_id;
-    END IF;
-
-    INSERT INTO etapa_formativa_x_ciclo_x_usuario_rol (
-        etapa_formativa_x_ciclo_id,
-        usuario_rol_id
-    ) VALUES (
-        p_curso_id,
-        p_usuario_rol_id
-    );
+  INSERT INTO etapa_formativa_x_ciclo_x_usuario_rol (
+      etapa_formativa_x_ciclo_id,
+      usuario_rol_id,
+      activo
+  )
+  VALUES (p_curso_id, p_usuario_rol_id, TRUE)
+  ON CONFLICT (etapa_formativa_x_ciclo_id, usuario_rol_id)
+  DO UPDATE
+    SET activo = TRUE,
+        fecha_modificacion = now()
+   WHERE COALESCE(etapa_formativa_x_ciclo_x_usuario_rol.activo, FALSE) = FALSE;
 END;
-$$;
+$function$
+;
+
 
 CREATE OR REPLACE FUNCTION listar_revisores_por_carrera(p_carrera_id INTEGER)
 RETURNS TABLE (

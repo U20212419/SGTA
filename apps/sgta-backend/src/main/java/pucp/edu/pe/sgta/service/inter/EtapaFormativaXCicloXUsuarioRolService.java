@@ -7,5 +7,6 @@ import java.util.List;
 public interface EtapaFormativaXCicloXUsuarioRolService {
 
     void asignarRevisor(Integer cursoId, Integer revisorId, String cognitoId);
+    void desasignarRevisor(Integer cursoId, Integer revisorId, String cognitoId);
     List<UsuarioRolRevisorDto> listarRevisoresXCarreraCicloActivo(Integer carreraId);
 }
