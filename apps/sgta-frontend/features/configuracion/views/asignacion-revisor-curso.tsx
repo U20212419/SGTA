@@ -236,15 +236,15 @@ const AsignacionRevisorCursoPage: React.FC = () => {
       <Card className="mb-6">
         <CardContent>
           <div className="w-full overflow-x-auto">
-            <Table className="min-w-[900px] w-full table-fixed">
+            <Table className="min-w-[900px] w-full">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-1/32"></TableHead>
-                  <TableHead className="w-29/32 text-left">
+                  <TableHead className="w-12 min-w-12"></TableHead>
+                  <TableHead className="min-w-[300px] text-left">
                     Nombre del curso
                   </TableHead>
-                  <TableHead className="w-1/16 text-left">Ciclo</TableHead>
-                  <TableHead className="w-1/4 text-left">
+                  <TableHead className="w-40 min-w-40 text-left">Ciclo</TableHead>
+                  <TableHead className="min-w-[250px] text-left">
                     Revisores asignados
                   </TableHead>
                 </TableRow>
@@ -267,7 +267,7 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                     );
                     return (
                       <TableRow key={curso.id}>
-                        <TableCell>
+                        <TableCell className="w-12">
                           <Checkbox
                             checked={cursoSeleccionado?.id === curso.id}
                             onCheckedChange={() => handleSelectCurso(curso)}
@@ -277,13 +277,13 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                         <TableCell className="text-left">
                           {curso.etapaFormativaNombre}
                         </TableCell>
-                        <TableCell className="text-left">
+                        <TableCell className="text-left w-40">
                           {curso.cicloNombre}
                         </TableCell>
                         <TableCell className="text-left">
                           {revisoresCurso.length > 0 ? (
                             <div className="flex items-center gap-2">
-                              <span>
+                              <span className="truncate">
                                 {revisoresCurso[0].nombres}{" "}
                                 {revisoresCurso[0].primerApellido}
                                 {revisoresCurso.length > 1 && (
@@ -350,10 +350,10 @@ const AsignacionRevisorCursoPage: React.FC = () => {
       <Card>
         <CardContent>
           <div className="w-full overflow-x-auto">
-            <Table className="min-w-[700px] w-full table-fixed">
+            <Table className="min-w-[1100px] w-full">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-1/16">
+                  <TableHead className="w-12 min-w-12">
                     <Checkbox
                       checked={
                         revisoresSeleccionados !== null &&
@@ -366,13 +366,13 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                       id="select-all-checkbox"
                     />
                   </TableHead>
-                  <TableHead className="w-37/288">Código PUCP</TableHead>
-                  <TableHead className="w-37/288">Nombres</TableHead>
-                  <TableHead className="w-37/288">Primer Apellido</TableHead>
-                  <TableHead className="w-37/288">Segundo Apellido</TableHead>
-                  <TableHead className="w-1/6">Correo</TableHead>
-                  <TableHead className="w-37/288">Rol</TableHead>
-                  <TableHead className="w-37/288">Carrera</TableHead>
+                  <TableHead className="w-28 min-w-28">Código PUCP</TableHead>
+                  <TableHead className="min-w-[120px]">Nombres</TableHead>
+                  <TableHead className="min-w-[120px]">Primer Apellido</TableHead>
+                  <TableHead className="min-w-[120px]">Segundo Apellido</TableHead>
+                  <TableHead className="min-w-[200px]">Correo</TableHead>
+                  <TableHead className="w-24 min-w-24">Rol</TableHead>
+                  <TableHead className="min-w-[150px]">Carrera</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -388,7 +388,7 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                 ) : (
                   revisoresFiltrados.map((revisor) => (
                     <TableRow key={revisor.id}>
-                      <TableCell>
+                      <TableCell className="w-12">
                         <Checkbox
                           checked={revisoresSeleccionados?.some(
                             (t) => t.id === revisor.id,
@@ -399,13 +399,13 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                           aria-label={`Seleccionar revisor ${revisor.nombres} ${revisor.primerApellido}`}
                         />
                       </TableCell>
-                      <TableCell>{revisor.codigoPucp}</TableCell>
-                      <TableCell>{revisor.nombres}</TableCell>
-                      <TableCell>{revisor.primerApellido}</TableCell>
-                      <TableCell>{revisor.segundoApellido}</TableCell>
-                      <TableCell>{revisor.correoElectronico}</TableCell>
-                      <TableCell>{revisor.rolNombre}</TableCell>
-                      <TableCell>{revisor.carreraNombre}</TableCell>
+                      <TableCell className="w-28">{revisor.codigoPucp}</TableCell>
+                      <TableCell className="truncate max-w-[120px]">{revisor.nombres}</TableCell>
+                      <TableCell className="truncate max-w-[120px]">{revisor.primerApellido}</TableCell>
+                      <TableCell className="truncate max-w-[120px]">{revisor.segundoApellido}</TableCell>
+                      <TableCell className="truncate max-w-[200px]">{revisor.correoElectronico}</TableCell>
+                      <TableCell className="w-24">{revisor.rolNombre}</TableCell>
+                      <TableCell className="truncate max-w-[150px]">{revisor.carreraNombre}</TableCell>
                     </TableRow>
                   ))
                 )}
