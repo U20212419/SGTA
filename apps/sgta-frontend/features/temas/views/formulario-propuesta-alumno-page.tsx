@@ -124,7 +124,7 @@ export default function FormularioPropuestaPage() {
         console.log("Payload para guardarSimilitudes:", similitudesPayload);
 
         const resSim = await axiosInstance.post(
-          `/temas/guardarSimilitudes`,
+          "/temas/guardarSimilitudes",
           similitudesPayload
         );
         if (!resSim.data) throw new Error("Error al guardar similitudes");
@@ -136,7 +136,7 @@ export default function FormularioPropuestaPage() {
       });
 
       setTimeout(() => {
-        router.push("/alumno/temas");
+        router.push("/alumno/temas/temas");
       }, 1000);
     } catch (err) {
       console.error(err);

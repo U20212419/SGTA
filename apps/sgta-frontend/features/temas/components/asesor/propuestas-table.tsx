@@ -2,7 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -20,6 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ContactoModal } from "@/features/temas/components/asesor/contacto-modal";
+import { PropuestasModal } from "@/features/temas/components/asesor/propuesta-modal";
 import {
   enlazarTesistasATemaPropuestoDirecta,
   fetchTemasPropuestosAlAsesor,
@@ -33,64 +34,13 @@ import {
   SubAreaConocimiento,
 } from "@/features/temas/types/propuestas/entidades";
 import axiosInstance from "@/lib/axios/axios-instance";
-import { CheckCircle, Eye, Mail, Send, X } from "lucide-react";
+import { CheckCircle, Eye, FileSearch2, Mail, Send, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast, Toaster } from "sonner";
-import { PropuestasModal } from "./propuesta-modal";
-
-// Datos de ejemplo
-/*const propuestasData = [
-  {
-    id: "1",
-    titulo:
-      "Desarrollo de un sistema de reconocimiento facial para control de acceso",
-    area: "Inteligencia Artificial",
-    estudiantes: ["Ana García", "Pedro López"],
-    codigos: ["20190123", "20190456"],
-    postulaciones: 3,
-    fechaLimite: "2023-12-15",
-    tipo: "general",
-    descripcion:
-      "Propuesta para desarrollar un sistema de reconocimiento facial utilizando técnicas de deep learning para control de acceso en instalaciones. El sistema debe ser capaz de identificar personas en tiempo real y mantener un registro de entradas y salidas.",
-    objetivos:
-      "Implementar un sistema de reconocimiento facial con una precisión superior al 95%. Desarrollar una interfaz de usuario intuitiva para la gestión de usuarios y registros. Integrar el sistema con hardware de control de acceso.",
-    metodologia:
-      "Se utilizará Python con las bibliotecas OpenCV y TensorFlow para el desarrollo del sistema. Se implementará una arquitectura basada en redes neuronales convolucionales (CNN) para el reconocimiento facial. Se realizarán pruebas con diferentes algoritmos y se evaluará su rendimiento.",
-    recursos: [
-      { nombre: "Propuesta detallada.pdf", tipo: "pdf", fecha: "2023-11-10" },
-      {
-        nombre: "Cronograma preliminar.xlsx",
-        tipo: "excel",
-        fecha: "2023-11-12",
-      },
-    ],
-  },
-  {
-    id: "2",
-    titulo:
-      "Análisis de sentimientos en redes sociales para detección de tendencias de mercado",
-    area: "Ciencia de Datos",
-    estudiantes: ["Carlos Mendoza"],
-    codigos: ["20180789"],
-    postulaciones: 2,
-    fechaLimite: "2023-12-20",
-    tipo: "directa",
-    descripcion:
-      "Propuesta para desarrollar un sistema de análisis de sentimientos en redes sociales que permita detectar tendencias de mercado y opiniones sobre productos o servicios. El sistema procesará datos de Twitter, Facebook e Instagram para generar insights valiosos para empresas.",
-    objetivos:
-      "Desarrollar un modelo de análisis de sentimientos con una precisión superior al 85%. Implementar un sistema de recolección de datos de redes sociales. Crear un dashboard para visualización de tendencias y sentimientos.",
-    metodologia:
-      "Se utilizarán técnicas de procesamiento de lenguaje natural (NLP) y aprendizaje automático para el análisis de sentimientos. Se implementará un sistema de recolección de datos mediante APIs de redes sociales. Se desarrollará un dashboard web para la visualización de resultados.",
-    recursos: [
-      {
-        nombre: "Propuesta de investigación.pdf",
-        tipo: "pdf",
-        fecha: "2023-11-05",
-      },
-    ],
-  },
-];*/
+import { buscarTemasSimilaresALaPropuesta } from "../../types/propuestas/data";
+import { TemaSimilar } from "../../types/propuestas/entidades";
+import { TemasSimilaresModal } from "./temas-similares-modal";
 
 // Obtener todas las áreas únicas para el filtro
 
@@ -127,6 +77,9 @@ export function PropuestasTable({
   // Estados para el modal de contacto
   const [isContactoModalOpen, setIsContactoModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [openSimilarDialog, setOpenSimilarDialog] = useState(false);
+  const [temasSimilares, setTemasSimilares] = useState<TemaSimilar[]>([]);
+  const [loading, setLoading] = useState(false);
 
   const router = useRouter();
 
@@ -288,6 +241,20 @@ export function PropuestasTable({
     setSelectedPropuesta(propuesta);
   };
 
+  const handleListarTemasSimilares = async (data : Proyecto_M) => {
+    if (!data || !data.id) return;
+    try {
+      setLoading(true);
+      const ts = await buscarTemasSimilaresALaPropuesta(data?.id);
+      setTemasSimilares(ts);
+      setOpenSimilarDialog(true);
+    } catch (error) {
+      console.error("Error al listar temas similares:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <>
       <Toaster position="bottom-right" richColors />
@@ -335,9 +302,13 @@ export function PropuestasTable({
                   <TableHead>Título</TableHead>
                   <TableHead>Área</TableHead>
                   <TableHead>Estudiante(s)</TableHead>
-                  <TableHead>Postulaciones</TableHead>
+                  {propuestasData && propuestasData.length > 0 && propuestasData[0].tipo === "general" ? (
+                    <TableHead>Postulaciones</TableHead>
+                  ) : (
+                    <></>
+                  )}
                   <TableHead>Fecha límite</TableHead>
-                  <TableHead>Tipo</TableHead>
+                  {/*<TableHead>Tipo</TableHead>*/}
                   <TableHead className="text-center">Acción</TableHead>
                 </TableRow>
               </TableHeader>
@@ -354,7 +325,7 @@ export function PropuestasTable({
                 ) : (
                   propuestasFiltradas?.map((propuesta) => (
                     <TableRow key={propuesta.id}>
-                      <TableCell className="font-medium max-w-xs truncate">
+                      <TableCell className="font-medium max-w-xs truncate" title={propuesta.titulo}>
                         {propuesta.titulo}
                       </TableCell>
                       <TableCell>
@@ -376,7 +347,10 @@ export function PropuestasTable({
                           )
                           .join(", ")}
                       </TableCell>
+                      {propuestasData && propuestasData.length > 0 && propuestasData[0].tipo === "general" ? (
                       <TableCell>
+                        {" "}
+                        {/*Se necesita ver la cantidad de asesores postulando (Pendiente)*/}
                         {propuesta.cantPostulaciones &&
                         propuesta.cantPostulaciones > 0 ? (
                           <Badge
@@ -388,7 +362,9 @@ export function PropuestasTable({
                         ) : (
                           <span>-</span>
                         )}
-                      </TableCell>
+                      </TableCell>)
+                      : (<></>)
+                      }
                       <TableCell>
                         {propuesta.fechaLimite ? (
                           new Date(propuesta.fechaLimite).toLocaleDateString()
@@ -396,7 +372,7 @@ export function PropuestasTable({
                           <p className="text-gray-500">Sin fecha</p>
                         )}
                       </TableCell>
-                      <TableCell>
+                      {/*<TableCell>
                         <Badge
                           variant="outline"
                           className={
@@ -407,7 +383,7 @@ export function PropuestasTable({
                         >
                           {propuesta.tipo === "directa" ? "Directa" : "General"}
                         </Badge>
-                      </TableCell>
+                      </TableCell>*/}
                       <TableCell className="text-right">
                         <div className="flex justify-center gap-2">
                           {/* Botón para Ver Detalles */}
@@ -417,6 +393,7 @@ export function PropuestasTable({
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => handleOpenDialog(propuesta)}
+                                title="Ver detalles"
                               >
                                 <Eye className="h-4 w-4" />
                                 <span className="sr-only">Ver detalles</span>
@@ -443,7 +420,7 @@ export function PropuestasTable({
                                 />
                               )}
                           </Dialog>
-                          
+
                           {/* Botón para Enviar Correo */}
                           <Button
                             variant="ghost"
@@ -453,6 +430,17 @@ export function PropuestasTable({
                           >
                             <Mail className="h-4 w-4 text-gray-600" />
                             <span className="sr-only">Enviar Correo</span>
+                          </Button>
+                            
+                          {/* Botón para Buscar temas similares */}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleListarTemasSimilares(propuesta)}
+                            title="Ver temas similares"
+                            disabled={loading}
+                          >
+                            <FileSearch2 className="h-4 w-4"/>
                           </Button>
 
                           {/* Botones Condicionales */}
@@ -466,6 +454,7 @@ export function PropuestasTable({
                                   onClick={() =>
                                     handlerPostularPropuesta(propuesta)
                                   }
+                                  title="Postular"
                                 >
                                   <Send className="h-4 w-4" />
                                   <span className="sr-only">Postular</span>
@@ -501,6 +490,7 @@ export function PropuestasTable({
                                     onClick={() =>
                                       handlerRechazarPropuesta(propuesta)
                                     }
+                                    title="Rechazar"
                                   >
                                     <X className="h-4 w-4" />
                                   </Button>
@@ -566,6 +556,28 @@ export function PropuestasTable({
           </div>
         )}
       </div>
+
+      <Dialog
+        open={openSimilarDialog}
+        onOpenChange={setOpenSimilarDialog}
+      >
+        <DialogContent className="max-w-xl p-0">
+          {temasSimilares.length === 0 ? (
+            <div className="w-full max-w-xl mx-auto p-6 bg-white rounded-sm">
+              <div className="flex items-center text-green-600 gap-2 font-semibold text-lg">
+                <CheckCircle className="h-6 w-6 text-green-600" />
+                <DialogTitle>No se han encontrado temas similares</DialogTitle>
+              </div>
+              <p className="text-sm text-muted-foreground mt-1 mb-4">
+                Hemos detectado que la propuesta no tiene similitudes con
+                ningún proyectos de fin de carrera existentes.
+              </p>
+            </div>
+          ) : (
+            <TemasSimilaresModal temasSilimares={temasSimilares} />
+          )}
+        </DialogContent>
+      </Dialog>  
 
       <ContactoModal
         isOpen={isContactoModalOpen}

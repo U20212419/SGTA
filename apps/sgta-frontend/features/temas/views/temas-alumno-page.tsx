@@ -71,7 +71,7 @@ const MisTemasPage = () => {
 
         // 1. Verificamos si hay tema comprometido y obtenemos el estado
         const resVerifica = await axiosInstance.get(
-          `/temas/verificarTemasComprometidosTesista`
+          "/temas/verificarTemasComprometidosTesista"
         );
         if (!resVerifica.data)
           throw new Error("Error verificando tema comprometido");
