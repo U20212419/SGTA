@@ -51,4 +51,9 @@ public interface EmailService {
      * Envía una notificación al asesor cuando recibe una propuesta directa.
      */
     void enviarNotificacionPropuestaDirecta(String emailAsesor, String nombreAsesor, String tituloPropuesta, String listaAlumnos, String resumen);
+
+    /**
+     * Envía una notificación al asesor cuando se corrige una observación.
+     */
+    void enviarNotificacionCorreccionObservación(String emailAsesor, String nombreAsesor, String listaAlumnos, String nombreEntregable, String nombreDocumento);
 }
