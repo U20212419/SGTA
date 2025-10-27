@@ -30,13 +30,16 @@ interface SolicitudApiResponse {
   usuarios: UsuarioSolicitud[];
 }
 
-export function ObservacionesAlumnoView() {
+interface ObservacionesAlumnoViewInteface{
+  temaId: number;
+}
+
+export function ObservacionesAlumnoView({ temaId }: ObservacionesAlumnoViewInteface) {
   const router = useRouter();
   const { idToken } = useAuthStore();
   const [observaciones, setObservaciones] = useState<ObservacionV2[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const temaId = 99; 
 
   useEffect(() => {
     const fetchObservaciones = async () => {

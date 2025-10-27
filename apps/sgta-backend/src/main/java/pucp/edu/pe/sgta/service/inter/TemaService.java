@@ -181,7 +181,7 @@ public interface TemaService {
     ) ;
 
 	List<SolicitudInscripcionTemaDto> listarCompletoSolicitudInscripcionTemas(
-            String titulo,
+			String titulo,
             String estadoNombre,
             Integer carreraId,
             String nombreUsuario,

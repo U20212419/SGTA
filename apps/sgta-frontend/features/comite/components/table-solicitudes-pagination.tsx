@@ -23,10 +23,11 @@ import Link from "next/link";
 
 
 import { EstadoTemaNombre } from "../../temas/types/temas/enums";
-import { SolicitudInscripcionTema } from "../../temas/types/solicitudes/entities";
+import { SolicitudInscripcionTema, SolicitudStatus } from "../../temas/types/solicitudes/entities";
 import { joinUsersSolicitudesInscripcionTemas, usuarioCoincideConBusquedaSolicitudInscripcionTema } from "../lib/lib";
-import { mapNameEstadoTemaToEstadoSolicitud, mapStyleEstadoInscripcionTemaSolicitud } from "@/features/temas/types/solicitudes/lib";
+import { mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema, mapNameEstadoTemaToEstadoSolicitudInscripcionTema, mapStyleEstadoInscripcionTemaSolicitud, mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema } from "@/features/temas/types/solicitudes/lib";
 import { rolSolicitudTema } from "../dtos/RolSolicitudTemaDto";
+import { EstadoSolicitud } from "@/features/temas/types/solicitudes/enums";
 
 
 
@@ -113,9 +114,9 @@ export function SolicitudesInscripcionTemaTable({
         <TableCell>
           <Badge
             variant="outline"
-            className={mapStyleEstadoInscripcionTemaSolicitud(sol.estadoNombre as EstadoTemaNombre)}
+            className={mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(sol.estadoTemaNombre, sol.estadoSolicitudNombre, sol.observacionSolicitud.trim() !== "")}
           >
-            {titleCase(mapNameEstadoTemaToEstadoSolicitud(sol.estadoNombre as EstadoTemaNombre))}
+            {titleCase(mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(sol.estadoTemaNombre, sol.estadoSolicitudNombre, sol.observacionSolicitud.trim() !== ""))}
           </Badge>
         </TableCell>
 
@@ -125,7 +126,7 @@ export function SolicitudesInscripcionTemaTable({
             {/* Ver detalles */}
             <TooltipProvider>
               {[EstadoTemaNombre.INSCRITO, EstadoTemaNombre.OBSERVADO].includes(
-                sol.estadoNombre as EstadoTemaNombre,
+                sol.estadoTemaNombre as EstadoTemaNombre,
               ) ? (
                 <Tooltip>
                   <TooltipTrigger asChild>

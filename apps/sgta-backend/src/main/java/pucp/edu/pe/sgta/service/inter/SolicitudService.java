@@ -25,7 +25,7 @@ public interface SolicitudService {
     AprobarSolicitudCambioAsesorResponseDto aprobarSolicitudCambioAsesor(Integer solicitudId, String response);
     void crearSolicitudAprobacionTema(Tema tema);
     SolicitudTemaDto findAllSolicitudesByTema(Integer temaId, int page, int size);
-    SolicitudTemaDetalleDto findInformacionSolicitudTemaPorSolicitud(Integer solicitudId);
+    SolicitudTemaDetalleDto findInformacionSolicitudTemaPorSolicitud(Integer solicitudId, Integer usuarioId);
     void atenderSolicitudTemaInscrito(SolicitudTemaDto solicitudAtendida, String usuarioId);
     pucp.edu.pe.sgta.dto.asesores.SolicitudCambioAsesorDto registrarSolicitudCambioAsesor(pucp.edu.pe.sgta.dto.asesores.SolicitudCambioAsesorDto solicitud, String cognitoId);
     List<SolicitudCambioAsesorResumenDto> listarResumenSolicitudCambioAsesorUsuario(Integer idUsuario, String rolSolicitud);

@@ -33,8 +33,8 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Integer>, 
             @Param("offset_val") Integer offset,
             @Param("limit_val") Integer limit);
     
-    @Query(value = "SELECT * FROM buscar_informacion_solicitud_por_solicitud_id(:p_solicitud_id)", nativeQuery = true)
-    List<Object[]> findInformacionSolicitudTemaPorSolicitudWithProcedure(@Param("p_solicitud_id") Integer solicitudId);
+    @Query(value = "SELECT * FROM buscar_informacion_solicitud_por_solicitud_id(:p_solicitud_id, :p_usuario_id)", nativeQuery = true)
+    List<Object[]> findInformacionSolicitudTemaPorSolicitudWithProcedure(@Param("p_solicitud_id") Integer solicitudId, @Param("p_usuario_id") Integer usuarioId);
 
     @Query(value = "SELECT COUNT(*) FROM get_solicitudes_by_tema_count(:temaId)", nativeQuery = true)
     Integer countSolicitudesByTema(@Param("temaId") Integer temaId);

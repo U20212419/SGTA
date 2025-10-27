@@ -265,7 +265,6 @@ export async function fetchInformationSolicitudTema(
 ): Promise<SolicitudDetalle | null> {
   try {
     const data = await axiosInstance.get(`/solicitudes/consultarInformacionSolicitudTemaPorSolicitud//${solicitudId}`);
-    console.log(data);
     const dataArray =  data?.data?.changeRequests;
     if (dataArray?.length) {
       return dataArray[0];

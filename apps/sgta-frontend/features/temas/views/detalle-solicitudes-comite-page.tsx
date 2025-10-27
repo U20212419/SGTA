@@ -5,7 +5,6 @@ import { Dispatch, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast, Toaster } from "sonner";
 import { AccionesDetalleSoliTema } from "../components/comite/detalle-solicitud-tema/acciones-detalle-soli-tema";
-import { AnalisisSimilitudTema } from "../components/comite/detalle-solicitud-tema/analisis-similitud-tema";
 import { ComentariosDetalleSolicitudTema } from "../components/comite/detalle-solicitud-tema/comentarios-detalle-solicitud-tema";
 import { DialogSolicitudes } from "../components/comite/detalle-solicitud-tema/dialog-solicitudes";
 import {
@@ -33,6 +32,7 @@ import { EncabezadoDetalleSolicitudTemaComite } from "../components/comite/detal
 import { InfoDetalleSolicitudTemaComite } from "../components/comite/detalle-solicitud-tema/info-detalle-solicitud-tema-comite";
 import RevisionesComiteSolicitud from "../components/comite/detalle-solicitud-tema/solicitud-comite-revisiones";
 import axiosInstance from "@/lib/axios/axios-instance";
+import { AnalisisSimilitudTema } from "@/features/comite/components/analisis-similitud-tema";
 
 const actionToStateMap: Record<SolicitudAction, EstadoTemaNombre> = {
   Aprobada: EstadoTemaNombre.REGISTRADO,
@@ -294,6 +294,7 @@ export default function DetalleSolicitudesComitePage({
               solicitudId={solicitud.id}
               revissions={revisions}
               setUpdateRevissions={setUpdateRevissions}
+              canRegisterComment={solicitud.estado.includes("PENDIENTE")}
             />
           </div>
 

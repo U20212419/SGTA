@@ -22,6 +22,7 @@ public class SolicitudTemaDetalleDto {
     private String resumen;
     private String metodologia;
     private String objetivos;
+    private ZonedDateTime fechaCreacion;
     private LocalDate fechaLimite;
     private ZonedDateTime fechaModificacion;
     private String requisitos;
@@ -31,6 +32,8 @@ public class SolicitudTemaDetalleDto {
     private String estadoSolicitud;
     private String estadoTema;
     private String tipoSolicitud;
+    private String observacionSolicitud;
+    private Boolean realizaAprobaciones;
     private List<SubareaInfo> subareas;
     private List<AsesorInfo> asesores;
     private List<TesistaInfo> tesistas;

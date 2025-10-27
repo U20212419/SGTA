@@ -139,114 +139,70 @@ export function ObservacionesCard({ observaciones }: { observaciones: Observacio
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div
-          className="bg-white border border-gray-200 rounded-lg p-4 mb-4 shadow-sm flex-col"
-        >
-          <div className="font-semibold text-sm text-yellow-500 mb-1">
-              Observaciones de cambio de título
-          </div>
-          <div>
-            {observaciones.filter(item => item.tipo_solicitud === "Solicitud de cambio de título").map((obs) => (
-                <div key={obs.solicitud_id}>
-                  <div className="italic text-xs text-gray-500">
-                    {obs.remitente.nombres} {obs.remitente.primer_apellido} -{" "}
-                    {new Date(obs.fecha_creacion).toLocaleDateString()}
-                  </div>
-                  <input
-                    value={obs.descripcion}
-                    disabled
-                    className="text-black text-sm mb-2 px-2 py-3 border-2 rounded-xl w-full block break-words"
-                  />
-                </div>
-            ))}
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1 mt-2">Título del Tema</label>
-            <input
-              className="border rounded-md px-2 py-1 w-full text-sm"
-              value={nuevoTitulo}
-              onChange={(e) => setNuevoTitulo(e.target.value)}
-            />
-          </div>
-        </div>
-        <div
-            className="bg-white border border-gray-200 rounded-lg p-4 mb-4 shadow-sm"
-        >
-          <div className="font-semibold text-sm text-yellow-500 mb-1">
-              Observaciones de cambio de resumen
-          </div>
-          <div>
-            {observaciones.filter(item => item.tipo_solicitud === "Solicitud de cambio de resumen").map((obs) => (
-                <div key={obs.solicitud_id}>
-                  <div className="text-sm mb-2">{obs.descripcion}</div>
-                  <div className="italic text-xs text-gray-500">
-                    {obs.remitente.nombres} {obs.remitente.primer_apellido} -{" "}
-                    {new Date(obs.fecha_creacion).toLocaleDateString()}
-                  </div>
-                  <input
-                    value={obs.descripcion}
-                    disabled
-                    className="text-black text-sm mb-2 px-2 py-3 border-2 rounded-xl w-full block break-words"
-                  />
-                </div>
-                
-              ))}
-          </div>
-          <label className="block text-sm font-medium mb-1 mt-2">Resumen del Tema</label>
-          <input
-            id={"NuevoResumen"}
-            className="border rounded-md px-2 py-1 w-full text-sm resize-none"
-            value={nuevoResumen}
-            onChange={(e) => setNuevoResumen(e.target.value)}
-            onInput={(e) => {
-              const target = e.currentTarget;
-              target.style.height = "auto";
-              target.style.height = `${target.scrollHeight}px`;
-            }}
-          />
-        </div>
-        
-        {/* {observaciones.map((obs) => (
+        {observaciones.filter(item => item.tipo_solicitud === "Solicitud de cambio de título")?.length > 0 &&
           <div
-            key={obs.solicitud_id}
-            className="bg-white border border-gray-200 rounded-lg p-4 mb-4 shadow-sm"
+            className="bg-white border border-gray-200 rounded-lg p-4 mb-4 shadow-sm flex-col"
           >
             <div className="font-semibold text-sm text-yellow-500 mb-1">
-              {obs.tipo_solicitud}
+                Observaciones de cambio de título
             </div>
-            <div className="text-sm mb-2">{obs.descripcion}</div>
-            <div className="italic text-xs text-gray-500">
-              {obs.remitente.nombres} {obs.remitente.primer_apellido} -{" "}
-              {new Date(obs.fecha_creacion).toLocaleDateString()}
+            <div>
+              {observaciones.filter(item => item.tipo_solicitud === "Solicitud de cambio de título").map((obs) => (
+                  <div key={obs.solicitud_id}>
+                    <div className="italic text-xs text-gray-500">
+                      {obs.remitente.nombres} {obs.remitente.primer_apellido} -{" "}
+                      {new Date(obs.fecha_creacion).toLocaleDateString()}
+                    </div>
+                    <div className="text-black text-sm mb-2 px-2 py-3 rounded-xl w-full block break-words">{obs.descripcion}</div>
+                  </div>
+              ))}
             </div>
-            {modoEdicion && tema && obs.tipo_solicitud === "Solicitud de cambio de título" && (
-              <div>
-                <label className="block text-sm font-medium mb-1 mt-2">Título del Tema</label>
-                <input
-                  className="border rounded-md px-2 py-1 w-full text-sm"
-                  value={nuevoTitulo}
-                  onChange={(e) => setNuevoTitulo(e.target.value)}
-                />
-              </div>
-            )}
-            {modoEdicion && tema && obs.tipo_solicitud === "Solicitud de cambio de resumen" && (
-              <div>
-                <label className="block text-sm font-medium mb-1 mt-2">Resumen del Tema</label>
-                <textarea
-                  className="border rounded-md px-2 py-1 w-full text-sm resize-none"
-                  value={nuevoResumen}
-                  onChange={(e) => setNuevoResumen(e.target.value)}
-                  rows={2}
-                  onInput={(e) => {
-                    const target = e.currentTarget;
-                    target.style.height = "auto";
-                    target.style.height = `${target.scrollHeight}px`;
-                  }}
-                />
-              </div>
-            )}
+            <div>
+              <label className="block text-sm font-medium mb-1 mt-2">Título del Tema</label>
+              <input
+                className="border rounded-md px-2 py-1 w-full text-sm"
+                value={nuevoTitulo}
+                onChange={(e) => setNuevoTitulo(e.target.value)}
+              />
+            </div>
           </div>
-        ))} */}
+        }
+        
+        
+        {observaciones.filter(item => item.tipo_solicitud === "Solicitud de cambio de resumen")?.length > 0 &&
+          <div
+              className="bg-white border border-gray-200 rounded-lg p-4 mb-4 shadow-sm"
+          >
+            <div className="font-semibold text-sm text-yellow-500 mb-1">
+                Observaciones de cambio de resumen
+            </div>
+            <div>
+              {observaciones.filter(item => item.tipo_solicitud === "Solicitud de cambio de resumen").map((obs) => (
+                  <div key={obs.solicitud_id}>
+                    <div className="text-sm mb-2">{obs.descripcion}</div>
+                    <div className="italic text-xs text-gray-500">
+                      {obs.remitente.nombres} {obs.remitente.primer_apellido} -{" "}
+                      {new Date(obs.fecha_creacion).toLocaleDateString()}
+                    </div>
+                    <div className="text-black text-sm mb-2 px-2 py-3 border-2 rounded-xl w-full block break-words">{obs.descripcion}</div>
+                  </div>
+                  
+                ))}
+            </div>
+            <label className="block text-sm font-medium mb-1 mt-2">Resumen del Tema</label>
+            <input
+              id={"NuevoResumen"}
+              className="border rounded-md px-2 py-1 w-full text-sm resize-none"
+              value={nuevoResumen}
+              onChange={(e) => setNuevoResumen(e.target.value)}
+              onInput={(e) => {
+                const target = e.currentTarget;
+                target.style.height = "auto";
+                target.style.height = `${target.scrollHeight}px`;
+              }}
+            />
+          </div>
+        }
 
 
       </CardContent>

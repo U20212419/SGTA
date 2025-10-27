@@ -14,10 +14,11 @@ import React, { JSX, useEffect, useMemo, useState, useCallback } from "react";
 interface Props {
   solicitudId: number;
   revissions: RequestRevission[];
-  setUpdateRevissions: (value: boolean) => void
+  setUpdateRevissions: (value: boolean) => void;
+  canRegisterComment: boolean;
 }
 
-export default function RevisionesComiteSolicitud({ solicitudId, revissions, setUpdateRevissions }: Readonly<Props>): JSX.Element {
+export default function RevisionesComiteSolicitud({ solicitudId, revissions, setUpdateRevissions, canRegisterComment }: Readonly<Props>): JSX.Element {
   // Estados del modal y formulario
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [nuevoComentario, setNuevoComentario] = useState<string>("");
@@ -91,6 +92,7 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, set
             </div>
 
             {/* Trigger del modal */}
+            { canRegisterComment && (
             <Dialog open={modalAbierto} onOpenChange={setModalAbierto}>
               <DialogTrigger asChild>
                 <Button size="sm">
@@ -142,7 +144,8 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, set
                   </div>
                 </DialogContent>
               
-            </Dialog>
+            </Dialog> )}
+          
           </div>
         </CardHeader>
 

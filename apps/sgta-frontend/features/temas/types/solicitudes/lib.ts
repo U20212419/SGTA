@@ -4,9 +4,11 @@ import {
   Solicitante,
   SolicitudInscripcionTema,
   SolicitudDetalle,
+  SolicitudType,
+  SolicitudStatus,
 } from "@/features/temas/types/solicitudes/entities";
 import {
-  EstadoSolicitud,
+  EstadoSolicitud as EstadoSolicitudInscripcionTema,
   TipoSolicitud,
 } from "@/features/temas/types/solicitudes/enums";
 import { ejemploSolicitanteCooasesor } from "@/features/temas/types/solicitudes/mock";
@@ -69,19 +71,103 @@ export async function getSolicitudTemaDetalle(
   return data;
 }
 
-export function mapNameEstadoTemaToEstadoSolicitud(estadoTema: string): EstadoSolicitud {
+export function mapNameEstadoTemaToEstadoSolicitudInscripcionTema(estadoTema: string): EstadoSolicitudInscripcionTema {
   switch (estadoTema) {
     case "INSCRITO":
-      return EstadoSolicitud.PENDIENTE;
+      return EstadoSolicitudInscripcionTema.PENDIENTE;
     case "REGISTRADO":
-      return EstadoSolicitud.ACEPTADA;
+      return EstadoSolicitudInscripcionTema.ACEPTADA;
     case "RECHAZADO":
-      return EstadoSolicitud.RECHAZADA;
+      return EstadoSolicitudInscripcionTema.RECHAZADA;
     case "OBSERVADO":
-      return EstadoSolicitud.OBSEVADA;
+      return EstadoSolicitudInscripcionTema.OBSEVADA;
     default:
-      return EstadoSolicitud.PENDIENTE;
+      return EstadoSolicitudInscripcionTema.PENDIENTE;
   }
+}
+
+
+export function mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(estadoTema: EstadoTemaNombre,  estadoSolicitud: SolicitudStatus, wasObservationCommentRegistered: boolean): EstadoSolicitudInscripcionTema {
+  switch (estadoTema) {
+    case EstadoTemaNombre.REGISTRADO:
+      if (estadoSolicitud === SolicitudStatus.RECHAZADA){
+        return EstadoSolicitudInscripcionTema.OBSEVADA;
+      }
+      return EstadoSolicitudInscripcionTema.ACEPTADA;
+    case EstadoTemaNombre.INSCRITO:
+      if (estadoSolicitud === SolicitudStatus.PENDIENTE){
+        return EstadoSolicitudInscripcionTema.PENDIENTE;
+      }
+      if (estadoSolicitud === SolicitudStatus.RECHAZADA){
+        return EstadoSolicitudInscripcionTema.OBSEVADA;
+      }
+      return EstadoSolicitudInscripcionTema.OBSEVADA;
+    case EstadoTemaNombre.OBSERVADO:
+      return EstadoSolicitudInscripcionTema.OBSEVADA;
+    case EstadoTemaNombre.RECHAZADO:
+      if (estadoSolicitud === SolicitudStatus.RECHAZADA && !wasObservationCommentRegistered){
+        return EstadoSolicitudInscripcionTema.RECHAZADA;
+      }
+      if (wasObservationCommentRegistered){
+        return EstadoSolicitudInscripcionTema.OBSEVADA;
+      }
+      return EstadoSolicitudInscripcionTema.PENDIENTE;
+    default:
+      return EstadoSolicitudInscripcionTema.PENDIENTE;
+  }
+}
+
+export function mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(estadoTema: EstadoTemaNombre, estadoSolicitud: SolicitudStatus, wasObservationCommentRegistered: boolean): string {
+  const stylePendienteStatus: string = "bg-purple-100 text-purple-800 hover:bg-purple-100";
+  const styleObservadoStatus: string = "bg-yellow-100 text-yellow-800 hover:bg-yellow-100";
+  const styleAceptadoStatus: string = "bg-green-100 text-green-800 hover:bg-green-100";
+  const styleRechazadoStatus: string = "bg-red-100 text-red-800 hover:bg-red-100";
+  switch (estadoTema) {
+    case EstadoTemaNombre.REGISTRADO:
+      if (estadoSolicitud === SolicitudStatus.RECHAZADA){
+        return styleObservadoStatus;
+      }
+      return styleAceptadoStatus;
+    case EstadoTemaNombre.INSCRITO:
+      if (estadoSolicitud === SolicitudStatus.PENDIENTE){
+        return stylePendienteStatus;
+      }
+      if (estadoSolicitud === SolicitudStatus.RECHAZADA){
+        return styleObservadoStatus;
+      }
+      return stylePendienteStatus;
+    case EstadoTemaNombre.OBSERVADO:
+      return styleObservadoStatus;
+    case EstadoTemaNombre.RECHAZADO:
+      if (estadoSolicitud === SolicitudStatus.RECHAZADA && !wasObservationCommentRegistered){
+        return styleRechazadoStatus;
+      }
+      if (wasObservationCommentRegistered){
+        return styleObservadoStatus;
+      }
+      return stylePendienteStatus;
+    default:
+      return stylePendienteStatus;
+  }
+}
+
+
+export function mapNameSolicitudTemaDetalleHeader(solicitudType: SolicitudType): string {
+  switch(solicitudType){
+    case SolicitudType.APROBACION_TEMA:
+      return "Solicitud de Aprobación de Tema";
+    case SolicitudType.CAMBIO_TITULO:
+      return "Solicitud de Cambio de Título";
+    case SolicitudType.CAMBIO_RESUMEN:
+      return "Solicitud de Cambio de Resumen";
+    case SolicitudType.CAMBIO_OBJETIVOS:
+      return "Solicitud de Cambio de Objetivos";
+    case SolicitudType.CAMBIO_AREAS:
+      return "Solicitud de Cambio de Área(s)";
+    case SolicitudType.CAMBIO_SUBAREAS:
+      return "Solicitud de Cambio de Subárea(s)";
+  }
+  return "";
 }
 
 export function mapStyleEstadoInscripcionTemaSolicitud(estado: EstadoTemaNombre): string {

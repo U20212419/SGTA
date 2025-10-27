@@ -412,9 +412,9 @@ public class SolicitudServiceImpl implements SolicitudService {
     }
 
     @Override
-    public SolicitudTemaDetalleDto findInformacionSolicitudTemaPorSolicitud(Integer solicitudId) {
+    public SolicitudTemaDetalleDto findInformacionSolicitudTemaPorSolicitud(Integer solicitudId, Integer usuarioId) {
         // La función SQL siempre retorna máximo 1 resultado (tiene LIMIT 1)
-        List<Object[]> solicitudesData = solicitudRepository.findInformacionSolicitudTemaPorSolicitudWithProcedure(solicitudId);
+        List<Object[]> solicitudesData = solicitudRepository.findInformacionSolicitudTemaPorSolicitudWithProcedure(solicitudId, usuarioId);
         
         // Validar si no hay resultados
         if (solicitudesData == null || solicitudesData.isEmpty()) {
@@ -433,6 +433,7 @@ public class SolicitudServiceImpl implements SolicitudService {
         String resumen = (String) row[3];
         String objetivos = (String) row[4];
         String requisitos = row[5] != null ? (String) row[5] : "";
+        String observacionSolicitud = (String) row[34];
         LocalDate fechaLimite = row[7] != null ? ((java.sql.Date) row[7]).toLocalDate() : null;
         Integer carreraId = (Integer) row[8];
         String cambio = (String) row[9];
@@ -440,6 +441,8 @@ public class SolicitudServiceImpl implements SolicitudService {
         String estadoSolicitud = (String) row[11];
         String tipoSolicitud = (String) row[12];
         String estadoTema = (String) row[31];
+        boolean realizaAprobaciones = (boolean) row[32];
+        ZonedDateTime fechaCreacion = null;
         ZonedDateTime fechaModificacion = null;
 
         // Inicializar arrays vacíos por defecto
@@ -721,7 +724,16 @@ public class SolicitudServiceImpl implements SolicitudService {
             if (row[6] != null) {
                 if (row[6] instanceof java.time.Instant) {
                     // Convertir Instant a ZonedDateTime con zona horaria del sistema
-                    fechaModificacion = ((java.time.Instant) row[6])
+                    fechaCreacion = ((java.time.Instant) row[6])
+                            .atZone(java.time.ZoneId.systemDefault());
+                }
+            }
+
+            
+            if (row[33] != null) {
+                if (row[33] instanceof java.time.Instant) {
+                    // Convertir Instant a ZonedDateTime con zona horaria del sistema
+                    fechaModificacion = ((java.time.Instant) row[33])
                             .atZone(java.time.ZoneId.systemDefault());
                 }
             }
@@ -792,7 +804,9 @@ public class SolicitudServiceImpl implements SolicitudService {
                 .resumen(resumen)
                 .metodologia("")
                 .objetivos(objetivos)
+                .fechaCreacion(fechaCreacion)
                 .fechaLimite(fechaLimite)
+                .fechaModificacion(fechaModificacion)
                 .requisitos(requisitos)
                 .carreraId(carreraId)
                 .cambio(cambio)
@@ -803,7 +817,9 @@ public class SolicitudServiceImpl implements SolicitudService {
                 .subareas(subareas)
                 .asesores(asesores)
                 .tesistas(tesistas)
-                .fechaModificacion(fechaModificacion)
+                .fechaModificacion(fechaCreacion)
+                .realizaAprobaciones(realizaAprobaciones)
+                .observacionSolicitud(observacionSolicitud)
                 .build();
     }
 

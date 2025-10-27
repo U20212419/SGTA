@@ -18,6 +18,8 @@ import pucp.edu.pe.sgta.dto.asesores.*;
 import pucp.edu.pe.sgta.dto.temas.SolicitudTemaDto;
 import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.SolicitudService;
+import pucp.edu.pe.sgta.service.inter.UsuarioService;
+
 import org.springframework.http.HttpStatus;
 
 import java.sql.SQLException;
@@ -28,6 +30,8 @@ import java.util.List;
 @RequestMapping("/solicitudes")
 public class SolicitudController {
 
+    @Autowired
+    private UsuarioService usuarioService;
     @Autowired
     private SolicitudService solicitudService;
     @Autowired
@@ -43,8 +47,11 @@ public class SolicitudController {
 
     @GetMapping("/consultarInformacionSolicitudTemaPorSolicitud/{id}")
 	public ResponseEntity<SolicitudTemaDetalleDto> getInformacionSolicitudTemaPorSolicitud(
-        @PathVariable Integer id){
-		return ResponseEntity.ok(solicitudService.findInformacionSolicitudTemaPorSolicitud(id));
+        @PathVariable Integer id,
+        HttpServletRequest request){    
+        String sub = jwtService.extractSubFromRequest(request);
+		UsuarioDto usuDto = usuarioService.findByCognitoId(sub);
+		return ResponseEntity.ok(solicitudService.findInformacionSolicitudTemaPorSolicitud(id, usuDto.getId()));
 	}
 
     @PostMapping("/atenderSolicitudTemaInscrito")

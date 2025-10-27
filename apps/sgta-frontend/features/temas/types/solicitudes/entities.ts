@@ -1,6 +1,6 @@
 import { Tema } from "../temas/entidades";
 import { EstadoTemaNombre } from "../temas/enums";
-import { TipoSolicitud } from "./enums";
+import { EstadoSolicitud as EstadoSolicitudNombre, TipoSolicitud } from "./enums";
 
 export interface SolicitudPendiente {
   id: number;
@@ -44,14 +44,16 @@ export interface SolicitudDetalle{
     metodologia: string,
     objetivos: string,
     fechaLimite: string,
+    fechaCreacion: string,
     fechaModificacion: string,
     requisitos: string,
     carreraId: number,
     cambio: string,
     justificacion: string,
-    estadoSolicitud: string,
+    estadoSolicitud: SolicitudStatus,
+    observacionSolicitud: string,
     estadoTema: string,
-    tipoSolicitud: string,
+    tipoSolicitud: SolicitudType,
     subareas: [
         {
             id: number,
@@ -59,7 +61,8 @@ export interface SolicitudDetalle{
         }
     ],
     asesores: SolicitudDetalleAsesor[],
-    tesistas: SolicitudDetalleTesista[]
+    tesistas: SolicitudDetalleTesista[],
+    realizaAprobaciones: boolean
 }
 
 
@@ -105,7 +108,9 @@ export interface SolicitudInscripcionTema {
   id: number,
   titulo: string,
   fechaCreacion: string,
-  estadoNombre: string,
+  estadoTemaNombre: EstadoTemaNombre,
+  estadoSolicitudNombre: SolicitudStatus,
+  observacionSolicitud: string,
   asesores: SolicitudInscripcionTemaAsesores[],
   tesistas: SolicitudInscripcionTemaTesistas[]
 }
@@ -124,6 +129,10 @@ export type SolicitudAction =
   | "Rechazada"
   | "Observada"
   | "Eliminada";
+
+export type SolicitudCambioTemaAction =
+  | "Aprobada"
+  | "Rechazada"
 
 export type TypeSolicitud = "titulo" | "resumen" | "no-enviar";
 
@@ -167,8 +176,21 @@ export enum SolicitudType {
   APROBACION_TEMA = "Aprobación de tema (por coordinador)",
   CAMBIO_TITULO = "Solicitud de cambio de título",
   CAMBIO_RESUMEN = "Solicitud de cambio de resumen",
+  CAMBIO_OBJETIVOS = "Solicitud de cambio de objetivos",
+  CAMBIO_AREAS = "Solicitud de cambio de área",
+  CAMBIO_SUBAREAS = "Solicitud de cambio de subárea",
   CESE_ASESORIA = "Cese de asesoria (por alumno)",
 }
+
+export enum SolicitudStatus {
+  PENDIENTE = "PENDIENTE",
+  ACEPTADA = "ACEPTADA",
+  RECHAZADA = "RECHAZADA",
+  PENDIENTE_ACEPTACION_ASESOR = "PENDIENTE_ACEPTACION_ASESOR",
+  ACEPTACION_AUTOMATICA = "ACEPTACION_AUTOMATICA",
+  PREACEPTADA = "PREACEPTADA",
+}
+
 
 export interface User {
   usuario_solicitud_id: number;

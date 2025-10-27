@@ -15,31 +15,50 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { SolicitudAction, TypeSolicitud } from "@/features/temas/types/solicitudes/entities";
+import { SolicitudAction, SolicitudCambioTemaAction, TypeSolicitud } from "@/features/temas/types/solicitudes/entities";
 import { Check, Eye, Info, Trash2, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ComentariosDetalleSolicitudTema } from "./comentarios-detalle-solicitud-tema";
 
-type AccionKey = "aprobar" | "rechazar" | "observar" | "eliminar";
+type AccionKeyInscripcionTema = "aprobar" | "rechazar" | "observar" | "eliminar";
+type AccionKeySolicitudTema = "aprobar" | "rechazar";
 type EstadoAccion = { show?: boolean; disabled?: boolean };
-type AccionesConfig = Record<AccionKey, EstadoAccion>;
+type AccionesTemaConfig = Record<AccionKeyInscripcionTema, EstadoAccion>;
+type AccionesSolicitudConfig = Record<AccionKeySolicitudTema, EstadoAccion>;
 
 interface AccionesDetalleSoliTemaProps {
-  dialogAbierto: AccionKey | "";
-  setDialogAbierto: (d: AccionKey | "") => void;
-  handleAccion: (accion: SolicitudAction) => void;
-  accionesConfig?: AccionesConfig;
+  dialogAbierto: AccionKeyInscripcionTema | "";
+  setDialogAbierto: (d: AccionKeyInscripcionTema | "") => void;
+  handleAccionSolicitudInscripcion: (accion: SolicitudAction) => void;
+  handleAccionSolicitudCambio: (accion: SolicitudCambioTemaAction) => void;
+  comentario: string;
+  setComentario: (value: string) => void;
+  errorComentario: string;
+  setErrorComentario: (value: string) => void;
+  tipoSolicitud: TypeSolicitud;
+  setTipoSolicitud: (value: TypeSolicitud) => void;
+  errorTipoSolicitud: string;
+  setErrorTipoSolicitud: (value: string) => void;
+  accionesConfig?: AccionesTemaConfig;
+  accionesAprobarSolicitudConfig?: AccionesSolicitudConfig;
   loading?: boolean;
+  
 }
 
-const defaultConfig: AccionesConfig = {
+const defaultAccionesTemaConfig: AccionesTemaConfig = {
   aprobar: { show: true, disabled: false },
   rechazar: { show: true, disabled: false },
   observar: { show: true, disabled: false },
   eliminar: { show: true, disabled: false },
 };
 
-const tooltips: Record<AccionKey, string> = {
+
+const defaultAccionesSolicitudTemaConfig: AccionesSolicitudConfig = {
+  aprobar: { show: true, disabled: false },
+  rechazar: { show: true, disabled: false }
+};
+
+const tooltipsInscripcionTema: Record<AccionKeyInscripcionTema, string> = {
   observar:
     "Para observar el tema debe crear una solicitud de cambio de título o resumen.",
   aprobar:
@@ -50,20 +69,43 @@ const tooltips: Record<AccionKey, string> = {
     "Desactiva el tema, se libera al asesor y a los tesistas. No se envían solicitudes de cambios.",
 };
 
+const tooltipsSolicitudTema: Record<AccionKeySolicitudTema, string> = {
+  aprobar:
+    "Aprueba la solicitud y el cambio en el tema será efectuado.",
+  rechazar:
+    "Rechaza la solicitud e indica el motivo de rechazo de la solicitud.",
+  
+};
+
 export const AccionesDetalleSoliTema: React.FC<
   AccionesDetalleSoliTemaProps
 > = ({
   dialogAbierto,
   setDialogAbierto,
-  handleAccion,
-  accionesConfig = defaultConfig,
+  handleAccionSolicitudInscripcion,
+  handleAccionSolicitudCambio,
+  comentario,
+  setComentario,
+  errorComentario,
+  setErrorComentario,
+  tipoSolicitud,
+  setTipoSolicitud,
+  errorTipoSolicitud,
+  setErrorTipoSolicitud,
+  accionesConfig = defaultAccionesTemaConfig,
+  accionesAprobarSolicitudConfig = defaultAccionesSolicitudTemaConfig,
   loading,
-}) => {
-  const config = { ...defaultConfig, ...accionesConfig };
-  const [comentario, setComentario] = useState("");
-  const [errorComentario, setErrorComentario] = useState("");
-  const [tipoSolicitud, setTipoSolicitud] = useState<TypeSolicitud>("no-enviar");
-  const [errorTipoSolicitud, setErrorTipoSolicitud] = useState("");
+  
+}) => {  
+  const configAccionesTema = { ...defaultAccionesTemaConfig, ...accionesConfig };
+  const configAccionesSolicitud = { ...defaultAccionesSolicitudTemaConfig, ...accionesAprobarSolicitudConfig };
+
+  useEffect(()=>{
+    setComentario("");
+    setTipoSolicitud("no-enviar" as TypeSolicitud);
+    setErrorComentario("");
+    setErrorTipoSolicitud("");
+  }, [setComentario, setTipoSolicitud, setErrorComentario, setErrorTipoSolicitud]);
 
   return (
     <Card>
@@ -72,33 +114,36 @@ export const AccionesDetalleSoliTema: React.FC<
       </CardHeader>
       <CardContent className="space-y-3">
         <TooltipProvider>
-          {/* Observar */}
-          {config.observar.show && (
+          {/* Observar solicitud de inscripcion de tema*/}
+          {configAccionesTema.aprobar.show &&
+            (
             <Dialog
               open={dialogAbierto === "observar"}
               onOpenChange={(o) => setDialogAbierto(o ? "observar" : "")}
             >
-              <div className="flex items-center gap-2">
-                <DialogTrigger asChild>
-                  <Button
-                    className="flex-1 bg-yellow-600 hover:bg-yellow-700"
-                  >
-                    <Eye className="w-4 h-4 mr-2" />
-                    Observar
-                  </Button>
-                </DialogTrigger>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span
-                      tabIndex={-1}
-                      className="inline-flex items-center justify-center rounded-md p-1"
+              {configAccionesTema.observar.show &&
+                <div className="flex items-center gap-2">
+                  <DialogTrigger asChild>
+                    <Button
+                      className="flex-1 bg-yellow-600 hover:bg-yellow-700"
                     >
-                      <Info className="w-4 h-4 text-muted-foreground" />
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>{tooltips.observar}</TooltipContent>
-                </Tooltip>
-              </div>
+                      <Eye className="w-4 h-4 mr-2" />
+                      Observar Tema
+                    </Button>
+                  </DialogTrigger>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span
+                        tabIndex={-1}
+                        className="inline-flex items-center justify-center rounded-md p-1"
+                      >
+                        <Info className="w-4 h-4 text-muted-foreground" />
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>{tooltipsInscripcionTema.observar}</TooltipContent>
+                  </Tooltip>
+                </div>
+              }
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Confirmar Observación</DialogTitle>
@@ -125,7 +170,7 @@ export const AccionesDetalleSoliTema: React.FC<
                     Cancelar
                   </Button>
                   <Button
-                    onClick={() => handleAccion("Observada")}
+                    onClick={() => handleAccionSolicitudInscripcion("Observada")}
                     disabled={loading || comentario.length === 0 || (tipoSolicitud !== "titulo" && tipoSolicitud !== "resumen")}
                   >
                     Confirmar
@@ -135,8 +180,8 @@ export const AccionesDetalleSoliTema: React.FC<
             </Dialog>
           )}
 
-          {/* Aprobar */}
-          {config.aprobar.show && (
+          {/* Aprobar solicitud de inscripcion de tema*/}
+          {configAccionesTema.aprobar.show && (
             <Dialog
               open={dialogAbierto === "aprobar"}
               onOpenChange={(o) => setDialogAbierto(o ? "aprobar" : "")}
@@ -145,10 +190,10 @@ export const AccionesDetalleSoliTema: React.FC<
                 <DialogTrigger asChild>
                   <Button
                     className="flex-1 bg-green-600 hover:bg-green-700"
-                    disabled={config.aprobar.disabled}
+                    disabled={configAccionesTema.aprobar.disabled}
                   >
                     <Check className="w-4 h-4 mr-2" />
-                    Aprobar
+                    Aprobar Tema
                   </Button>
                 </DialogTrigger>
                 <Tooltip>
@@ -160,7 +205,7 @@ export const AccionesDetalleSoliTema: React.FC<
                       <Info className="w-4 h-4 text-muted-foreground" />
                     </span>
                   </TooltipTrigger>
-                  <TooltipContent>{tooltips.aprobar}</TooltipContent>
+                  <TooltipContent>{tooltipsInscripcionTema.aprobar}</TooltipContent>
                 </Tooltip>
               </div>
               <DialogContent>
@@ -180,7 +225,7 @@ export const AccionesDetalleSoliTema: React.FC<
                   </Button>
                   <Button
                     className="bg-green-600 hover:bg-green-700"
-                    onClick={() => handleAccion("Aprobada")}
+                    onClick={() => handleAccionSolicitudInscripcion("Aprobada")}
                     disabled={loading}
                   >
                     Confirmar
@@ -190,8 +235,8 @@ export const AccionesDetalleSoliTema: React.FC<
             </Dialog>
           )}
 
-          {/* Rechazar */}
-          {config.rechazar.show && (
+          {/* Rechazar solicitud de inscripcion de tema*/}
+          {configAccionesTema.rechazar.show && (
             <Dialog
               open={dialogAbierto === "rechazar"}
               onOpenChange={(o) => setDialogAbierto(o ? "rechazar" : "")}
@@ -201,10 +246,10 @@ export const AccionesDetalleSoliTema: React.FC<
                   <Button
                     variant="destructive"
                     className="flex-1"
-                    disabled={config.rechazar.disabled}
+                    disabled={configAccionesTema.rechazar.disabled}
                   >
                     <X className="w-4 h-4 mr-2" />
-                    Rechazar
+                    Rechazar Tema
                   </Button>
                 </DialogTrigger>
                 <Tooltip>
@@ -216,7 +261,7 @@ export const AccionesDetalleSoliTema: React.FC<
                       <Info className="w-4 h-4 text-muted-foreground" />
                     </span>
                   </TooltipTrigger>
-                  <TooltipContent>{tooltips.rechazar}</TooltipContent>
+                  <TooltipContent>{tooltipsInscripcionTema.rechazar}</TooltipContent>
                 </Tooltip>
               </div>
               <DialogContent>
@@ -236,7 +281,7 @@ export const AccionesDetalleSoliTema: React.FC<
                   </Button>
                   <Button
                     variant="destructive"
-                    onClick={() => handleAccion("Rechazada")}
+                    onClick={() => handleAccionSolicitudInscripcion("Rechazada")}
                     disabled={loading}
                   >
                     Confirmar
@@ -245,6 +290,118 @@ export const AccionesDetalleSoliTema: React.FC<
               </DialogContent>
             </Dialog>
           )}
+
+          {/* Aprobar solicitud de cambio de tema*/}
+          {configAccionesSolicitud.aprobar.show && (
+            <Dialog
+              open={dialogAbierto === "aprobar"}
+              onOpenChange={(o) => setDialogAbierto(o ? "aprobar" : "")}
+            >
+              <div className="flex items-center gap-2">
+                <DialogTrigger asChild>
+                  <Button
+                    className="flex-1 bg-green-600 hover:bg-green-700"
+                    disabled={configAccionesSolicitud.aprobar.disabled}
+                  >
+                    <Check className="w-4 h-4 mr-2" />
+                    Aprobar Solicitud
+                  </Button>
+                </DialogTrigger>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span
+                      tabIndex={-1}
+                      className="inline-flex items-center justify-center rounded-md p-1"
+                    >
+                      <Info className="w-4 h-4 text-muted-foreground" />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{tooltipsSolicitudTema.aprobar}</TooltipContent>
+                </Tooltip>
+              </div>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Confirmar Aprobación</DialogTitle>
+                  <DialogDescription>
+                    ¿Seguro de aprobar esta solicitud?
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <Button
+                    variant="outline"
+                    onClick={() => setDialogAbierto("")}
+                    disabled={loading}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    className="bg-green-600 hover:bg-green-700"
+                    onClick={() => handleAccionSolicitudCambio("Aprobada")}
+                    disabled={loading}
+                  >
+                    Confirmar
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )}
+
+          {/* Rechazar solicitud de cambio de tema*/}
+          {configAccionesSolicitud.aprobar.show && (
+            <Dialog
+              open={dialogAbierto === "aprobar"}
+              onOpenChange={(o) => setDialogAbierto(o ? "aprobar" : "")}
+            >
+              <div className="flex items-center gap-2">
+                <DialogTrigger asChild>
+                  <Button
+                    variant="destructive"
+                    className="flex-1"
+                    disabled={configAccionesSolicitud.aprobar.disabled}
+                  >
+                    <X className="w-4 h-4 mr-2" />
+                    Rechazar Solicitud
+                  </Button>
+                </DialogTrigger>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span
+                      tabIndex={-1}
+                      className="inline-flex items-center justify-center rounded-md p-1"
+                    >
+                      <Info className="w-4 h-4 text-muted-foreground" />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{tooltipsSolicitudTema.rechazar}</TooltipContent>
+                </Tooltip>
+              </div>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Confirmar Rechazo</DialogTitle>
+                  <DialogDescription>
+                    ¿Seguro de rechazar esta solicitud?
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <Button
+                    variant="outline"
+                    onClick={() => setDialogAbierto("")}
+                    disabled={loading}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    onClick={() => handleAccionSolicitudCambio("Rechazada")}
+                    disabled={loading}
+                  >
+                    Confirmar
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )
+          }
         </TooltipProvider>
       </CardContent>
     </Card>

@@ -2040,7 +2040,8 @@ $$ LANGUAGE plpgsql;
 
 
 CREATE OR REPLACE FUNCTION buscar_informacion_solicitud_por_solicitud_id(
-    p_solicitud_id INT
+    p_solicitud_id INT,
+    p_usuario_id   INT
 )
 RETURNS TABLE (
     solicitud_id INTEGER,                               --0
@@ -2077,7 +2078,8 @@ RETURNS TABLE (
     tesistas_codigoPucp TEXT[],                         --28
     tesista_asignado BOOLEAN[],                         --29
     tema_id INTEGER,                                    --30
-    estado_tema TEXT                                    --31 (CORREGIDO: era TEXT[], ahora es TEXT)
+    estado_tema TEXT,                                   --31 (CORREGIDO: era TEXT[], ahora es TEXT)
+    realiza_aprobaciones BOOLEAN                        --32
 ) AS $$
 BEGIN
     RETURN QUERY
@@ -2299,8 +2301,22 @@ BEGIN
         ), ARRAY[]::BOOLEAN[]) AS tesista_asignado,
         
         t.tema_id,
-        et.nombre::TEXT AS estado_tema  -- CORREGIDO: ahora retorna TEXT en lugar de array
-        
+        et.nombre::TEXT AS estado_tema,  -- CORREGIDO: ahora retorna TEXT en lugar de array
+	  	EXISTS(
+		  select 1 from solicitud solsub
+		  join tema temsub
+		  on temsub.tema_id = solsub.tema_id
+		  join carrera carrsub
+		  on carrsub.carrera_id = temsub.carrera_id
+		  join usuario_carrera uscarr
+		  on uscarr.carrera_id = temsub.carrera_id
+		  join usuario_rol usrol
+		  on uscarr.usuario_id = usrol.usuario_id
+		  join rol rollist
+		  on usrol.rol_id = rollist.rol_id
+		  where (rollist.nombre = 'Coordinador' or (rollist.nombre = 'Miembro de Comité' and uscarr.es_coordinador))
+		  and uscarr.usuario_id = p_usuario_id and solsub.solicitud_id = p_solicitud_id
+	  	) AS realiza_aprobaciones
     FROM solicitud s
     LEFT JOIN tema t ON t.tema_id = s.tema_id
     LEFT JOIN estado_tema et ON t.estado_tema_id = et.estado_tema_id
@@ -4030,10 +4046,12 @@ RETURNS TABLE(
   tesistas_segundoApellido     	TEXT[],
   tesistas_correoElectronico    TEXT[],
   tesistas_codigoPucp     		TEXT[],
-  estado_nombre        			TEXT,
+  estado_tema_nombre        	TEXT,
   asesor_asignado      			BOOLEAN[],
   tesista_asignado     			BOOLEAN[],
-  tema_id     					INTEGER
+  tema_id     					INTEGER,
+  estado_solicitud_nombre		TEXT,
+  observacion_tema				TEXT
 )
 LANGUAGE SQL
 STABLE
@@ -4249,8 +4267,8 @@ SELECT
     ARRAY[]::TEXT[]
   ) AS tesistas_codigoPucp,
 
-  -- estado_nombre
-  et.nombre AS estado_nombre,
+  -- estado_tema_nombre
+  et.nombre AS estado_tema_nombre,
 
   -- asesor_asignado (array de booleanos)
   COALESCE((
@@ -4275,7 +4293,14 @@ SELECT
        AND rt.nombre ILIKE 'Tesista'
   ), ARRAY[]::BOOLEAN[]) AS tesista_asignado,
   
-  t.tema_id
+  -- tema_id
+  t.tema_id,
+
+  -- tema_id
+  essol.nombre as estado_solicitud_nombre,
+
+  -- observacion_tema
+  COALESCE(sol.respuesta, '') as observacion_tema
 
 FROM tema AS t
 
@@ -4292,11 +4317,36 @@ LEFT JOIN solicitud  AS sol
 LEFT JOIN tipo_solicitud AS tsol
   ON tsol.tipo_solicitud_id = sol.tipo_solicitud_id
 
+LEFT JOIN estado_solicitud as essol
+  ON essol.estado_solicitud_id = sol.estado_solicitud
+
 WHERE
   t.activo = TRUE
   AND tsol.nombre = 'Aprobación de tema (por coordinador)'
   AND (p_titulo = '' OR t.titulo ILIKE '%' || p_titulo || '%')
-  AND (p_estado_nombre = '' OR et.nombre ILIKE p_estado_nombre)
+  AND (
+    p_estado_nombre = ''
+    OR (
+	  p_estado_nombre ILIKE 'REGISTRADO'
+	  AND et.nombre ILIKE p_estado_nombre
+    )
+    OR (
+	  p_estado_nombre ILIKE 'INSCRITO'
+	  AND COALESCE(essol.nombre, '') = 'PENDIENTE'
+    )
+    OR (
+	  p_estado_nombre ILIKE 'OBSERVADO'
+	  AND (et.nombre = 'OBSERVADO'
+	  OR (essol.nombre = 'RECHAZADA' AND (sol.respuesta <> '' AND sol.respuesta IS NOT null))
+	  )
+    )
+	OR (
+	  p_estado_nombre ILIKE 'RECHAZADO'
+	  AND et.nombre = 'RECHAZADO'
+	  AND essol.nombre = 'RECHAZADA'
+	  AND (sol.respuesta = '' OR sol.respuesta IS null)
+    )
+  )
   AND (p_carrera_id IS NULL OR t.carrera_id = p_carrera_id)
   AND (
     p_nombre_usuario = ''
@@ -4345,6 +4395,7 @@ ORDER BY t.fecha_creacion DESC
 LIMIT   p_limit
 OFFSET  p_offset;
 $func$;
+
 
 
 CREATE OR REPLACE FUNCTION listar_areas_por_tema(
@@ -5240,6 +5291,159 @@ END;
 $$ LANGUAGE plpgsql;
 
 
+CREATE OR REPLACE FUNCTION crear_solicitud_cambio_tema_desde_coordinador(
+    p_tema_id               INTEGER,
+    p_id_usuario_creador    INTEGER,
+    p_comentario            TEXT,
+    p_tipo_solicitud_nombre TEXT
+) RETURNS VOID AS $$
+DECLARE
+    v_tipo_solicitud_id        INTEGER;
+    v_estado_solicitud_id      INTEGER;
+    v_rol_remitente_id         INTEGER;
+    v_rol_destinatario_id      INTEGER;
+    v_accion_pendiente_id      INTEGER;
+    v_sin_accion_pendiente_id  INTEGER;
+    v_rol_asesor_id            INTEGER;
+    v_rol_tesista_id           INTEGER;
+    v_solicitud_id             INTEGER;
+    v_descripcion              TEXT := COALESCE(p_comentario, p_tipo_solicitud_nombre);
+    rec_usuario                RECORD;
+BEGIN
+    -- 1) Obtener IDs de catálogos
+    SELECT ts.tipo_solicitud_id
+      INTO v_tipo_solicitud_id
+      FROM tipo_solicitud ts
+     WHERE ts.nombre = p_tipo_solicitud_nombre;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Tipo de solicitud no configurado: %', p_tipo_solicitud_nombre;
+    END IF;
+
+    SELECT es.estado_solicitud_id
+      INTO v_estado_solicitud_id
+      FROM estado_solicitud es
+     WHERE es.nombre = 'PENDIENTE';
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Estado de solicitud PENDIENTE no encontrado';
+    END IF;
+
+    SELECT rs.rol_solicitud_id
+      INTO v_rol_remitente_id
+      FROM rol_solicitud rs
+     WHERE rs.nombre = 'REMITENTE';
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Rol REMITENTE no encontrado';
+    END IF;
+
+    SELECT rs.rol_solicitud_id
+      INTO v_rol_destinatario_id
+      FROM rol_solicitud rs
+     WHERE rs.nombre = 'DESTINATARIO';
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Rol DESTINATARIO no encontrado';
+    END IF;
+
+    SELECT a.accion_solicitud_id
+      INTO v_accion_pendiente_id
+      FROM accion_solicitud a
+     WHERE a.nombre = 'PENDIENTE_ACCION';
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Acción PENDIENTE_ACCION no encontrada';
+    END IF;
+
+    SELECT a.accion_solicitud_id
+      INTO v_sin_accion_pendiente_id
+      FROM accion_solicitud a
+     WHERE a.nombre = 'SIN_ACCION';
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Acción SIN_ACCION no encontrada';
+    END IF;
+
+    -- Nuevos: roles Asesor y Tesista
+    SELECT r.rol_id
+      INTO v_rol_asesor_id
+      FROM rol r
+     WHERE r.nombre = 'Asesor';
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Rol Asesor no encontrado';
+    END IF;
+
+    SELECT r.rol_id
+      INTO v_rol_tesista_id
+      FROM rol r
+     WHERE r.nombre = 'Tesista';
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Rol Tesista no encontrado';
+    END IF;
+
+    -- 2) Insertar la solicitud
+    INSERT INTO solicitud (
+        descripcion,
+        tipo_solicitud_id,
+        tema_id,
+        estado_solicitud,
+        activo,
+        fecha_creacion,
+        estado
+    ) VALUES (
+        v_descripcion,
+        v_tipo_solicitud_id,
+        p_tema_id,
+        v_estado_solicitud_id,
+        TRUE,
+        NOW(),
+        1
+    )
+    RETURNING solicitud_id INTO v_solicitud_id;
+
+    -- 3) Enlazar al creador (rol REMITENTE)
+    INSERT INTO usuario_solicitud (
+        usuario_id,
+        solicitud_id,
+        comentario,
+        rol_solicitud,
+        accion_solicitud,
+        activo,
+        fecha_creacion
+    ) VALUES (
+        p_id_usuario_creador,
+        v_solicitud_id,
+        v_descripcion,
+        v_rol_remitente_id,
+        v_sin_accion_pendiente_id,
+        TRUE,
+        NOW()
+    );
+
+    -- 4) Enlazar solo a los usuarios asignados con rol Tesista o Asesor
+    FOR rec_usuario IN
+        SELECT ut.usuario_id
+          FROM usuario_tema ut
+         WHERE ut.tema_id   = p_tema_id
+           AND ut.activo    = TRUE
+           AND ut.rol_id   IN (v_rol_asesor_id, v_rol_tesista_id)
+    LOOP
+        INSERT INTO usuario_solicitud (
+            usuario_id,
+            solicitud_id,
+            comentario,
+            rol_solicitud,
+            accion_solicitud,
+            activo,
+            fecha_creacion
+        ) VALUES (
+            rec_usuario.usuario_id,
+            v_solicitud_id,
+            NULL,
+            v_rol_destinatario_id,
+            v_accion_pendiente_id,
+            TRUE,
+            NOW()
+        );
+    END LOOP;
+END;
+$$ LANGUAGE plpgsql;
+
 CREATE OR REPLACE FUNCTION registrar_revision_comite(
     p_solicitud_id INTEGER,
     p_usuario_id   INTEGER,
@@ -5778,6 +5982,105 @@ BEGIN
 			AND ts.nombre 				in	('Solicitud de cambio de título', 'Solicitud de cambio de resumen', 'Solicitud de cambio de objetivos')
         GROUP BY
             s.solicitud_id,
+            s.descripcion,
+            ts.nombre,
+            es.nombre,
+            s.tema_id,
+            s.fecha_creacion,
+            s.fecha_modificacion
+        ORDER BY s.fecha_creacion DESC
+    ) AS item;
+
+    RETURN resultado;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION listar_observaciones_solicitud_inscripcion_tema_por_tema(
+    p_tema_id 		INTEGER
+)
+RETURNS JSON
+LANGUAGE plpgsql
+AS $$
+DECLARE
+	v_carrera_id       			INTEGER;
+    v_responsables_comite_ids   INTEGER[];
+resultado          				JSON;
+BEGIN
+    -- 1) Obtener los ids de los responsables de comite
+    SELECT carrera_id
+  	INTO v_carrera_id
+  	FROM tema
+ 	WHERE tema_id = p_tema_id;
+
+    SELECT COALESCE(ARRAY(
+        SELECT usuario_id
+        FROM usuario_carrera
+        WHERE carrera_id = v_carrera_id
+          AND es_coordinador = true
+    ), ARRAY[]::INTEGER[])
+    INTO v_responsables_comite_ids;
+	
+    -- 2) Construir el JSON
+    SELECT COALESCE(JSON_AGG(item), '[]'::JSON)
+    INTO   resultado
+    FROM (
+        SELECT
+            us.solicitud_completada,
+			      s.solicitud_id,
+            s.descripcion,
+            ts.nombre      AS tipo_solicitud,
+            es.nombre      AS estado_solicitud,
+            s.tema_id,
+            s.fecha_creacion,
+            s.fecha_modificacion,
+            (
+                -- Todos los registros de usuario_solicitud activos para esta solicitud,
+                -- incluyendo datos del usuario
+                SELECT COALESCE(JSON_AGG(
+                    JSON_BUILD_OBJECT(
+                        'usuario_solicitud_id', us2.usuario_solicitud_id,
+                        'usuario_id',           us2.usuario_id,
+                        'nombres',              u2.nombres,
+                        'primer_apellido',      u2.primer_apellido,
+                        'segundo_apellido',     u2.segundo_apellido,
+                        'codigo',               u2.codigo_pucp,
+                        'accion_solicitud',     a2.nombre,
+                        'rol_solicitud',        rs.nombre,
+                        'comentario',           us2.comentario,
+                        'fecha_creacion',       us2.fecha_creacion,
+                        'fecha_modificacion',   us2.fecha_modificacion
+                    )
+                ), '[]'::JSON)
+                FROM usuario_solicitud us2
+                JOIN usuario          u2	ON 	us2.usuario_id      = u2.usuario_id
+                JOIN accion_solicitud a2 	ON 	us2.accion_solicitud = a2.accion_solicitud_id
+                JOIN rol_solicitud   rs		ON	us2.rol_solicitud    = rs.rol_solicitud_id
+                WHERE us2.solicitud_id 		=	s.solicitud_id
+			  	AND us2.activo       		=	TRUE
+            ) AS usuarios
+        FROM solicitud s
+        JOIN tipo_solicitud   ts ON s.tipo_solicitud_id = ts.tipo_solicitud_id
+        JOIN estado_solicitud es ON s.estado_solicitud  = es.estado_solicitud_id
+        JOIN usuario_solicitud us ON us.solicitud_id     = s.solicitud_id
+		JOIN tema t ON s.tema_id = t.tema_id
+        JOIN accion_solicitud a 	ON 	us.accion_solicitud = a.accion_solicitud_id
+		WHERE s.activo             		= 	TRUE
+	  		AND us.usuario_id        	= 	ANY(v_responsables_comite_ids)
+	  		AND us.activo            	= 	TRUE
+			AND t.tema_id				=	p_tema_id
+			AND t.activo				=	TRUE
+			AND ts.nombre 				in	('Solicitud de cambio de título', 'Solicitud de cambio de resumen', 'Solicitud de cambio de objetivos')
+			AND NOT EXISTS (
+			  SELECT us3.solicitud_completada
+			  FROM usuario_solicitud us3
+			  JOIN rol_solicitud rs ON rs.rol_solicitud_id = us3.rol_solicitud
+			  WHERE us3.solicitud_id = s.solicitud_id
+			    AND rs.nombre = 'DESTINATARIO'
+			    AND COALESCE(us3.solicitud_completada, FALSE) = TRUE
+			)
+        GROUP BY
+            us.solicitud_completada,
+			s.solicitud_id,
             s.descripcion,
             ts.nombre,
             es.nombre,

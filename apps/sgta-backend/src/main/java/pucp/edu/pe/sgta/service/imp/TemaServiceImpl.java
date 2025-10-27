@@ -609,7 +609,7 @@ public class TemaServiceImpl implements TemaService {
 		try {
 			entityManager
 				.createNativeQuery(
-					"SELECT crear_solicitud_tema_coordinador(" +
+					"SELECT crear_solicitud_cambio_tema_desde_coordinador(" +
 					"    :p_tema_id, " +
 					"    :p_usuario_id, " +
 					"    :p_comentario, " +
@@ -1914,7 +1914,6 @@ public class TemaServiceImpl implements TemaService {
 																Integer solicitudId,
 																Integer limit,
 																Integer offset){
-		
 		@SuppressWarnings("unchecked")
 		List<Object[]> rows = entityManager
 					.createNativeQuery("SELECT * FROM listar_revisiones_por_solicitud(:p_solicitud_id, :p_offset, :p_limit)")
@@ -1922,6 +1921,7 @@ public class TemaServiceImpl implements TemaService {
 					.setParameter("p_offset", offset)
 					.setParameter("p_limit", limit)
 					.getResultList();
+		
 		if (rows.isEmpty()){
 			return (new ArrayList<RevisionComiteDto>());
 		}
@@ -2319,6 +2319,7 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 
 		solicitud.setRespuesta(comentario);
 		solicitud.setFechaModificacion(OffsetDateTime.now());
+		solicitud.setFechaResolucion(OffsetDateTime.now());
 		solicitudRepository.save(solicitud);
 	}
 
@@ -2363,9 +2364,16 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 		actualizarTemaYHistorial(temaId, nuevoEstadoNombre, comentario);
 		historialAccionService.registrarAccion(coordinadorId, "Se cambió el estado del tema con ID: " + temaId + " a " + nuevoEstadoNombre);
 
-		// 1) Intentamos cargar SIEMPRE la solicitud
-		Solicitud solicitud = cargarSolicitud(temaId, tipoSolicitudNombre);
-		// 2) Si no existe solicitud, sólo permitimos continuar
+		// 1) Intentamos cargar SIEMPRE la solicitud, en este caso solo cargara las solicitudes pendientes
+		Solicitud solicitud = null;
+		if (nuevoEstadoNombre.equalsIgnoreCase("OBSERVADO"))
+			solicitud = cargarSolicitud(temaId, null);
+		
+		else
+			solicitud = cargarSolicitud(temaId, tipoSolicitudNombre);
+		
+		
+		// 2) Si no existe solicitud pendiente, sólo permitimos continuar
 		//    cuando el nuevo estado es REGISTRADO o RECHAZADO
 		if (solicitud == null) {
 			boolean estadoPermitidoSinSolicitud =
@@ -2384,7 +2392,13 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 				usuarioId,
 				nuevoEstadoNombre,
 				comentario);
-			actualizarSolicitud(solicitud, nuevoEstadoNombre, comentario);
+			if (EstadoTemaEnum.OBSERVADO.name().equalsIgnoreCase(nuevoEstadoNombre) && (tipoSolicitudNombre.equalsIgnoreCase("resumen") || tipoSolicitudNombre.equalsIgnoreCase("titulo"))){
+				String updateCommentForRequestObservation = "Solicitud de cambio de " + tipoSolicitudNombre.toLowerCase() + "|@|" + comentario;
+				actualizarSolicitud(solicitud, nuevoEstadoNombre, updateCommentForRequestObservation);
+			}
+			else{
+				actualizarSolicitud(solicitud, nuevoEstadoNombre, comentario);
+			}
 		}
 
 		if (EstadoTemaEnum.RECHAZADO.name().equalsIgnoreCase(nuevoEstadoNombre)
@@ -3356,8 +3370,14 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 				}
 			}
 			
+			// 16: estado_tema_nombre
+			dto.setEstadoTemaNombre((String) r[16]);
+
 			// 16: estado_nombre
-			dto.setEstadoNombre((String) r[16]);
+			dto.setEstadoSolicitudNombre((String) r[20]);
+
+			// 17: observacion_solicitud
+			dto.setObservacionSolicitud((String) r[21]);
 
 			// 3: asesores_id, 4: asesores_nombres, 5: asesores_primerApellido, 6: asesores_segundoApellido, 7: asesores_correoElectronico, 8: asesores_codigoPucp, 9: asesor_roles, 17: asesor_asignado
 			List<SolicitudInscripcionTemaDto.AsesorInfo> listaAsesores = new ArrayList<>();
@@ -3855,7 +3875,7 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
         }
         Integer uid = usuDto.getId();
         Object result = entityManager.createNativeQuery(
-                        "SELECT listar_observaciones_solicitud_por_tema(:p_tema_id)")
+                        "SELECT listar_observaciones_solicitud_inscripcion_tema_por_tema(:p_tema_id)")
                 .setParameter("p_tema_id", temaId)
                 .getSingleResult();
         return result != null ? result.toString() : "[]";
@@ -4063,9 +4083,10 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
                         "SELECT atender_solicitud_alumno_resumen(:solicitudId,:coordinadorId,:respuesta)";
                 case "Solicitud de cambio de título" ->
                         "SELECT atender_solicitud_alumno_titulo(:solicitudId,:coordinadorId,:respuesta)";
-                case "Solicitud de cambio de objetivos" -> "SELECT atender_solicitud_alumno_objetivos(:solicitudId,:coordinadorId,:respuesta)";
-
-				case "Solicitud de cambio de área" -> "SELECT atender_solicitud_alumno_subarea(:solicitudId,:coordinadorId,:respuesta)";
+                case "Solicitud de cambio de objetivos" ->
+						"SELECT atender_solicitud_alumno_objetivos(:solicitudId,:coordinadorId,:respuesta)";
+				case "Solicitud de cambio de área" ->
+						"SELECT atender_solicitud_alumno_subarea(:solicitudId,:coordinadorId,:respuesta)";
 
 				default -> throw new RuntimeException("Tipo de solicitud no reconocido: " + tipo);
             }; 

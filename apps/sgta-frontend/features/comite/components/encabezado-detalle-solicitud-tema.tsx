@@ -2,25 +2,29 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import clsx from "clsx";
-import { ArrowLeft, Calendar, Clock, User } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, FileText, User } from "lucide-react";
 import Link from "next/link";
 
 
 import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
 import { joinUsersSolicitudesDetalle } from "@/features/comite/lib/lib";
-import { SolicitudDetalle } from "@/features/temas/types/solicitudes/entities";
-import { mapEstadoSolToClassName } from "@/features/temas/types/solicitudes/lib";
+import { SolicitudDetalle, SolicitudStatus, SolicitudType } from "@/features/temas/types/solicitudes/entities";
+import { mapEstadoSolToClassName, mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema, mapNameSolicitudTemaDetalleHeader, mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema } from "@/features/temas/types/solicitudes/lib";
+import { titleCase } from "@/lib/utils";
+import { Separator } from "@/components/ui/separator";
 
 const texts = {
   backButton: "Volver a solicitudes",
   estudiantes: "Estudiantes:",
   asesores: "Asesores:",
-  fecha: "Fecha:",
+  fechaRegistro: "Fecha de Registro:",
+  fechaRespuesta: "Fecha de Respuesta:",
 };
 
 interface EncabezadoDetalleSolicitudTemaProps {
   solicitud: SolicitudDetalle;
 }
+
 
 export const EncabezadoDetalleSolicitudTema: React.FC<
   EncabezadoDetalleSolicitudTemaProps
@@ -39,7 +43,7 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
         <div className="space-y-4">
           <div>
             <CardTitle className="text-2xl font-bold text-[#042354] mb-1.5">
-              Solicitud de {solicitud.tipoSolicitud}
+              {mapNameSolicitudTemaDetalleHeader(solicitud.tipoSolicitud)}
             </CardTitle>
             {/* Badges */}
             <div className="flex gap-1.5">
@@ -47,18 +51,18 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
                 variant="outline"
                 className={clsx(
                   "flex items-center gap-1",
-                  mapEstadoSolToClassName(solicitud.estadoTema as EstadoTemaNombre),
+                  mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(solicitud.estadoTema, solicitud.estadoSolicitud, (solicitud.observacionSolicitud?.trim() || "") !== "")
                 )}
               >
                 <Clock className="w-4 h-4" />
-                {solicitud.estadoTema}
+                {titleCase(mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(solicitud.estadoTema, solicitud.estadoSolicitud, (solicitud.observacionSolicitud?.trim() || "") !== ""))}
               </Badge>
               <Badge variant="secondary" className="text-sm">
                 # {solicitud.solicitudId}
               </Badge>
             </div>
           </div>
-          <div className="grid md:grid-cols-3 gap-4 text-sm">
+          <div className="grid grid-cols-2 gap-2 text-sm">
             {/* Students */}
             <div className="flex items-center gap-2">
               <User className="w-4 h-4 text-gray-500" />
@@ -67,6 +71,7 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
                 <span>{joinUsersSolicitudesDetalle(solicitud.tesistas || [])}</span>
               </div>
             </div>
+
             {/* Asesores */}
             <div className="flex items-center gap-2">
               <User className="w-4 h-4 text-gray-500" />
@@ -75,24 +80,63 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
                 <span>{joinUsersSolicitudesDetalle(solicitud.asesores || [])}</span>
               </div>
             </div>
+
             {/* Date */}
             <div className="flex items-center gap-2">
               <Calendar className="w-4 h-4 text-gray-500" />
               <div className="flex flex-col lg:flex-row md:items-center gap-0.5 md:gap-2">
-                <span className="font-medium">{texts.fecha}</span>
+                <span className="font-medium">{texts.fechaRegistro}</span>
                 <span>
-                  {new Date(solicitud.fechaModificacion).toLocaleDateString(
-                    "es-PE",
-                    {
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                    },
-                  )}
+                  {new Date(solicitud.fechaCreacion).toLocaleDateString(
+                    "es-PE", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })}
                 </span>
               </div>
             </div>
+
+            {solicitud.estadoSolicitud !== SolicitudStatus.PENDIENTE && (
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-gray-500" />
+                <div className="flex flex-col lg:flex-row md:items-center gap-0.5 md:gap-2">
+                  <span className="font-medium">{texts.fechaRespuesta}</span>
+                  <span>
+                    {new Date(solicitud.fechaModificacion).toLocaleDateString("es-PE", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
+          {/* Observaciones para solicitudes de aprobacion de tema */}
+          {
+            solicitud.tipoSolicitud === SolicitudType.APROBACION_TEMA &&
+            (solicitud.estadoSolicitud === SolicitudStatus.RECHAZADA && (solicitud.observacionSolicitud?.trim() || "") !== "") &&
+            <>
+            <Separator className="mb-3 mt-3" />
+            <div>
+            <h4 className="font-semibold mb-2 flex items-center gap-2">
+              Observacion realizada
+            </h4>
+              {
+                solicitud.observacionSolicitud.includes("|@|") ? 
+                <>
+                  <h5 className="font-semibold mb-2 flex items-center gap-2">{solicitud.observacionSolicitud?.split("|@|")[0] || ""} solicitada:</h5>
+                  <p>{solicitud.observacionSolicitud?.split("|@|")[1] || ""}</p>
+                </>
+                :
+                <p>{solicitud.observacionSolicitud}</p>  
+              }
+            </div>
+              
+            
+            </>
+          }
         </div>
       </CardHeader>
     </Card>

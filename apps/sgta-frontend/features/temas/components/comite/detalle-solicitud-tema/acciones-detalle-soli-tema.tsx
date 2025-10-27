@@ -79,7 +79,7 @@ export const AccionesDetalleSoliTema: React.FC<
                     disabled={config.observar.disabled}
                   >
                     <Eye className="w-4 h-4 mr-2" />
-                    Observar algo
+                    Observar
                   </Button>
                 </DialogTrigger>
                 <Tooltip>

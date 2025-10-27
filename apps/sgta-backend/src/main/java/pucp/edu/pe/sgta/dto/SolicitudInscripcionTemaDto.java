@@ -24,10 +24,11 @@ public class SolicitudInscripcionTemaDto {
     private Integer id;
     private String titulo;
     private ZonedDateTime fechaCreacion;
-    private String estadoNombre;
+    private String estadoTemaNombre;
+    private String estadoSolicitudNombre;
+    private String observacionSolicitud;
     private List<AsesorInfo> asesores;
     private List<TesistaInfo> tesistas;
-    
     /**
      * Información de un asesor o coasesor
      */
