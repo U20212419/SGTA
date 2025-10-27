@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/tooltip";
 
 import EditarTemaModal from "@/features/temas/components/asesor/editar-tema-modal";
+import { getBadgeClass, getTooltipText } from "@/features/temas/components/temas-utils";
 import { Carrera } from "@/features/temas/types/inscripcion/entities";
 import { AreaConocimiento } from "@/features/temas/types/postulaciones/entidades";
 import { EliminarTema } from "@/features/temas/types/temas/data";
@@ -155,25 +156,13 @@ export function TemasTable({
 
         {/* Tipo */}
         <TableCell>
-          {(() => {
-            let badgeClass = "";
-            if (tema.estadoTemaNombre === Tipo.LIBRE) {
-              badgeClass = "bg-purple-100 text-purple-800 hover:bg-purple-100";
-            } else if (tema.estadoTemaNombre === Tipo.PREINSCRITO) {
-              badgeClass = "bg-orange-100 text-orange-800 hover:bg-orange-100";
-            } else if (tema.estadoTemaNombre === Tipo.INTERESADO) {
-              badgeClass = "bg-blue-100 text-blue-800 hover:bg-blue-100";
-            } else if (tema.estadoTemaNombre === Tipo.PENDIENTE_ELIMINACION) {
-              badgeClass = "bg-red-100 text-red-800 hover:bg-red-100";
-            } else {
-              badgeClass = "bg-green-100 text-green-800 hover:bg-green-100";
-            }
-            return (
-              <Badge variant="outline" className={badgeClass}>
-                {titleCase((tema?.estadoTemaNombre ?? "").replace(/_/g, " "))}
-              </Badge>
-            );
-          })()}
+          <Badge 
+            variant="outline" 
+            className={getBadgeClass(tema.estadoTemaNombre)}
+            title={getTooltipText(tema.estadoTemaNombre)}
+          >
+            {titleCase((tema?.estadoTemaNombre ?? "").replace(/_/g, " "))}
+          </Badge>
         </TableCell>
 
         {/* Estado */}

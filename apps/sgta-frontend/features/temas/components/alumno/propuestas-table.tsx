@@ -93,7 +93,7 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
         }
 
         const res = await axiosInstance.get(
-          `/temas/listarPropuestasPorTesista`
+          "/temas/listarPropuestasPorTesista"
         );
         
         if (!res.data) {
@@ -136,7 +136,7 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
       try {
         const { idToken } = useAuthStore.getState?.() ?? {};
         const res = await axiosInstance.get(
-          `/temas/listarPropuestasPorCotesista`
+          "/temas/listarPropuestasPorCotesista"
         );
         if (!res.data) return;
         const data = res.data;
@@ -475,11 +475,9 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
                             className="bg-red-600 text-white hover:bg-red-700"
                             onClick={async () => {
                               try {
-                                const res = await axiosInstance.post(`/temas/deleteTema`, 
+                                await axiosInstance.post("/temas/deleteTema", 
                                   p.id
                                 );
-
-                                if (!res.data) throw new Error("Error en la API");
 
                                 toast.success("Propuesta eliminada", {
                                   description: "Tu propuesta ha sido eliminada satisfactoriamente",

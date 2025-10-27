@@ -76,7 +76,7 @@ export function TemaCard() {
 
         // 1. Verificar si hay tema comprometido y obtén el estado
         const resVerifica = await axiosInstance.get(
-          `/temas/verificarTemasComprometidosTesista`
+          "/temas/verificarTemasComprometidosTesista"
         );
         if (!resVerifica.data) throw new Error("Error verificando tema comprometido");
         const dataVerifica = resVerifica.data;

@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { CheckCircle, Send, X } from "lucide-react";
+import { CheckCircle, FileSearch2, Send, X } from "lucide-react";
 import { useState } from "react";
 import { buscarTemasSimilaresALaPropuesta } from "../../types/propuestas/data";
 import { Proyecto_M, TemaSimilar } from "../../types/propuestas/entidades";
@@ -241,6 +241,7 @@ export function PropuestasModal({
                 onClick={handleListarTemasSimilares}
                 disabled={loading}
               >
+                <FileSearch2/>
                 {loading ? "Cargando..." : "Ver Temas Similares"}
               </Button>
             </div>
