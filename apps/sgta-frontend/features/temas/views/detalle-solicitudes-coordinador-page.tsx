@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 
-import axiosInstance from "@/lib/axios/axios-instance";
 import { useRouter } from "next/navigation";
 import { toast, Toaster } from "sonner";
 import { AccionesDetalleSoliTema } from "../../comite/components/acciones-detalle-soli-tema";

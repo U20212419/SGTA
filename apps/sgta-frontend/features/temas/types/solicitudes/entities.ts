@@ -52,7 +52,7 @@ export interface SolicitudDetalle{
     justificacion: string,
     estadoSolicitud: SolicitudStatus,
     observacionSolicitud: string,
-    estadoTema: string,
+    estadoTema: EstadoTemaNombre,
     tipoSolicitud: SolicitudType,
     subareas: [
         {
