@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/oai")
+@RequestMapping("/api/oai")
 public class OAIController {
       private static final String ERROR_KEY = "error";
     private static final String SUCCESS_KEY = "success";

@@ -9,6 +9,8 @@ import pucp.edu.pe.sgta.util.EstadoActividad;
 
 import java.time.OffsetDateTime;
 
+import org.hibernate.annotations.JdbcType;
+
 @Entity
 @Getter
 @Setter
@@ -40,6 +42,7 @@ public class Entregable {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "estado", nullable = false, columnDefinition = "enum_estado_actividad")
+    @JdbcType(org.hibernate.dialect.PostgreSQLEnumJdbcType.class)
     private EstadoActividad estado = EstadoActividad.no_iniciado;
 
     @Column(name = "es_evaluable", nullable = false)

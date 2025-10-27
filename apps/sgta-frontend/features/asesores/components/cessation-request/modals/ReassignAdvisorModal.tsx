@@ -100,7 +100,7 @@ const ReassignAdvisorModal: React.FC<ReassignAdvisorModalProps> = ({
       },
       {
         onSuccess: () => {
-          alert(`Propuesta enviada a ${selectedNewAdvisor.nombres} ${selectedNewAdvisor.primerApellido}.`);
+          toast.success(`Propuesta enviada a ${selectedNewAdvisor.nombres} ${selectedNewAdvisor.primerApellido}.`);
           refetchMainList();
           onClose();
         },
@@ -109,7 +109,7 @@ const ReassignAdvisorModal: React.FC<ReassignAdvisorModalProps> = ({
             typeof err.response?.data?.message === "string"
               ? err.response!.data!.message!
               : err.message || "Error al enviar la propuesta.";
-          alert(`Error al enviar propuesta: ${apiError}`);
+          toast.error(`Error al enviar propuesta: ${apiError}`);
           console.error("Error al proponer reasignación:", err);
         },
       }

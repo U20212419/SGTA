@@ -10,6 +10,7 @@ import {
   CardTitle
 } from "@/components/ui/card";
 import { useAuthStore } from "@/features/auth/store/auth-store";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { BookOpen, Eye, Info, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -74,30 +75,18 @@ export function TemaCard() {
         }
 
         // 1. Verificar si hay tema comprometido y obtén el estado
-        const resVerifica = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/temas/verificarTemasComprometidosTesista`,
-          {
-            headers: {
-              Authorization: `Bearer ${idToken}`,
-              "Content-Type": "application/json",
-            },
-          }
+        const resVerifica = await axiosInstance.get(
+          "/temas/verificarTemasComprometidosTesista"
         );
-        if (!resVerifica.ok) throw new Error("Error verificando tema comprometido");
-        const dataVerifica = await resVerifica.json();
+        if (!resVerifica.data) throw new Error("Error verificando tema comprometido");
+        const dataVerifica = resVerifica.data;
 
         if (Array.isArray(dataVerifica) && dataVerifica[0]?.comprometido === 1) {
           const estadoNombre = dataVerifica[0]?.estadoNombre;
-          const response = await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL}/temas/porUsuarioTituloAreaCarreraEstadoFecha?titulo=&areaId=&carreraId=&estadoNombre=${estadoNombre}&fechaCreacionDesde=&fechaCreacionHasta=`,
-            {
-              headers: {
-                Authorization: `Bearer ${idToken}`,
-                "Content-Type": "application/json",
-              },
-            }
+          const response = await axiosInstance.get(
+            `/temas/porUsuarioTituloAreaCarreraEstadoFecha?titulo=&areaId=&carreraId=&estadoNombre=${estadoNombre}&fechaCreacionDesde=&fechaCreacionHasta=`
           );
-          const data = await response.json();
+          const data = response.data;
           if (!data || data.length === 0) {
             setTesisData(null);
             return;

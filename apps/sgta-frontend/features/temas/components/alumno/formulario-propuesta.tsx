@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoTooltip } from "@/components/custom/info-tooltip";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -30,12 +31,18 @@ import { useAuthStore } from "@/features/auth/store/auth-store";
 import PropuestasSimilaresCard from "@/features/temas/components/alumno/similitud-temas";
 import { Usuario } from "@/features/temas/types/propuestas/entidades";
 
-
 import { Plus, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import axiosInstance from "@/lib/axios/axios-instance";
 import React, { useEffect, useState } from "react";
+
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { CalendarIcon } from "lucide-react";
 
 export interface Estudiante {
   id: string;
@@ -117,6 +124,42 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
   const [subareasSeleccionadas, setSubareasSeleccionadas] = useState<{ id: number, nombre: string }[]>([]);
   const [subareaSeleccionada, setSubareaSeleccionada] = useState<string>("");
 
+  const formNewTopicProposal = {
+    es: {
+      subtitle: "Información de la Propuesta",
+      description: "Complete la información requerida para proponer un tema",
+      form: {
+        titleLabel: "Título de la Propuesta",
+        titlePlaceholder: "Ejm: Aplicación de Inteligencia Artificial para la Automatización de Procesos en Entornos Empresariales",
+        areaLabel: "Área de Investigación",
+        areaPlaceholder: "Seleccione un área de investigación",
+        subareaLabel: "Subáreas de Investigación",
+        subareaPlaceholder: "Seleccione un subárea de investigación",
+        descriptionLabel: "Descripción",
+        descriptionPlaceholder: "Ejm: Esta tesis estudia el uso de inteligencia artificial para automatizar procesos empresariales repetitivos y mejorar la eficiencia operativa...",
+        objectivesLabel: "Objetivos Preliminares",
+        objectivesPlaceholder: "Ejm: El objetivo principal de esta tesis es diseñar e implementar una solución basada en inteligencia artificial que permita automatizar uno o más procesos clave dentro de un entorno empresarial...",
+        proposalTypeLabel: "Tipo de Propuesta",
+      }
+    }
+  };
+
+  const t = (key: string): string => {
+    const keys = key.split(".");
+    let result: any = formNewTopicProposal.es;
+
+    for (const k of keys) {
+      result = result?.[k];
+      if (result === undefined) {
+        console.warn(`La clave "${key}" no se encontró.`);
+        return key; // opcional: retornar la key si no se encuentra
+      }
+    }
+
+    return result;
+  };
+
+
   useEffect(() => {
     async function fetchAreasGenerales() {
       try {
@@ -125,17 +168,11 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
           console.error("No authentication token available");
           return;
         }
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/areaConocimiento/listarPorUsuarioSub`,
-          {
-            headers: {
-              "Authorization": `Bearer ${idToken}`,
-              "Content-Type": "application/json"
-            }
-          }
+        const res = await axiosInstance.get(
+          "/areaConocimiento/listarPorUsuarioSub"
         );
-        if (!res.ok) throw new Error("Error loading áreas generales");
-        const data: Array<{ id: number; nombre: string }> = await res.json();
+        if (!res.data) throw new Error("Error loading áreas generales");
+        const data: Array<{ id: number; nombre: string }> = res.data;
         setAreasGenerales(data.map((a) => ({ id: a.id, nombre: a.nombre })));
       } catch (err) {
         console.error("Error cargando áreas generales:", err);
@@ -153,11 +190,11 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
           setAreas([]);
           return;
         }
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/subAreaConocimiento/list/${formData.areaGeneral}`
+        const res = await axiosInstance.get(
+          `/subAreaConocimiento/list/${formData.areaGeneral}`
         );
-        if (!res.ok) throw new Error("Error loading subáreas");
-        const data: Array<{ id: number; nombre: string }> = await res.json();
+        if (!res.data) throw new Error("Error loading subáreas");
+        const data: Array<{ id: number; nombre: string }> = res.data;
         if (Array.isArray(data)) {
           setAreas(data.map((a) => ({ id: a.id, nombre: a.nombre })));
         } else {
@@ -186,19 +223,12 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
       }
       try {
         const { idToken } = useAuthStore.getState();
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/temas/profesores-por-subareas`,
-          {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${idToken}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify(subareasSeleccionadas.map(s => s.id))
-          }
+        const res = await axiosInstance.post(
+          "/temas/profesores-por-subareas",
+          subareasSeleccionadas.map(s => s.id)
         );
-        if (!res.ok) throw new Error("Error cargando asesores");
-        const data: Array<{ id: number; nombres: string; primerApellido: string }> = await res.json();
+        if (!res.data) throw new Error("Error cargando asesores");
+        const data: Array<{ id: number; nombres: string; primerApellido: string }> = res.data;
         setAsesores(
           data.map((u) => ({
             id: String(u.id),
@@ -280,15 +310,18 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
     if (!codigoCotesista.trim()) return;
 
     try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/usuario/findByCodigo?codigo=${codigoCotesista.trim()}`
+      const res = await axiosInstance.get(
+        "/usuario/findByCodigo",
+        {
+          params: { codigo: codigoCotesista.trim() }
+        }
       );
-      if (!res.ok) {
+      if (!res.data) {
         toast.error("Error", { description: "No se encontró al estudiante",
                                   duration: 5000,
                                 });
       }
-      const data: Usuario = await res.json();
+      const data: Usuario = res.data;
       const nuevo: Estudiante = {
         id: String(data.id),
         codigo: data.codigoPucp,
@@ -344,15 +377,11 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
     };
 
     try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/temas/findSimilar?threshold=75.0`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }
+      const res = await axiosInstance.post(
+        "/temas/findSimilar?threshold=75.0",
+        body
       );
-      const data = await res.json();
+      const data = res.data;
 
       if (Array.isArray(data) && data.length > 0) {
         setSimilares(data);
@@ -385,9 +414,9 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
     <Card>
       <form onSubmit={(e) => e.preventDefault()}>
         <CardHeader>
-          <CardTitle>Información de la Propuesta</CardTitle>
+          <CardTitle>{t("subtitle")}</CardTitle>
           <CardDescription>
-            Complete la información requerida para proponer un tema
+            {t("description")}
           </CardDescription>
         </CardHeader>
 
@@ -395,7 +424,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
           {/* TÍTULO */}
           <div>
             <Label htmlFor="titulo" className="mb-2">
-              Título de la Propuesta
+              {t("form.titleLabel")}
             </Label>
             <Input
               id="titulo"
@@ -403,6 +432,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
               onChange={handleChange("titulo")}
               maxLength={255}
               className={errors.titulo ? "border-red-500" : ""}
+              placeholder={t("form.titlePlaceholder")}
             />
             <p className="text-xs text-muted-foreground mt-0.5">
               {formData.titulo.length}/255
@@ -411,16 +441,16 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
               <p className="text-sm text-red-500">{errors.titulo}</p>
             )}
           </div>
-
+          
           {/* ÁREA DE INVESTIGACIÓN (NUEVO COMBOBOX) */}
           <div>
-            <Label className="mb-2">Área de Investigación</Label>
+            <Label className="mb-2">{t("form.areaLabel")}</Label>
             <Select
-              value={String(formData.areaGeneral) ? String(formData.areaGeneral) : ""}
+              value={Boolean(formData.areaGeneral) ? String(formData.areaGeneral) : ""}
               onValueChange={handleSelectNumGeneral("areaGeneral")}
             >
-              <SelectTrigger className={`min-w-72 ${errors.areaGeneral ? "border-red-500" : ""}`}>
-                <SelectValue placeholder="Seleccione un área de investigación" />
+              <SelectTrigger className={`min-w-88 ${errors.areaGeneral ? "border-red-500" : ""}`}>
+                <SelectValue placeholder={t("form.areaPlaceholder")} />
               </SelectTrigger>
               <SelectContent>
                 {areasGenerales.map((a) => (
@@ -437,15 +467,15 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
 
           {/* SUBÁREAS DE INVESTIGACIÓN (NUEVO COMPONENTE) */}
           <div>
-            <Label className="mb-2">Subáreas de Investigación</Label>
+            <Label className="mb-2">{t("form.subareaLabel")}</Label>
             <div className="flex gap-2 items-center">
               <Select
                 value={subareaSeleccionada}
                 onValueChange={setSubareaSeleccionada}
                 disabled={!formData.areaGeneral || areas.length === 0}
               >
-                <SelectTrigger className="w-72">
-                  <SelectValue placeholder="Seleccione una opción" />
+                <SelectTrigger className="w-88">
+                  <SelectValue placeholder={t("form.subareaPlaceholder")} />
                 </SelectTrigger>
                 <SelectContent side="bottom">
                   <div className="px-2 py-1">
@@ -512,7 +542,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
           {/* DESCRIPCIÓN */}
           <div>
             <Label htmlFor="descripcion" className="mb-2">
-              Descripción
+              {t("form.descriptionLabel")}
             </Label>
             <Textarea
               id="descripcion"
@@ -520,6 +550,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
               onChange={handleChange("descripcion")}
               maxLength={4000}
               className={errors.descripcion ? "border-red-500" : ""}
+              placeholder={t("form.descriptionPlaceholder")}
             />
             <p className="text-xs text-muted-foreground mt-0.5">
               {formData.descripcion.length}/4000
@@ -532,7 +563,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
           {/* OBJETIVOS */}
           <div>
             <Label htmlFor="objetivos" className="mb-2">
-              Objetivos Preliminares
+              {t("form.objectivesLabel")}
             </Label>
             <Textarea
               id="objetivos"
@@ -540,6 +571,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
               onChange={handleChange("objetivos")}
               maxLength={4000}
               className={errors.objetivos ? "border-red-500" : ""}
+              placeholder={t("form.objectivesPlaceholder")}
             />
             <p className="text-xs text-muted-foreground mt-0.5">
               {formData.objetivos.length}/4000
@@ -553,7 +585,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
 
           {/* TIPO */}
           <div>
-            <Label className="mb-3">Tipo de Propuesta</Label>
+            <Label className="mb-3">{t("form.proposalTypeLabel")}</Label>
             <RadioGroup
               value={formData.tipo}
               onValueChange={(v: "general" | "directa") =>
@@ -563,10 +595,12 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
               <div className="flex items-center gap-2">
                 <RadioGroupItem value="general" id="general" />
                 <Label htmlFor="general">General</Label>
+                <InfoTooltip content="Asesores podrán ver y postular al tema"/>
               </div>
               <div className="flex items-center gap-2">
                 <RadioGroupItem value="directa" id="directa" />
                 <Label htmlFor="directa">Directa</Label>
+                <InfoTooltip content="El tema se propondrá solo al asesor indicado"/>
               </div>
             </RadioGroup>
           </div>
@@ -587,10 +621,10 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
                 <SelectTrigger
                   className={
                     formData.tipo !== "directa" || subareasSeleccionadas.length === 0
-                      ? "opacity-50 cursor-not-allowed"
+                      ? "opacity-50 cursor-not-allowed w-88"
                       : errors.asesor
                       ? "border-red-500"
-                      : ""
+                      : "min-w-88"
                   }
                 >
                   <SelectValue
@@ -598,7 +632,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
                       formData.tipo !== "directa"
                         ? "Elige tipo directa"
                         : subareasSeleccionadas.length === 0
-                        ? "Elige subárea(s) primero"
+                        ? "Seleccione una subárea primero"
                         : "Seleccione un asesor"
                     }
                   />
@@ -621,15 +655,44 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
           <div>
             <Label htmlFor="fechaLimite" className="mb-2">
               Fecha Límite (Opcional)
+              <InfoTooltip content="Fecha hasta la que se podrá postular al tema"/>
             </Label>
-            <Input
-              id="fechaLimite"
-              type="date"
-              min={today}
-              value={formData.fechaLimite}
-              onChange={handleChange("fechaLimite")}
-              className={errors.fechaLimite ? "border-red-500" : ""}
-            />
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className={`w-full justify-start text-left font-normal ${
+                    !formData.fechaLimite && "text-muted-foreground"
+                  } ${errors.fechaLimite ? "border-red-500" : "w-88"}`}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {formData.fechaLimite 
+                    ? format(new Date(formData.fechaLimite), "dd/MM/yyyy", { locale: es }) 
+                    : "Seleccione una fecha"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={formData.fechaLimite ? new Date(formData.fechaLimite) : undefined}
+                  onSelect={(date) => {
+                    if (date) {
+                      const formattedDate = format(date, "yyyy-MM-dd");
+                      handleChange("fechaLimite")({
+                        target: { value: formattedDate }
+                      } as React.ChangeEvent<HTMLInputElement>);
+                    } else {
+                      handleChange("fechaLimite")({
+                        target: { value: "" }
+                      } as React.ChangeEvent<HTMLInputElement>);
+                    }
+                  }}
+                  disabled={(date) => date < new Date(today)}
+                  initialFocus
+                  locale={es}
+                />
+              </PopoverContent>
+            </Popover>
             {errors.fechaLimite && (
               <p className="text-sm text-red-500">{errors.fechaLimite}</p>
             )}

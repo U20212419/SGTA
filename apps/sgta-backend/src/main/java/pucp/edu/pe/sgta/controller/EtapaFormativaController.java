@@ -21,7 +21,7 @@ import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.UsuarioService;
 
 @RestController
-@RequestMapping("/etapas-formativas")
+@RequestMapping("/api/etapas-formativas")
 public class EtapaFormativaController {
     @Autowired
     EtapaFormativaService etapaFormativaService;

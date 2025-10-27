@@ -3,9 +3,8 @@ import {
   TemaDto,
 } from "@/features/temas/types/postulaciones/entidades";
 
-const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-
 import { useAuthStore } from "@/features/auth/store/auth-store";
+import axiosInstance from "@/lib/axios/axios-instance";
 const { idToken } = useAuthStore.getState();
 
 export async function fetchPostulacionesAlAsesor(
@@ -16,22 +15,11 @@ export async function fetchPostulacionesAlAsesor(
   offset: number,
 ): Promise<Postulacion[]> {
   try {
-    const response = await fetch(
-      `${baseUrl}/temas/listarPostuladosTemaLibre?busqueda=${debouncedSearchTerm}&estado=${debounceEstado}&fechaLimite=${debounceFechaFin}&limit=${limit}&offset=${offset}`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-          "Content-Type": "application/json",
-        },
-      },
+    const response = await axiosInstance.get(
+      `/temas/listarPostuladosTemaLibre?busqueda=${debouncedSearchTerm}&estado=${debounceEstado}&fechaLimite=${debounceFechaFin}&limit=${limit}&offset=${offset}`
     );
 
-    if (!response.ok) {
-      throw new Error("Error al obtener las postulaciones.");
-    }
-
-    const data = await response.json();
+    const data = response.data;
 
     return data;
   } catch (error) {
@@ -42,19 +30,15 @@ export async function fetchPostulacionesAlAsesor(
 
 export async function buscarUsuarioPorToken() {
   try {
-    const response = await fetch(`${baseUrl}/usuario/getInfoUsuarioLogueado`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${idToken}`,
-        "Content-Type": "application/json",
-      },
-    });
+    const response = await axiosInstance.get(
+      "/usuario/getInfoUsuarioLogueado"
+    );
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("Error al obtener el usuario.");
     }
 
-    const data = await response.json();
+    const data = response.data;
 
     return data;
   } catch (error) {
@@ -68,19 +52,12 @@ export async function buscarUsuarioPorToken() {
 
 export async function rechazarPostulacionDeAlumno(tema: TemaDto) {
   try {
-    const response = await fetch(
-      `${baseUrl}/temas/rechazarPostulacionAlumnoTemaLibre`,
-      {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(tema),
-      },
+    const response = await axiosInstance.put(
+      "/temas/rechazarPostulacionAlumnoTemaLibre",
+      tema
     );
 
-    if (!response.ok) {
+    if (!response.data) {
       throw new Error("Error al rechazar la postulación.");
     }
 
@@ -96,21 +73,10 @@ export async function rechazarPostulacionDeAlumno(tema: TemaDto) {
 
 export async function aceptarPostulacionDeAlumno(tema: TemaDto) {
   try {
-    const response = await fetch(
-      `${baseUrl}/temas/aceptarPostulacionAlumnoTemaLibre`,
-      {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(tema),
-      },
+    await axiosInstance.put(
+      "/temas/aceptarPostulacionAlumnoTemaLibre",
+      tema
     );
-
-    if (!response.ok) {
-      throw new Error("Error al aceptar la postulación.");
-    }
 
     console.log("Postulación aceptada correctamente");
   } catch (error) {
@@ -128,22 +94,11 @@ export async function contarPostulacionesAlAsesor(
   debounceFechaFin: string,
 ): Promise<number> {
   try {
-    const response = await fetch(
-      `${baseUrl}/temas/contarPostuladosAlumnosTemaLibreAsesor?busqueda=${debouncedSearchTerm}&estado=${debounceEstado}&fechaLimite=${debounceFechaFin}`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-          "Content-Type": "application/json",
-        },
-      },
+    const response = await axiosInstance.get(
+      `/temas/contarPostuladosAlumnosTemaLibreAsesor?busqueda=${debouncedSearchTerm}&estado=${debounceEstado}&fechaLimite=${debounceFechaFin}`
     );
 
-    if (!response.ok) {
-      throw new Error("Error al obtener las postulaciones.");
-    }
-
-    const data = await response.json();
+    const data = response.data;
 
     return data;
   } catch (error) {

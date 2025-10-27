@@ -2,17 +2,20 @@
 
 import { useEffect, useState } from "react";
 
+import axiosInstance from "@/lib/axios/axios-instance";
 import { useRouter } from "next/navigation";
 import { toast, Toaster } from "sonner";
 import { AccionesDetalleSoliTema } from "../../comite/components/acciones-detalle-soli-tema";
 import { AnalisisSimilitudTema } from "../../comite/components/analisis-similitud-tema";
 import { InfoDetalleSolicitudTema } from "../../comite/components/info-detalle-solicitud-tema";
 import {
+  buscarTemaPorId,
   cambiarEstadoTemaPorCoordinador,
   crearSolicitudCambioResumen,
   crearSolicitudCambioTitulo,
   eliminarTemaPorCoordinador,
   fetchTemasSimilares,
+  rechazarSolicitudEliminacionTema
 } from "../types/solicitudes/data";
 import {
   RequestRevission,
@@ -107,11 +110,11 @@ export default function DetalleSolicitudesCoordinadorPage({
               estadoTemaNombre: EstadoTemaNombre.EN_PROGRESO,
             },
             usuarioSolicitud: {
-              comentario,
-              tipoSolicitudNombre: "Solicitud de eliminación"
+              comentario
             },
           };
-          await cambiarEstadoTemaPorCoordinador(payload);
+          await rechazarSolicitudEliminacionTema(payload);
+          await buscarTemaPorId(solicitud.temaId); // Visualizar cambios
         }
                 
         // Crear solicitud

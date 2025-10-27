@@ -5,8 +5,9 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Type;
 import pucp.edu.pe.sgta.util.EstadoExposicion;
-import pucp.edu.pe.sgta.util.EstadoExposicionConverter;
+import pucp.edu.pe.sgta.util.PostgreSQLEnumType;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -38,10 +39,9 @@ public class ExposicionXTema {
         @Column(name = "link_grabacion")
         private String linkGrabacion;
 
-        //@Enumerated(EnumType.STRING)
-        @Column(name = "estado_exposicion", nullable = false)
-        @Convert(converter = EstadoExposicionConverter.class)
-        private EstadoExposicion estadoExposicion = EstadoExposicion.SIN_PROGRAMAR;
+        @Type(PostgreSQLEnumType.class)
+        @Column(name = "estado_exposicion", nullable = false, columnDefinition = "enum_estado_exposicion")
+        private EstadoExposicion estadoExposicion;
 
         @Column(name = "nota_final", precision = 6, scale = 2)
         private BigDecimal notaFinal;

@@ -56,6 +56,8 @@ public class Solicitud {
 	@Column(name = "respuesta", columnDefinition = "TEXT", nullable = true)
 	private String respuesta;
 
+	@Column(name = "usuario_creador_id", nullable = true)
+	private Integer usuarioCreadorId;
 
 	@PrePersist
 	protected void onCreate() {

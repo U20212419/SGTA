@@ -110,7 +110,7 @@ const estadisticas = [
           icon: Search 
         },
         { title: "Temas de tesis", 
-          description: "Accede a los temas", 
+          description: "Accede a los temas de tesis", 
           href: "/jurado/temas", 
           icon: FileText 
         },
@@ -282,7 +282,7 @@ const estadisticas = [
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const rolesDisponibles = user?.roles ?? [];
+  const rolesDisponibles = (user?.roles ?? []).filter(role => !role.toLowerCase().startsWith('us-east'));
   type Rol = string;
   const [rolActivo, setRolActivo] = useState<Rol>(rolesDisponibles[0] ?? "");
   const [carrera, setCarrera] = useState<Carrera | null>(null);

@@ -19,7 +19,7 @@ import pucp.edu.pe.sgta.service.inter.UsuarioService;
 import pucp.edu.pe.sgta.service.inter.ZoomService;
 
 @RestController
-@RequestMapping("/zoom")
+@RequestMapping("/api/zoom")
 public class ZoomController {
     @Autowired
     private ZoomService zoomService;

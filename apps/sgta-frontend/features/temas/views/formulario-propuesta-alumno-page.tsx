@@ -7,10 +7,12 @@ import FormularioPropuesta, {
   FormData,
   TemaSimilar,
 } from "@/features/temas/components/alumno/formulario-propuesta";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast, Toaster } from "sonner";
+import { getIdByCorreo } from "../../asesores/services/perfil-services";
 
 export default function FormularioPropuestaPage() {
   const router = useRouter();
@@ -32,12 +34,51 @@ export default function FormularioPropuestaPage() {
 
     const tipoPropuesta = data.tipo === "general" ? 0 : 1;
 
+    const { user, idToken} = useAuthStore.getState();
+    if (!user || !user.email) {
+      console.error("No se pudo identificar el email del usuario.");
+      toast.error("Error de autenticación", {
+        description: "No se pudo leer su email. Por favor, inicie sesión de nuevo.",
+        duration: 3000,
+      });
+      setLoading(false);
+      return;
+    }
+
+    let numericId: number | null;
+    try {
+      // 3. Llamamos a la API para obtener el ID numérico
+      numericId = await getIdByCorreo(user.email);
+    } catch (error) {
+      console.error("Error al obtener el ID numérico por email", error);
+      toast.error("Error de servidor", {
+        description: "No se pudo verificar tu ID de usuario.",
+        duration: 3000,
+      });
+      setLoading(false);
+      return;
+    }
+
+    if (numericId === null) {
+      console.error(`El usuario con email ${user.email} no fue encontrado en la base de datos.`);
+      toast.error("Error de usuario", {
+        description: "Su usuario no está registrado en la base de datos.",
+        duration: 3000,
+      });
+      setLoading(false);
+      return;
+    }
+
+    const tesistaIds = new Set<number>();
+    tesistaIds.add(numericId);
+    cotesistas.forEach((c) => tesistaIds.add(Number(c.id)));
+    const tesistas = Array.from(tesistaIds).map((id) => ({ id }));
+
     const subareas = subareasSeleccionadas.map(s => ({ id: s.id }));
     const coasesores =
       data.tipo === "directa" && data.asesor
         ? [{ id: Number(data.asesor) }]
         : [];
-    const tesistas = cotesistas.map((c) => ({ id: Number(c.id) }));
 
     const payload = {
       id: null,
@@ -65,19 +106,12 @@ export default function FormularioPropuestaPage() {
         console.error("No authentication token available");
         return;
       }
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/temas/createPropuesta?tipoPropuesta=${tipoPropuesta}`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${idToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(payload),
-        }
+      const res = await axiosInstance.post(
+        `/temas/createPropuesta?tipoPropuesta=${tipoPropuesta}`,
+        payload
       );
-      if (!res.ok) throw new Error("API error");
-      const dataRes = await res.json();
+      if (!res.data) throw new Error("API error");
+      const dataRes = res.data;
       const temaId = typeof dataRes === "number" ? dataRes : dataRes.id;
 
       if (forzarGuardar && similares.length > 0) {
@@ -89,18 +123,11 @@ export default function FormularioPropuestaPage() {
 
         console.log("Payload para guardarSimilitudes:", similitudesPayload);
 
-        const resSim = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/temas/guardarSimilitudes`,
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${idToken}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(similitudesPayload),
-          }
+        const resSim = await axiosInstance.post(
+          "/temas/guardarSimilitudes",
+          similitudesPayload
         );
-        if (!resSim.ok) throw new Error("Error al guardar similitudes");
+        if (!resSim.data) throw new Error("Error al guardar similitudes");
       }
 
       toast.success("Propuesta registrada", {
@@ -109,7 +136,7 @@ export default function FormularioPropuestaPage() {
       });
 
       setTimeout(() => {
-        router.push("/alumno/temas");
+        router.push("/alumno/temas/temas");
       }, 1000);
     } catch (err) {
       console.error(err);

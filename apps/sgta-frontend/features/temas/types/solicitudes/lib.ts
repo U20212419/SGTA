@@ -1,19 +1,19 @@
-import { Tema } from "@/features/temas/types/temas/entidades";
 import {
-  SolicitudPendiente,
   Solicitante,
-  SolicitudInscripcionTema,
   SolicitudDetalle,
+  SolicitudInscripcionTema,
   SolicitudType,
   SolicitudStatus,
+  SolicitudPendiente,
 } from "@/features/temas/types/solicitudes/entities";
 import {
   EstadoSolicitud as EstadoSolicitudInscripcionTema,
   TipoSolicitud,
 } from "@/features/temas/types/solicitudes/enums";
 import { ejemploSolicitanteCooasesor } from "@/features/temas/types/solicitudes/mock";
-import { EstadoTemaNombre } from "../temas/enums";
+import { Tema } from "@/features/temas/types/temas/entidades";
 import axiosInstance from "@/lib/axios/axios-instance";
+import { EstadoTemaNombre } from "../temas/enums";
 
 /**
  * Transforma un Tema en una SolicitudPendiente.
@@ -170,22 +170,8 @@ export function mapNameSolicitudTemaDetalleHeader(solicitudType: SolicitudType):
   return "";
 }
 
-export function mapStyleEstadoInscripcionTemaSolicitud(estado: EstadoTemaNombre): string {
-  switch (estado) {
-    case EstadoTemaNombre.INSCRITO:
-      return "bg-purple-100 text-purple-800 hover:bg-purple-100";
-    case EstadoTemaNombre.REGISTRADO:
-      return "bg-green-100 text-green-800 hover:bg-green-100";
-    case EstadoTemaNombre.OBSERVADO:
-      return "bg-yellow-100 text-yellow-800 hover:bg-yellow-100";
-    case EstadoTemaNombre.RECHAZADO:
-      return "bg-red-100 text-red-800 hover:bg-red-100";
-    default:
-      return "bg-purple-100 text-purple-800 hover:bg-purple-100";
-  }
-}
 
-export function mapEstadoSolToClassName(estado: EstadoTemaNombre): string {
+export function mapStyleEstadoInscripcionTemaSolicitud(estado: EstadoTemaNombre): string {
   switch (estado) {
     case EstadoTemaNombre.INSCRITO:
       return "bg-purple-100 text-purple-800 hover:bg-purple-100";

@@ -18,7 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 @RestController
-@RequestMapping("/asesor/solicitudes-cese") // Ruta API para acciones de cese del asesor
+@RequestMapping("/api/asesor/solicitudes-cese") // Ruta API para acciones de cese del asesor
 public class SolicitudCeseController {
 
     private static final Logger log = LoggerFactory.getLogger(SolicitudCeseController.class);

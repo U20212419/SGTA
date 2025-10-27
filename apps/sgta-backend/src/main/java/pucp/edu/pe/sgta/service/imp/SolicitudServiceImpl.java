@@ -49,6 +49,7 @@ import pucp.edu.pe.sgta.model.*;
 import pucp.edu.pe.sgta.dto.temas.SolicitudTemaDto;
 import pucp.edu.pe.sgta.repository.*;
 import pucp.edu.pe.sgta.service.inter.HistorialAccionService;
+import pucp.edu.pe.sgta.service.inter.NotificacionService;
 import pucp.edu.pe.sgta.service.inter.SolicitudService;
 import pucp.edu.pe.sgta.service.inter.TemaService;
 import pucp.edu.pe.sgta.util.*;
@@ -110,6 +111,8 @@ public class SolicitudServiceImpl implements SolicitudService {
     private TemaServiceImpl temaServiceImpl;
     @Autowired
     private UsuarioXSolicitudServiceImp usuarioXSolicitudServiceImp;
+    @Autowired
+    private NotificacionService notificacionService;
 
     @Transactional
 	private void crearSolicitudEliminarTema(
@@ -130,7 +133,18 @@ public class SolicitudServiceImpl implements SolicitudService {
 	}
 
     public void solicitarDeleteTema(Integer temaId, String cognitoId){
+        Tema tema = temaRepository.findById(temaId)
+                .orElseThrow(() -> new RuntimeException("Tema no encontrado"));
+        List<UsuarioXTema> usuariosDelTema = usuarioXTemaRepository.findByTemaIdAndActivoTrue(temaId);
 		crearSolicitudEliminarTema(temaId);
+        Usuario tesistaUsuario = usuariosDelTema.stream()
+                .filter(ut -> ROL_NOMBRE_TESISTA.equals(ut.getRol().getNombre()))
+                .findFirst()
+                .map(UsuarioXTema::getUsuario)
+                .orElseThrow(() -> new RuntimeException("Tesista no encontrado para el tema"));
+        String mensaje = String.format("Tu tema \"%s\" fue solicitado para eliminación por tu asesor.",
+                tema.getTitulo());
+        notificacionService.crearNotificacion(tesistaUsuario.getId(), "error", mensaje, "UI");
         /*// Tipo Solicitud
         TipoSolicitud tipoSolicitud = tipoSolicitudRepository
                 .findByNombre("Solicitud de eliminación")

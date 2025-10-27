@@ -1,5 +1,7 @@
 package pucp.edu.pe.sgta.service.inter;
 
+import java.util.List;
+
 import pucp.edu.pe.sgta.dto.EmailNotificacionDto;
 
 public interface EmailService {
@@ -39,4 +41,14 @@ public interface EmailService {
      */
     void enviarNotificacionEstadoEntregableRevisor(String destinatario, String nombreCompleto, String nombreCompletoAlumno, String nombreDocumento,
                                     String nombreEntregable, String estado);
-} 
+
+    /**
+     * Envía un correo con múltiples destinatarios (propuesta directa)
+     */
+    void enviarCorreoHtmlMultiplesDestinatarios(List<String> destinatarios, String asunto, String contenidoHtml);
+
+    /**
+     * Envía una notificación al asesor cuando recibe una propuesta directa.
+     */
+    void enviarNotificacionPropuestaDirecta(String emailAsesor, String nombreAsesor, String tituloPropuesta, String listaAlumnos, String resumen);
+}

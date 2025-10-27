@@ -364,7 +364,7 @@ public class NotificacionServiceImpl implements NotificacionService {
     /**
      * Método principal unificado para crear notificaciones
      */
-    private void crearNotificacion(Integer usuarioId, String tipoNotificacion, String mensaje, String canal) {
+    public void crearNotificacion(Integer usuarioId, String tipoNotificacion, String mensaje, String canal) {
         try {
             Optional<Usuario> usuarioOpt = usuarioRepository.findById(usuarioId);
             Optional<Modulo> moduloOpt = moduloRepository.findByNombre(MODULO_REPORTES);

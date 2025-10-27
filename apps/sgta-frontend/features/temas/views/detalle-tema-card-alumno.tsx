@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { EditTemaModal } from "@/features/temas/components/alumno/modal-editar-tema";
 import HistorialTemaCard from "@/features/temas/components/asesor/historial-tema-card";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { Calendar, ChevronLeft, Edit, FileText, Target, User } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 
@@ -81,10 +82,10 @@ export function DetalleTemaAlumnoView() {
   useEffect(() => {
     if (!idTema) return;
     setLoading(true);
-    fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/temas/findById?idTema=${idTema}`
+    axiosInstance.get(
+      `/temas/findById?idTema=${idTema}`
     )
-      .then((res) => res.json())
+      .then((res) => res.data)
       .then((data: Tema) => {
         setTema(data);
         setLoading(false);
@@ -105,26 +106,20 @@ export function DetalleTemaAlumnoView() {
   useEffect(() => {
     if (!idTema) return;
     setLoading(true);
-    fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/temas/findById?idTema=${idTema}`
+    axiosInstance.get(
+      `/temas/findById?idTema=${idTema}`
     )
-      .then((res) => res.json())
+      .then((res) => res.data)
       .then((data: Tema) => {
         setTema(data);
         setLoading(false);
       })
       .catch(() => setLoading(false));
 
-    fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/temas/TodasSolicitudesPendientes?offset=0&limit=100`,
-      {
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-          "Content-Type": "application/json",
-        },
-      }
+    axiosInstance.get(
+      `/temas/TodasSolicitudesPendientes?offset=0&limit=100`
     )
-      .then((res) => res.json())
+      .then((res) => res.data)
       .then((data: Solicitud[]) => {
         setSolicitudes(data.filter((s) => s.tema_id === tema?.id));
         setLoadingSolicitudes(false);

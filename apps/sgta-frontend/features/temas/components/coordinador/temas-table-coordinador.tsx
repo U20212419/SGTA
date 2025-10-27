@@ -21,7 +21,7 @@ import { joinUsers } from "@/lib/temas/lib";
 import { titleCase } from "@/lib/utils";
 import { Eye } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   fetchCarrerasMiembroComite,
   listarTemasPorCarrera,
@@ -38,6 +38,7 @@ interface PropuestasTableProps {
   readonly searchQuery?: string;
   readonly cicloId?: number;
   readonly subareaIds?: number[];
+  readonly onDataLoaded?: (temas: Tema[]) => void;
 }
 
 export function TemasTableCoordinador({
@@ -48,11 +49,15 @@ export function TemasTableCoordinador({
   searchQuery = "",
   cicloId,
   subareaIds = [],
+  onDataLoaded,
 }: PropuestasTableProps) {
   const [temas, setTemas] = useState<Tema[]>([]);
   const [loading, setLoading] = useState(true);
   const [carrerasIds, setCarrerasIds] = useState<number[]>([]);
-
+  const subareasKey = useMemo(
+    () => (subareaIds && subareaIds.length ? subareaIds.join(",") : ""),
+    [subareaIds]
+  );
   useEffect(() => {
     const fetchTemas = async () => {
       try {
@@ -84,34 +89,39 @@ export function TemasTableCoordinador({
       }
     };
     fetchTemas();
-  }, [cicloId, subareaIds]);
+  }, [cicloId, subareasKey]);
 
-  // Filtrar por búsqueda y ciclo
-  let filtrados = temas;
-  
-  // Filtrar por búsqueda
+const filtrados = useMemo(() => {
+  let f = temas;
   if (searchQuery) {
-    const query = searchQuery.toLowerCase();
-    filtrados = filtrados.filter(
+    const q = searchQuery.toLowerCase();
+    f = f.filter(
       (tema) =>
-        tema.coasesores?.[0]?.nombres?.toLowerCase().includes(query) ||
-        tema.coasesores?.[0]?.primerApellido?.toLowerCase().includes(query) ||
-        tema.coasesores?.[0]?.segundoApellido?.toLowerCase().includes(query) ||
-        tema.tesistas?.[0]?.nombres?.toLowerCase().includes(query) ||
-        tema.tesistas?.[0]?.primerApellido?.toLowerCase().includes(query) ||
-        tema.tesistas?.[0]?.segundoApellido?.toLowerCase().includes(query) ||
-        tema.titulo?.toLowerCase().includes(query),
+        tema.coasesores?.[0]?.nombres?.toLowerCase().includes(q) ||
+        tema.coasesores?.[0]?.primerApellido?.toLowerCase().includes(q) ||
+        tema.coasesores?.[0]?.segundoApellido?.toLowerCase().includes(q) ||
+        tema.tesistas?.[0]?.nombres?.toLowerCase().includes(q) ||
+        tema.tesistas?.[0]?.primerApellido?.toLowerCase().includes(q) ||
+        tema.tesistas?.[0]?.segundoApellido?.toLowerCase().includes(q) ||
+        tema.titulo?.toLowerCase().includes(q)
     );
   }
+
   
   
   // Filtrar por subareas del área seleccionada (si se proporciona)
   if (subareaIds.length > 0) {
-    filtrados = filtrados.filter((tema) => 
-      tema.subareas?.some(subarea => subareaIds.includes(subarea.id))
+    f = f.filter((tema) =>
+      tema.subareas?.some((s) => subareaIds.includes(s.id))
     );
   }
+  return f;
+}, [temas, searchQuery, subareasKey]); // <-- depende de la key estable
 
+  useEffect(() => {
+    if (onDataLoaded) onDataLoaded(filtrados);
+  }, [filtrados, onDataLoaded]);
+  
   let tableContent;
   if (loading) {
     tableContent = (

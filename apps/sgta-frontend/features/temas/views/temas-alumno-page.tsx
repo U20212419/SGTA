@@ -24,6 +24,7 @@ import { useAuthStore } from "@/features/auth/store/auth-store";
 import { PostulacionesTable } from "@/features/temas/components/alumno/mis-postulaciones-table";
 import { PropuestasTable } from "@/features/temas/components/alumno/propuestas-table";
 import { TemaCard } from "@/features/temas/components/alumno/tema-inscrito-card";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { CheckSquare, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -69,18 +70,12 @@ const MisTemasPage = () => {
         }
 
         // 1. Verificamos si hay tema comprometido y obtenemos el estado
-        const resVerifica = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/temas/verificarTemasComprometidosTesista`,
-          {
-            headers: {
-              Authorization: `Bearer ${idToken}`,
-              "Content-Type": "application/json",
-            },
-          },
+        const resVerifica = await axiosInstance.get(
+          "/temas/verificarTemasComprometidosTesista"
         );
-        if (!resVerifica.ok)
+        if (!resVerifica.data)
           throw new Error("Error verificando tema comprometido");
-        const dataVerifica = await resVerifica.json();
+        const dataVerifica = resVerifica.data;
         setTieneTemaComprometido(
           Array.isArray(dataVerifica) && dataVerifica[0]?.comprometido === 1,
         );

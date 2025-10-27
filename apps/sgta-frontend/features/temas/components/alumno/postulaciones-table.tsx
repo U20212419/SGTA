@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/table";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { Postulacion } from "@/features/temas/types/propuestas/entidades";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { CheckCircle, Eye, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -86,18 +87,9 @@ export function PostulacionesTable({
       const endpoint =
         decision === "aceptar"
           ? "aprobarPostulacionAPropuesta"
-          : "rechazarPostulacionAPropuesta";        const res = await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL}/temas/${endpoint}?asesorId=${asesorId}&temaId=${temaId}`,
-            {
-              method: "POST",
-              headers: {
-                  "Authorization": `Bearer ${idToken}`,
-                  "Content-Type": "application/json"
-              }
-            }
+          : "rechazarPostulacionAPropuesta";        const res = await axiosInstance.post(
+            `/temas/${endpoint}?asesorId=${asesorId}&temaId=${temaId}`
           );
-
-          if (!res.ok) throw new Error("Error al procesar solicitud");
 
           setPostulaciones((prev) =>
             prev.map((p) =>
@@ -121,28 +113,16 @@ export function PostulacionesTable({
         }
 
         const [dirRes, genRes] = await Promise.all([
-          fetch(
-            `${process.env.NEXT_PUBLIC_API_URL}/temas/listarPostulacionesDirectasAMisPropuestas`,
-            {
-              headers: {
-                "Authorization": `Bearer ${idToken}`,
-                "Content-Type": "application/json"
-              }
-            }
+          axiosInstance.get(
+            "/temas/listarPostulacionesDirectasAMisPropuestas"
           ),
-          fetch(
-            `${process.env.NEXT_PUBLIC_API_URL}/temas/listarPostulacionesGeneralesAMisPropuestas`,
-            {
-              headers: {
-                "Authorization": `Bearer ${idToken}`,
-                "Content-Type": "application/json"
-              }
-            }
+          axiosInstance.get(
+            "/temas/listarPostulacionesGeneralesAMisPropuestas"
           ),
         ]);
 
-        const dirData = (await dirRes.json()) as RawPostulacionApi[];
-        const genData = (await genRes.json()) as RawPostulacionApi[];
+        const dirData = (await dirRes.data) as RawPostulacionApi[];
+        const genData = (await genRes.data) as RawPostulacionApi[];
         const directMapped: Postulacion[] = [];
         dirData.forEach((item) => {
           

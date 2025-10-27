@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/asesor") // Ruta base para endpoints relacionados con el asesor, añadí /api
+@RequestMapping("/api/asesor") // Ruta base para endpoints relacionados con el asesor, añadí /api
 public class SolicitudAsesorController {
 
     private static final Logger log = LoggerFactory.getLogger(SolicitudAsesorController.class);

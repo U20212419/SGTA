@@ -16,7 +16,7 @@ console.log("Configuración de axios:", {
   baseURL: axiosInstance.defaults.baseURL,
   timeout: axiosInstance.defaults.timeout,
 });
-
+const isServer = typeof window === "undefined";
 // Interceptor para manejo global de peticiones
 axiosInstance.interceptors.request.use(
   (config) => {
@@ -47,13 +47,14 @@ axiosInstance.interceptors.response.use(
     if (error.response) {
       // Error de respuesta del servidor
       const status = error.response.status;
-      if (status === 401) {
+      if ((status === 401 || status === 403) && !isServer ) {
         // Handle unauthorized - logout the user and redirect
         const { logout } = useAuthStore.getState();
-        if (typeof logout === "function") {
-          logout(); // This will also clean up tokens
-        }
-        window.location.href = "/login";
+        try {
+          const { logout } = useAuthStore.getState();
+		  logout?.(); // This will also clean up tokens
+        } catch {}
+        try { window.location.href = "/login"; } catch {}
       } else if (status === 403) {
         // Manejo de no autorizado
       } else if (status === 404) {

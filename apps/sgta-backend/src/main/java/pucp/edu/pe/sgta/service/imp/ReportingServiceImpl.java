@@ -15,13 +15,7 @@ import pucp.edu.pe.sgta.repository.*;
 import pucp.edu.pe.sgta.service.inter.CriterioEntregableService;    
 import pucp.edu.pe.sgta.service.inter.IReportService;
 import pucp.edu.pe.sgta.service.inter.UsuarioService;
-
-import java.util.NoSuchElementException;
-
-
-import pucp.edu.pe.sgta.repository.UsuarioRepository;
 import pucp.edu.pe.sgta.model.Usuario;
-import pucp.edu.pe.sgta.dto.UsuarioDto;
 import pucp.edu.pe.sgta.mapper.UsuarioMapper;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,11 +23,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import pucp.edu.pe.sgta.dto.RevisionDocumentoDto;
 import pucp.edu.pe.sgta.model.RevisionDocumento;
 import pucp.edu.pe.sgta.model.VersionXDocumento;
-import pucp.edu.pe.sgta.repository.VersionXDocumentoRepository;
-import pucp.edu.pe.sgta.repository.RevisionDocumentoRepository;
 
 
 @Service
@@ -542,106 +533,53 @@ public class ReportingServiceImpl implements IReportService {
 
         // 3) Recuperamos y mapeamos los entregables de ese tema
         return entregableXTemaRepository.findByTemaIdWithEntregable(temaId).stream()
-                .map(et -> {
-                    int exId = et.getEntregableXTemaId();
-                    Double notaGlobal = et.getNotaEntregable() != null
-                            ? et.getNotaEntregable().doubleValue()
-                            : null;
-                    boolean esEvaluable      = et.getEntregable().isEsEvaluable();
-                    String estadoEntregable  = et.getEntregable().getEstado().name();
-                    String estadoXTema       = et.getEstado();
+    .map(et -> {
+        System.out.println("Procesando entregableXTemaId=" + et.getEntregableXTemaId());
 
-                List<CriterioEntregableDto> criterios = criterioEntregableService
-                        .listarCriteriosEntregableXEntregable(et.getEntregable().getId())
-                        .stream()
-                        .map(c -> {
-                            Double nota = revisionCriterioEntregableRepository
+        if (et == null) {
+            System.out.println("Advertencia: entregableXTema es null, se omite.");
+            return null;
+        }
+
+        int exId = et.getEntregableXTemaId();
+        Double notaGlobal = et.getNotaEntregable() != null
+                ? et.getNotaEntregable().doubleValue()
+                : null;
+
+        // Validar entregable nulo
+        boolean esEvaluable = false;
+        String estadoEntregable = "desconocido";
+        if (et.getEntregable() != null) {
+            esEvaluable = et.getEntregable().isEsEvaluable();
+            if (et.getEntregable().getEstado() != null) {
+                estadoEntregable = et.getEntregable().getEstado().name();
+            }
+        } else {
+            System.out.println("Advertencia: et.getEntregable() es null para exId=" + exId);
+        }
+
+        String estadoXTema = et.getEstado() != null ? et.getEstado() : "sin_estado";
+
+        // Criterios
+        List<CriterioEntregableDto> criterios = new ArrayList<>();
+        try {
+            List<CriterioEntregableDto> criteriosBase = Optional
+                    .ofNullable(criterioEntregableService
+                            .listarCriteriosEntregableXEntregable(
+                                    et.getEntregable() != null ? et.getEntregable().getId() : null))
+                    .orElse(Collections.emptyList());
+
+            criterios = criteriosBase.stream()
+                    .map(c -> {
+                        Double nota = null;
+                        try {
+                            nota = revisionCriterioEntregableRepository
                                     .findNotaByEntregableXTemaIdAndCriterioEntregableId(exId, c.getId())
                                     .map(BigDecimal::doubleValue)
                                     .orElse(null);
-                            CriterioEntregableDto copy = new CriterioEntregableDto();
-                            copy.setId(c.getId());
-                            copy.setNombre(c.getNombre());
-                            copy.setDescripcion(c.getDescripcion());
-                            copy.setNotaMaxima(c.getNotaMaxima());
-                            copy.setNota(nota);
-                            return copy;
-                        })
-                        .collect(Collectors.toList());
-                
-                RevisionDocumentoDto revisionDto = getEstadoRevisionPorEntregable(et.getEntregableXTemaId());
-                Integer revisionId = (revisionDto != null) ? revisionDto.getId() : null;
-                String estadoRevision = (revisionDto != null) ? revisionDto.getEstadoRevision() : null;
-
-
-                return new EntregableEstudianteDto(
-                    et.getEntregableXTemaId(), 
-                    et.getEntregable().getId(),           
-                    et.getTema().getId(), 
-                    et.getEntregable().getNombre(),
-                    estadoEntregable,
-                    estadoXTema,
-                    et.getFechaEnvio() != null
-                        ? et.getFechaEnvio().toLocalDateTime()
-                        : null,
-                    notaGlobal,
-                    esEvaluable,
-                    criterios,
-                    revisionId,                        
-                    estadoRevision   
-                );
-            })
-            .collect(Collectors.toList());
-    }
-
-
-    @Override
-    public List<EntregableEstudianteDto> getEntregablesEstudianteById(int usuarioId) {
-        System.out.println("usuarioId recibido: " + usuarioId);
-
-        // 1) devolvemos sólo la asignación activa+asignada
-        List<UsuarioXTema> asignaciones = usuarioXTemaRepository
-            .findByUsuarioIdAndActivoTrueAndAsignadoTrue(usuarioId);
-
-        if (asignaciones.isEmpty()) {
-            System.out.println("El usuario " + usuarioId + " NO tiene tema activo+asignado.");
-            throw new NoSuchElementException(
-                "No existe tema activo/asignado para el usuario " + usuarioId
-            );
-        }
-
-        // ya es un UsuarioXTema, no Optional
-        UsuarioXTema asignacion = asignaciones.get(0);
-
-        // accedes directo:
-        Integer temaId = asignacion.getTema().getId();
-        System.out.println("Tema ID del estudiante: " + temaId);
-
-
-        var entregables = entregableXTemaRepository.findByTemaIdWithEntregable(temaId);
-        System.out.println("Cantidad de entregables encontrados: " + entregables.size());
-
-        return entregables.stream()
-            .map(et -> {
-                System.out.println("Procesando entregableXTemaId: " + et.getEntregableXTemaId());
-                int exId = et.getEntregableXTemaId();
-
-                Double notaGlobal = et.getNotaEntregable() != null
-                    ? et.getNotaEntregable().doubleValue()
-                    : null;
-
-                boolean esEvaluable = et.getEntregable().isEsEvaluable();
-                String estadoEntregable = et.getEntregable().getEstado().name();
-                String estadoXTema = et.getEstado();
-
-                List<CriterioEntregableDto> criterios = criterioEntregableService
-                    .listarCriteriosEntregableXEntregable(et.getEntregable().getId())
-                    .stream()
-                    .map(c -> {
-                        Double nota = revisionCriterioEntregableRepository
-                            .findNotaByEntregableXTemaIdAndCriterioEntregableId(exId, c.getId())
-                            .map(BigDecimal::doubleValue)
-                            .orElse(null);
+                        } catch (Exception e) {
+                            System.out.println("Error obteniendo nota para criterioId=" + c.getId() + ": " + e.getMessage());
+                        }
 
                         CriterioEntregableDto copy = new CriterioEntregableDto();
                         copy.setId(c.getId());
@@ -652,26 +590,176 @@ public class ReportingServiceImpl implements IReportService {
                         return copy;
                     })
                     .collect(Collectors.toList());
-                RevisionDocumentoDto revisionDto = getEstadoRevisionPorEntregable(et.getEntregableXTemaId());
-                Integer revisionId = (revisionDto != null) ? revisionDto.getId() : null;
-                String estadoRevision = (revisionDto != null) ? revisionDto.getEstadoRevision() : null;
+        } catch (Exception e) {
+            System.out.println("Error al listar criterios del entregableXTemaId=" + exId + ": " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        // Llamada a getEstadoRevisionPorEntregable()
+        RevisionDocumentoDto revisionDto = null;
+        Integer revisionId = null;
+        String estadoRevision = "sin_revision";
+
+        try {
+            revisionDto = getEstadoRevisionPorEntregable(exId);
+            if (revisionDto != null) {
+                revisionId = revisionDto.getId();
+                if (revisionDto.getEstadoRevision() != null) {
+                    estadoRevision = revisionDto.getEstadoRevision();
+                }
+            } else {
+                System.out.println("Sin revisión para entregableXTemaId=" + exId);
+            }
+        } catch (Exception ex) {
+            System.out.println("Error al obtener revisión para entregableXTemaId=" + exId + ": " + ex.getMessage());
+            ex.printStackTrace();
+        }
+
+        return new EntregableEstudianteDto(
+                et.getEntregableXTemaId(),
+                (et.getEntregable() != null) ? et.getEntregable().getId() : null,
+                (et.getTema() != null) ? et.getTema().getId() : null,
+                (et.getEntregable() != null) ? et.getEntregable().getNombre() : "Sin nombre",
+                estadoEntregable,
+                estadoXTema,
+                et.getFechaEnvio() != null ? et.getFechaEnvio().toLocalDateTime() : null,
+                notaGlobal,
+                esEvaluable,
+                criterios,
+                revisionId,
+                estadoRevision
+        );
+    })
+    .filter(Objects::nonNull)
+    .collect(Collectors.toList());
+
+    }
+
+
+    @Override
+public List<EntregableEstudianteDto> getEntregablesEstudianteById(int usuarioId) {
+    System.out.println("usuarioId recibido: " + usuarioId);
+
+    // 1) devolvemos sólo la asignación activa+asignada
+    List<UsuarioXTema> asignaciones = usuarioXTemaRepository
+            .findByUsuarioIdAndActivoTrueAndAsignadoTrue(usuarioId);
+
+    if (asignaciones.isEmpty()) {
+        System.out.println("El usuario " + usuarioId + " NO tiene tema activo+asignado.");
+        throw new NoSuchElementException(
+                "No existe tema activo/asignado para el usuario " + usuarioId
+        );
+    }
+
+    UsuarioXTema asignacion = asignaciones.get(0);
+    Integer temaId = asignacion.getTema().getId();
+    System.out.println("Tema ID del estudiante: " + temaId);
+
+    var entregables = entregableXTemaRepository.findByTemaIdWithEntregable(temaId);
+    System.out.println("Cantidad de entregables encontrados: " + entregables.size());
+
+    return entregables.stream()
+            .map(et -> {
+                if (et == null) {
+                    System.out.println("Advertencia: entregableXTema es null, se omite.");
+                    return null;
+                }
+
+                System.out.println("Procesando entregableXTemaId: " + et.getEntregableXTemaId());
+                int exId = et.getEntregableXTemaId();
+
+                Double notaGlobal = et.getNotaEntregable() != null
+                        ? et.getNotaEntregable().doubleValue()
+                        : null;
+
+                // Validar entregable nulo
+                boolean esEvaluable = false;
+                String estadoEntregable = "desconocido";
+                if (et.getEntregable() != null) {
+                    esEvaluable = et.getEntregable().isEsEvaluable();
+                    if (et.getEntregable().getEstado() != null) {
+                        estadoEntregable = et.getEntregable().getEstado().name();
+                    }
+                } else {
+                    System.out.println("Advertencia: et.getEntregable() es null para exId=" + exId);
+                }
+
+                String estadoXTema = et.getEstado() != null ? et.getEstado() : "sin_estado";
+
+                // Criterios
+                List<CriterioEntregableDto> criterios = new ArrayList<>();
+                try {
+                    List<CriterioEntregableDto> criteriosBase = Optional
+                            .ofNullable(criterioEntregableService
+                                    .listarCriteriosEntregableXEntregable(
+                                            et.getEntregable() != null ? et.getEntregable().getId() : null))
+                            .orElse(Collections.emptyList());
+
+                    criterios = criteriosBase.stream()
+                            .map(c -> {
+                                Double nota = null;
+                                try {
+                                    nota = revisionCriterioEntregableRepository
+                                            .findNotaByEntregableXTemaIdAndCriterioEntregableId(exId, c.getId())
+                                            .map(BigDecimal::doubleValue)
+                                            .orElse(null);
+                                } catch (Exception e) {
+                                    System.out.println("Error obteniendo nota para criterioId=" + c.getId()
+                                            + ": " + e.getMessage());
+                                }
+
+                                CriterioEntregableDto copy = new CriterioEntregableDto();
+                                copy.setId(c.getId());
+                                copy.setNombre(c.getNombre());
+                                copy.setDescripcion(c.getDescripcion());
+                                copy.setNotaMaxima(c.getNotaMaxima());
+                                copy.setNota(nota);
+                                return copy;
+                            })
+                            .collect(Collectors.toList());
+                } catch (Exception e) {
+                    System.out.println("Error al listar criterios del entregableXTemaId=" + exId + ": " + e.getMessage());
+                    e.printStackTrace();
+                }
+
+                // Revisión del documento
+                RevisionDocumentoDto revisionDto = null;
+                Integer revisionId = null;
+                String estadoRevision = "sin_revision";
+
+                try {
+                    revisionDto = getEstadoRevisionPorEntregable(exId);
+                    if (revisionDto != null) {
+                        revisionId = revisionDto.getId();
+                        if (revisionDto.getEstadoRevision() != null) {
+                            estadoRevision = revisionDto.getEstadoRevision();
+                        }
+                    } else {
+                        System.out.println("Sin revisión para entregableXTemaId=" + exId);
+                    }
+                } catch (Exception ex) {
+                    System.out.println("Error al obtener revisión para entregableXTemaId=" + exId + ": " + ex.getMessage());
+                    ex.printStackTrace();
+                }
+
                 return new EntregableEstudianteDto(
-                    et.getEntregableXTemaId(), 
-                    et.getEntregable().getId(),
-                    et.getTema().getId(),
-                    et.getEntregable().getNombre(),
-                    estadoEntregable,
-                    estadoXTema,
-                    et.getFechaEnvio() != null ? et.getFechaEnvio().toLocalDateTime() : null,
-                    notaGlobal,
-                    esEvaluable,
-                    criterios,
-                    revisionId,
-                    estadoRevision
+                        et.getEntregableXTemaId(),
+                        (et.getEntregable() != null) ? et.getEntregable().getId() : null,
+                        (et.getTema() != null) ? et.getTema().getId() : null,
+                        (et.getEntregable() != null) ? et.getEntregable().getNombre() : "Sin nombre",
+                        estadoEntregable,
+                        estadoXTema,
+                        et.getFechaEnvio() != null ? et.getFechaEnvio().toLocalDateTime() : null,
+                        notaGlobal,
+                        esEvaluable,
+                        criterios,
+                        revisionId,
+                        estadoRevision
                 );
             })
+            .filter(Objects::nonNull)
             .collect(Collectors.toList());
-    }
+}
 
 
 
@@ -724,39 +812,77 @@ public class ReportingServiceImpl implements IReportService {
 
     @Override
     public RevisionDocumentoDto getEstadoRevisionPorEntregable(Integer entregableXTemaId) {
+        System.out.println("Iniciando getEstadoRevisionPorEntregable para entregableXTemaId=" + entregableXTemaId);
+        try {
+            // 1) Buscar la última versión del entregable-tema
+            VersionXDocumento version = versionXDocumentoRepository
+                    .findTopByEntregableXTema_EntregableXTemaIdOrderByFechaCreacionDesc(entregableXTemaId)
+                    .orElse(null);
 
-        // 1) Última versión que pertenece a este entregable-tema
-        VersionXDocumento version = versionXDocumentoRepository
-                .findTopByEntregableXTema_EntregableXTemaIdOrderByFechaCreacionDesc(entregableXTemaId)
-                .orElse(null);
+            if (version == null) {
+                System.out.println("No se encontró versión para entregableXTemaId=" + entregableXTemaId);
+                return null;
+            }
+            System.out.println("Versión encontrada: versionId=" + version.getId());
 
-        if (version == null) {
-            return null;           // No hay versión o no tiene revisión ligada
-        }
+            // 2) Buscar la última revisión asociada a esa versión
+            RevisionDocumento revision = revisionDocumentoRepository
+                    .findTopByVersionDocumento_IdOrderByFechaCreacionDesc(version.getId())
+                    .orElse(null);
 
-        // 2) Revisión asociada a esa versión
-        RevisionDocumento revision = revisionDocumentoRepository
-                .findTopByVersionDocumento_IdOrderByFechaCreacionDesc(version.getId())
-                .orElse(null);
+            if (revision == null) {
+                System.out.println("No se encontró revisión para versionId=" + version.getId());
+                return null;
+            }
+            System.out.println("Revisión encontrada: revisionId=" + revision.getId());
 
-        if (revision == null) {
+            // 3) Validar campos nulos para evitar errores
+            Integer usuarioId = null;
+            if (revision.getUsuario() != null) {
+                usuarioId = revision.getUsuario().getId();
+            } else {
+                System.out.println("Advertencia: Revisión sin usuario asignado. revisionId=" + revision.getId());
+            }
+
+            Integer versionId = null;
+            if (revision.getVersionDocumento() != null) {
+                versionId = revision.getVersionDocumento().getId();
+            } else {
+                System.out.println("Advertencia: Revisión sin versión asociada. revisionId=" + revision.getId());
+            }
+
+            String estadoRevision = null;
+            if (revision.getEstadoRevision() != null) {
+                estadoRevision = revision.getEstadoRevision().name().toLowerCase();
+            } else {
+                System.out.println("Advertencia: Revisión sin estado definido. revisionId=" + revision.getId());
+            }
+
+            // 4) Construir DTO y retornar
+            RevisionDocumentoDto dto = new RevisionDocumentoDto(
+                    revision.getId(),
+                    usuarioId,
+                    versionId,
+                    revision.getFechaLimiteRevision(),
+                    revision.getFechaRevision(),
+                    estadoRevision,
+                    revision.getLinkArchivoRevision(),
+                    revision.getActivo(),
+                    revision.getFechaCreacion(),
+                    revision.getFechaModificacion()
+            );
+
+            System.out.println("DTO generado correctamente para revisionId=" + revision.getId());
+            return dto;
+
+        } catch (Exception e) {
+            System.out.println("Error en getEstadoRevisionPorEntregable para entregableXTemaId=" 
+                            + entregableXTemaId + ": " + e.getMessage());
+            e.printStackTrace();
             return null;
         }
-
-        // 3) Construir y devolver el DTO
-        return new RevisionDocumentoDto(
-                revision.getId(),
-                revision.getUsuario().getId(),
-                revision.getVersionDocumento().getId(),
-                revision.getFechaLimiteRevision(),
-                revision.getFechaRevision(),
-                revision.getEstadoRevision().name().toLowerCase(),
-                revision.getLinkArchivoRevision(),
-                revision.getActivo(),
-                revision.getFechaCreacion(),
-                revision.getFechaModificacion()
-        );
     }
+
 
 
 }
