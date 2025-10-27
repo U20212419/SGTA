@@ -1,5 +1,7 @@
 package pucp.edu.pe.sgta.controller;
 
+import pucp.edu.pe.sgta.model.Tema;
+import org.springframework.http.HttpStatus;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -11,13 +13,14 @@ import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.NotificacionService;
 import pucp.edu.pe.sgta.service.inter.UsuarioService;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
-import pucp.edu.pe.sgta.service.inter.JwtService;
-import pucp.edu.pe.sgta.service.inter.UsuarioService;
+import java.util.Optional;
 import pucp.edu.pe.sgta.service.inter.EmailService;
 import pucp.edu.pe.sgta.repository.RevisionDocumentoRepository;
-
+import pucp.edu.pe.sgta.repository.PropuestaRepository;
 
 @Slf4j
 @RestController
@@ -31,7 +34,7 @@ public class NotificacionController {
     private final UsuarioService      usuarioService;
     private final EmailService        emailService;
     private final RevisionDocumentoRepository revisionDocumentoRepository;
-
+    private final PropuestaRepository propuestaRepository;
 
     /**
      * Obtiene todas las notificaciones no leídas del usuario autenticado
@@ -239,7 +242,6 @@ public class NotificacionController {
         }
     }
 
-
     @PostMapping("/send-email-a-revisor")
     public ResponseEntity<?> enviarCorreoARevisor(HttpServletRequest request, @RequestParam Integer revisionId,
             @RequestParam String nombreDocumento,
@@ -259,7 +261,7 @@ public class NotificacionController {
                 String nombres = (String) alumno[1];
                 String apellidoPaterno = (String) alumno[2];
                 String apellidoMaterno = (String) alumno[3];
-                String correo = (String) alumno[5];
+                //String correo = (String) alumno[5];
 
                 String nombreCompletoAlumno = nombres + " " + apellidoPaterno + " " + apellidoMaterno;
 
@@ -318,6 +320,82 @@ public class NotificacionController {
         }
     }
 
+    /**
+     * Envía un correo de consulta a todos los participantes de una propuesta de tema,
+     * con un comentario opcional del asesor.
+     * POST /api/notifications/enviar-consulta-propuesta
+     */
+    @PostMapping("/enviar-consulta-propuesta")
+    public ResponseEntity<Map<String, String>> enviarConsultaPropuesta(
+            @RequestParam Integer propuestaId,
+            @RequestParam(required = false) String comentario,
+            HttpServletRequest request) {
+        try {
+            // --- 1. OBTENER INFORMACIÓN DE CONTEXTO ---
+            
+            Optional<Tema> propuestaOptional = propuestaRepository.findById(propuestaId);
+            if (propuestaOptional.isEmpty()) {
+                log.warn("Intento de envío de correo para propuesta no existente con ID: {}", propuestaId);
+                return new ResponseEntity<>(Map.of("error", "La propuesta con ID " + propuestaId + " no fue encontrada."), HttpStatus.NOT_FOUND);
+            }
+            Tema propuesta = propuestaOptional.get();
 
+            String cognitoSub = jwtService.extractSubFromRequest(request);
+            var asesor = usuarioService.findByCognitoId(cognitoSub);
+            String nombreAsesor = asesor.getNombres() + " " + asesor.getPrimerApellido();
+
+            // --- 2. OBTENER LA LISTA DE DESTINATARIOS ---
+            List<String> destinatarios = propuestaRepository.obtenerCorreosParticipantesPropuesta(propuestaId);
+            if (destinatarios.isEmpty()) {
+                log.warn("No se encontraron participantes para la propuesta {}, no se enviará correo.", propuestaId);
+                return ResponseEntity.badRequest().body(Map.of("error", "No se encontraron destinatarios para esta propuesta."));
+            }
+
+            // --- 3. CONSTRUIR EL CORREO (SIN ENLACE) ---
+            String asunto = "Consulta sobre la Propuesta: \"" + propuesta.getTitulo() + "\"";
+            
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+            String fechaEnvio = LocalDateTime.now().format(formatter);
+
+            StringBuilder contenidoHtml = new StringBuilder();
+            contenidoHtml.append("<h1>Consulta sobre Propuesta de Tesis</h1>");
+            contenidoHtml.append("<p>El asesor <strong>").append(escapeHtml(nombreAsesor)).append("</strong> ha enviado una consulta sobre la siguiente propuesta:</p>");
+            
+            contenidoHtml.append("<div style='border: 1px solid #ddd; padding: 15px; margin: 20px 0; border-radius: 5px; background-color: #f9f9f9;'>");
+            contenidoHtml.append("<p><strong>Título:</strong> ").append(escapeHtml(propuesta.getTitulo())).append("</p>");
+            contenidoHtml.append("<p><strong>Resumen:</strong> ").append(escapeHtml(propuesta.getResumen())).append("</p>");
+            contenidoHtml.append("<p><strong>Fecha de Consulta:</strong> ").append(fechaEnvio).append("</p>");
+            contenidoHtml.append("</div>");
+
+            if (comentario != null && !comentario.trim().isEmpty()) {
+                contenidoHtml.append("<h3>Comentario del Asesor:</h3>");
+                contenidoHtml.append("<div style='background-color:#f0f7ff; border-left: 4px solid #007bff; padding: 15px; margin-bottom: 20px;'>");
+                contenidoHtml.append("<p style='margin:0;'>").append(escapeHtml(comentario)).append("</p>");
+                contenidoHtml.append("</div>");
+            }
+
+            // Mensaje de cierre sin enlace
+            contenidoHtml.append("<p>Por favor, revise el sistema para ver más detalles.</p>");
+
+            // --- 4. ENVIAR EL CORREO ---
+            emailService.enviarCorreoHtmlMultiplesDestinatarios(destinatarios, asunto, contenidoHtml.toString());
+
+            log.info("Correo de consulta enviado para la propuesta {}", propuestaId);
+            return ResponseEntity.ok(Map.of("message", "Correo de consulta enviado exitosamente"));
+
+        } catch (Exception e) {
+            log.error("Error al enviar correo de consulta para propuesta {}: {}", propuestaId, e.getMessage(), e);
+            return ResponseEntity.internalServerError().body(Map.of("error", "No se pudo enviar el correo de consulta."));
+        }
+    }
+
+    private String escapeHtml(String text) {
+        if (text == null) return "";
+        return text.replace("&", "&amp;")
+                   .replace("<", "&lt;")
+                   .replace(">", "&gt;")
+                   .replace("\"", "&quot;")
+                   .replace("'", "&#39;");
+    }
 
 }

@@ -1,8 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AppLoading from "@/components/loading/app-loading";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Table,
   TableBody,
@@ -11,35 +26,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import axiosInstance from "@/lib/axios/axios-instance";
-import { Checkbox } from "@/components/ui/checkbox";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, ChevronDown } from "lucide-react";
-import { Curso } from "../dtos/curso";
-import { TemaPorAsociar } from "../dtos/tema-por-asociar";
-import { toast } from "sonner";
-import AppLoading from "@/components/loading/app-loading";
-import { Input } from "@/components/ui/input";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import axiosInstance from "@/lib/axios/axios-instance";
+import { ArrowLeft, ChevronDown } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Curso } from "../dtos/curso";
+import { TemaPorAsociar } from "../dtos/tema-por-asociar";
 
 const ESTADOS = [
   { value: "REGISTRADO", label: "Registrado" },
@@ -270,10 +270,13 @@ const AsociacionTemaCursoPage: React.FC = () => {
                   cursos.map((curso) => (
                     <TableRow key={curso.id}>
                       <TableCell className="w-12">
-                        <Checkbox
+                        <input
+                          type="radio"
+                          name="curso"
                           checked={cursoSeleccionado?.id === curso.id}
-                          onCheckedChange={() => handleSelectCurso(curso)}
+                          onChange={() => handleSelectCurso(curso)}
                           aria-label={`Seleccionar curso ${curso.etapaFormativaNombre} (${curso.cicloNombre})`}
+                          className="w-4 h-4 cursor-pointer accent-primary"
                         />
                       </TableCell>
                       <TableCell className="text-left">

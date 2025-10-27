@@ -5,18 +5,18 @@ import { Button } from "@/components/ui/button";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { Coasesor, Tesista } from "@/features/temas/types/inscripcion/entities";
-import { Tipo } from "@/features/temas/types/inscripcion/enums";
-import { Tema } from "@/features/temas/types/temas/entidades";
-import { titleCase } from "@/lib/utils";
-import { FileText, MessageSquare, Trash2 } from "lucide-react";
-
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { Coasesor, Tesista } from "@/features/temas/types/inscripcion/entities";
+import { Tipo } from "@/features/temas/types/inscripcion/enums";
+import { Tema } from "@/features/temas/types/temas/entidades";
+import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
+import { titleCase } from "@/lib/utils";
+import { FileText, MessageSquare, Trash2 } from "lucide-react";
 
 import { Carrera } from "@/features/temas/types/inscripcion/entities";
 import { AreaConocimiento } from "@/features/temas/types/postulaciones/entidades";
@@ -145,6 +145,16 @@ export function ProyectosTable({
               badgeClass = "bg-orange-100 text-orange-800 hover:bg-orange-100";
             } else if (tema.estadoTemaNombre === Tipo.INTERESADO) {
               badgeClass = "bg-blue-100 text-blue-800 hover:bg-blue-100";
+            } else if (tema.estadoTemaNombre === Tipo.PENDIENTE_ELIMINACION) {
+              badgeClass = "bg-red-100 text-red-800 hover:bg-red-100";
+            } else if (tema.estadoTemaNombre === EstadoTemaNombre.EN_PROGRESO) {
+              badgeClass = "bg-white-100 text-white-800 hover:bg-white-100";
+            } else if (tema.estadoTemaNombre === EstadoTemaNombre.REGISTRADO) {
+              badgeClass = "bg-green-100 text-green-800 hover:bg-green-100";
+            } else if (tema.estadoTemaNombre === EstadoTemaNombre.INSCRITO) {
+              badgeClass = "bg-purple-100 text-purple-800 hover:bg-purple-100";
+            } else if (tema.estadoTemaNombre === EstadoTemaNombre.RECHAZADO) {
+              badgeClass = "bg-red-100 text-red-800 hover:bg-red-100";
             } else {
               badgeClass = "bg-green-100 text-green-800 hover:bg-green-100";
             }

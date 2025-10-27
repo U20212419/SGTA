@@ -8,10 +8,11 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import pucp.edu.pe.sgta.dto.EmailNotificacionDto;
 import pucp.edu.pe.sgta.service.inter.EmailService;
-
+import jakarta.annotation.PostConstruct;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import java.util.regex.Pattern;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -22,13 +23,37 @@ public class EmailServiceImpl implements EmailService {
     
     @Value("${spring.mail.username}")
     private String remitente;
+
+    // AÑADIMOS ESTA VARIABLE SOLO PARA LOGUEARLA. NO ES NECESARIA PARA LA FUNCIONALIDAD.
+    @Value("${spring.mail.password}")
+    private String mailPassword;
     
     @Value("${app.name:SGTA}")
     private String nombreApp;
     
-    @Value("${app.url:https://dev.app.sgta.lat}")
+    @Value("${app.url:http://localhost:3000}")
     private String urlApp;
     
+    @PostConstruct
+    public void logEmailConfig() {
+        log.info("====================== CONFIGURACIÓN DE EMAIL INICIALIZADA ======================");
+        log.info("Remitente (spring.mail.username): {}", remitente);
+
+        // Verificamos si la contraseña está presente, pero solo mostramos una parte por seguridad.
+        if (mailPassword != null && !mailPassword.isEmpty()) {
+            log.info("Contraseña (spring.mail.password): [PRESENTE] - Longitud: {}", mailPassword.length());
+            // Mostramos solo los primeros 4 caracteres para confirmar que es la correcta
+            // sin exponerla completamente en los logs.
+            log.info("Verificación de contraseña (primeros 4 chars): {}", mailPassword.substring(0, Math.min(mailPassword.length(), 4)) + "...");
+        } else {
+            log.warn("¡ATENCIÓN! La contraseña de correo (spring.mail.password) NO está configurada o está vacía.");
+        }
+
+        log.info("URL de la App (app.url): {}", urlApp);
+        log.info("Nombre de la App (app.name): {}", nombreApp);
+        log.info("=================================================================================");
+    }
+
     // Patrón para validar email
     private static final Pattern EMAIL_PATTERN = Pattern.compile(
         "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
@@ -427,7 +452,134 @@ public class EmailServiceImpl implements EmailService {
         );
     }
 
+    @Override
+    public void enviarCorreoHtmlMultiplesDestinatarios(List<String> destinatarios, String asunto, String contenidoHtml) {
+        if (destinatarios == null || destinatarios.isEmpty()) {
+            log.warn("Se intentó enviar un correo sin destinatarios.");
+            return;
+        }
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(remitente);
+            helper.setTo(destinatarios.toArray(new String[0])); // La clave está aquí
+            helper.setSubject(asunto);
+            helper.setText(contenidoHtml, true);
+            mailSender.send(message);
+            log.info("Correo enviado exitosamente a {} destinatarios. Asunto: {}", destinatarios.size(), asunto);
+        } catch (MessagingException e) {
+            log.error("Error al enviar correo a múltiples destinatarios: {}", e.getMessage(), e);
+            // Podrías lanzar una excepción personalizada aquí si quieres un manejo de error más granular
+        }
+    }
 
+    /**
+     * Envía una notificación al asesor cuando recibe una propuesta directa.
+     */
+    @Override
+    public void enviarNotificacionPropuestaDirecta(String emailAsesor, String nombreAsesor, String tituloPropuesta, String listaAlumnos, String resumen) {
+        try {
+            if (!esEmailValido(emailAsesor)) {
+                log.warn("Correo electrónico inválido: {}", emailAsesor);
+                return;
+            }
 
+            // Asunto del correo
+            String asunto = String.format("🔔 Nueva propuesta de tema de tesis recibida: \"%s\"", tituloPropuesta);
 
-} 
+            // Construir el cuerpo HTML
+            String contenidoHtml = construirHtmlPropuestaDIrecta(nombreAsesor, tituloPropuesta, listaAlumnos, resumen);
+
+            // Enviar el correo
+            enviarCorreoHtml(emailAsesor, asunto, contenidoHtml);
+
+            log.info("Notificación de propuesta directa enviada exitosamente a {} para el tema: {}", 
+                     emailAsesor, tituloPropuesta);
+        } catch (Exception e) {
+            log.error("Error al enviar notificación de propuesta directa a {}: {}", emailAsesor, e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Construye el HTML para la notificación de propuesta directa.
+     */
+    private String construirHtmlPropuestaDIrecta(String nombreAsesor, String tituloPropuesta, String listaAlumnos, String resumen) {
+        // Bloque para el resumen
+        String bloqueResumen = "";
+        if (resumen != null && !resumen.trim().isEmpty()) {
+            bloqueResumen = String.format(
+                "<div class=\"propuesta-info\">" +
+                "<strong>Resumen:</strong>" +
+                "<p style=\"margin-top: 5px; margin-bottom: 0;\">%s</p>" +
+                "</div>", 
+                escapeHtml(resumen)
+            );
+        }
+
+        return String.format(
+            "<!DOCTYPE html>" +
+            "<html>" +
+            "<head>" +
+            "<meta charset=\"UTF-8\">" +
+            "<title>Nueva Propuesta de Tema</title>" +
+            "<style>" +
+            "body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f5f5f5; }" +
+            ".container { max-width: 600px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }" +
+            ".header { text-align: center; margin-bottom: 30px; }" +
+            ".logo { color: #007bff; font-size: 24px; font-weight: bold; }" +
+            ".propuesta-info { background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }" +
+            ".footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6; text-align: center; color: #6c757d; font-size: 12px; }" +
+            ".btn { display: inline-block; padding: 10px 20px; background-color: #007bff; color: white; text-decoration: none; border-radius: 5px; margin: 10px 0; }" +
+            "</style>" +
+            "</head>" +
+            "<body>" +
+            "<div class=\"container\">" +
+            "<div class=\"header\">" +
+            "<div class=\"logo\">🔔 %s</div>" +
+            "<h2>Nueva Propuesta de Tema de Tesis</h2>" +
+            "</div>" +
+            "<p>Hola <strong>%s</strong>,</p>" +
+            "<p>Has recibido una nueva propuesta de tema de tesis de parte de los siguientes alumnos:</p>" +
+            "<p><strong>Alumnos:</strong> %s</p>" +
+            
+            "<div class=\"propuesta-info\" style=\"background-color: #e6f7ff;\">" +
+            "<strong>Tema Propuesto:</strong>" +
+            "<h3 style=\"margin-top: 10px; margin-bottom: 0;\">%s</h3>" +
+            "</div>" +
+
+            "%s" + // Placeholder para bloqueResumen
+
+            "<p>Por favor, ingresa al sistema para revisar los detalles completos de la propuesta y decidir si la aceptas o rechazas.</p>" +
+            
+            "<div style=\"text-align: center;\">" +
+            "<a href=\"%s\" class=\"btn\">Ir al Sistema</a>" +
+            "</div>" +
+            "<div class=\"footer\">" +
+            "<p>Este es un mensaje automático del Sistema de Gestión de Tesis y Asesorías (SGTA)</p>" +
+            "<p>Por favor no respondas a este correo.</p>" +
+            "</div>" +
+            "</div>" +
+            "</body>" +
+            "</html>", 
+            nombreApp, 
+            nombreAsesor, 
+            escapeHtml(listaAlumnos),
+            escapeHtml(tituloPropuesta), 
+            bloqueResumen,
+            urlApp
+        );
+    }
+
+    /**
+     * Método de utilidad para escapar caracteres HTML en el texto
+     * y prevenir XSS simple en los correos.
+     */
+    private String escapeHtml(String text) {
+        if (text == null) return "";
+        return text.replace("&", "&amp;")
+                   .replace("<", "&lt;")
+                   .replace(">", "&gt;")
+                   .replace("\"", "&quot;")
+                   .replace("'", "&#39;");
+    }
+}

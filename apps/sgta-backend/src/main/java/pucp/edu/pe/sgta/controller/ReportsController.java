@@ -195,20 +195,20 @@ public class ReportsController {
     }
     */
 
-   @GetMapping("/entregables")
-    public ResponseEntity<List<EntregableEstudianteDto>> getEntregablesEstudiante(HttpServletRequest request) {
-        System.out.println(" Entró al método con Cognito ID (sin parámetro)");
+    @GetMapping("/entregables")
+        public ResponseEntity<List<EntregableEstudianteDto>> getEntregablesEstudiante(HttpServletRequest request) {
+            System.out.println(" Entró al método con Cognito ID (sin parámetro)");
 
-        try {
-            String idUsuario = jwtService.extractSubFromRequest(request);
-            List<EntregableEstudianteDto> entregables = reportingService.getEntregablesEstudiante(idUsuario);
-            return ResponseEntity.ok(entregables);
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
+            try {
+                String idUsuario = jwtService.extractSubFromRequest(request);
+                List<EntregableEstudianteDto> entregables = reportingService.getEntregablesEstudiante(idUsuario);
+                return ResponseEntity.ok(entregables);
+            } catch (NoSuchElementException e) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
+            } catch (Exception e) {
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
+            }
         }
-    }
 
     @GetMapping("/entregables/{idUsuario}")
     public ResponseEntity<?> getEntregablesAlumnoSeleccionado(@PathVariable Integer idUsuario) {
