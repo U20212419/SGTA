@@ -248517,3 +248517,4 @@ Caused by: org.postgresql.util.PSQLException: This connection has been closed.
 2025-10-28 15:57:08 INFO  [scheduling-1] --- p.e.p.s.s.NotificacionScheduler : === COMPLETADA TAREA PROGRAMADA: Generación de recordatorios diarios de eventos ===
 2025-10-28 15:58:00 INFO  [scheduling-1] --- p.e.p.s.s.NotificacionScheduler : === INICIANDO TAREA PROGRAMADA: Generación de recordatorios diarios de eventos ===
 2025-10-28 15:58:08 INFO  [scheduling-1] --- p.e.p.s.s.NotificacionScheduler : === COMPLETADA TAREA PROGRAMADA: Generación de recordatorios diarios de eventos ===
+2025-10-28 15:59:00 INFO  [scheduling-1] --- p.e.p.s.s.NotificacionScheduler : === INICIANDO TAREA PROGRAMADA: Generación de recordatorios diarios de eventos ===

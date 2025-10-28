@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
 import ListaSolicitudesCeseAsesoria from "@/features/asesores/views/view-coordinator-cessation-requests.tsx";
+import React from "react";
 
 const Page: React.FC = () => {
   return <ListaSolicitudesCeseAsesoria />;
