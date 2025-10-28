@@ -8,20 +8,17 @@ import { AccionesDetalleSoliTema } from "../../comite/components/acciones-detall
 import { AnalisisSimilitudTema } from "../../comite/components/analisis-similitud-tema";
 import { InfoDetalleSolicitudTema } from "../../comite/components/info-detalle-solicitud-tema";
 import {
-  buscarTemaPorId,
   cambiarEstadoTemaPorCoordinador,
   crearSolicitudCambioResumen,
   crearSolicitudCambioTitulo,
   eliminarTemaPorCoordinador,
   fetchTemasSimilares,
-  rechazarSolicitudEliminacionTema
 } from "../types/solicitudes/data";
 import {
   RequestRevission,
   SolicitudAction,
   SolicitudCambioTemaAction,
   SolicitudDetalle,
-  SolicitudGeneral,
   SolicitudStatus,
   SolicitudType,
   TemaSimilar,
@@ -57,10 +54,6 @@ export default function DetalleSolicitudesCoordinadorPage({
   const [errorTipoSolicitud, setErrorTipoSolicitud] = useState("");
   const [loading, setLoading] = useState(false);
   const [similares, setSimilares] = useState<TemaSimilar[] | []>([]);
-  const [solicitudes, setSolicitudes] = useState<SolicitudGeneral[] | []>([]);
-  const [_, setListoSolicitudes] = useState(
-    solicitud.estadoTema !== EstadoTemaNombre.OBSERVADO,
-  );
   const [revisions, setRevissions] = useState<RequestRevission[] | []>([]);
   const [loadingRevissions, setLoadingRevissions] = useState(false);
   const [updateRevissions, setUpdateRevissions] = useState(true);
@@ -81,11 +74,9 @@ export default function DetalleSolicitudesCoordinadorPage({
         await eliminarTemaPorCoordinador(solicitud.solicitudId);
         router.push("/coordinador/aprobaciones");
       } else {
-        // Actualizar Estado del tema
         if (
           [EstadoTemaNombre.INSCRITO].includes(solicitud.estadoTema) ||
-          (solicitud.estadoTema === EstadoTemaNombre.OBSERVADO &&
-            accion !== "Observada")
+          (solicitud.estadoTema === EstadoTemaNombre.OBSERVADO && accion !== "Observada")
         ) {
           const payload = {
             tema: {
@@ -97,24 +88,23 @@ export default function DetalleSolicitudesCoordinadorPage({
               tipoSolicitudNombre: tipoSolicitud
             },
           };
-
           await cambiarEstadoTemaPorCoordinador(payload);
-
         }
 
-        if ([EstadoTemaNombre.PENDIENTE_ELIMINACION].includes(solicitud.estadoTema) && accion === "Rechazada") {
-          const payload = {
-            tema: {
-              id: solicitud.temaId,
-              estadoTemaNombre: EstadoTemaNombre.EN_PROGRESO,
-            },
-            usuarioSolicitud: {
-              comentario
-            },
-          };
-          await rechazarSolicitudEliminacionTema(payload);
-          await buscarTemaPorId(solicitud.temaId); // Visualizar cambios
-        }
+        // Implementacion a futuro para las solicitudes de eliminacion de tema
+        // if ([EstadoTemaNombre.PENDIENTE_ELIMINACION].includes(solicitud.estadoTema) && accion === "Rechazada") {
+        //   const payload = {
+        //     tema: {
+        //       id: solicitud.temaId,
+        //       estadoTemaNombre: EstadoTemaNombre.EN_PROGRESO,
+        //     },
+        //     usuarioSolicitud: {
+        //       comentario
+        //     },
+        //   };
+        //   console.log(payload);
+        //   await rechazarSolicitudEliminacionTema(payload);
+        // }
                 
         // Crear solicitud
         if (
@@ -131,7 +121,6 @@ export default function DetalleSolicitudesCoordinadorPage({
       }
       // Show Succes Message
       toast.success(`Solicitud ${accion.toLowerCase()} exitosamente.`);
-
       // Reestablecer campos
       setDialogAbierto("");
       setComentario("");
@@ -170,29 +159,26 @@ export default function DetalleSolicitudesCoordinadorPage({
     }
   };
 
-
-
-
-  const validateComment = () => {
-    if (!comentario.trim() && tipoSolicitud !== "no-enviar") {
-      setErrorComentario(errorTexts.comentario);
-    } else {
-      setErrorComentario("");
-    }
-  };
-
-  const validateTipoSolicitud = () => {
-    if (!tipoSolicitud?.trim()) {
-      setErrorTipoSolicitud(errorTexts.tipoSolicitud);
-    } else {
-      setErrorTipoSolicitud("");
-    }
-  };
-
   useEffect(() => {
+    const validateComment = () => {
+      if (!comentario.trim() && tipoSolicitud !== "no-enviar") {
+        setErrorComentario(errorTexts.comentario);
+      } else {
+        setErrorComentario("");
+      }
+    };
+
+    const validateTipoSolicitud = () => {
+      if (!tipoSolicitud?.trim()) {
+        setErrorTipoSolicitud(errorTexts.tipoSolicitud);
+      } else {
+        setErrorTipoSolicitud("");
+      }
+    };
+
     validateComment();
     validateTipoSolicitud();
-  }, [tipoSolicitud, comentario]);
+  }, [tipoSolicitud, comentario, errorTexts]);
 
   useEffect(() => {
     obtenerTemasSimilares(solicitud.temaId, setSimilares);
@@ -248,12 +234,7 @@ export default function DetalleSolicitudesCoordinadorPage({
   const temaPorAprobar = [
     EstadoTemaNombre.INSCRITO,
     EstadoTemaNombre.OBSERVADO,
-  ].includes(solicitud.estadoTema as EstadoTemaNombre);
-
-  const temaPorEliminar = [
-    EstadoTemaNombre.PENDIENTE_ELIMINACION,
-  ].includes(solicitud.estadoTema as EstadoTemaNombre);
-
+  ].includes(solicitud.estadoTema);
   
 
   const temaPorObservar =
@@ -265,24 +246,20 @@ export default function DetalleSolicitudesCoordinadorPage({
   const accionesAprobarTemaConfig = {
     observar: {
       show: temaPorObservar,
-      disabled:
-        tipoSolicitud === "no-enviar" ||
-        !comentario.trim().length ||
-        !tipoSolicitud?.trim().length ||
-        loading,
+      disabled: loading
     },
     aprobar: {
       show: temaPorAprobar,
-      disabled:
-        // (!listoSolicitudes &&
-        //   solicitud.estado === EstadoTemaNombre.OBSERVADO) ||
-        tipoSolicitud !== "no-enviar" || loading,
+      disabled: loading
     },
     rechazar: {
-      show: temaPorAprobar || temaPorEliminar,
-      disabled: tipoSolicitud !== "no-enviar" || loading,
+      show: temaPorAprobar,
+      disabled: loading
     },
-    eliminar: { show: true, disabled: loading },
+    eliminar: {
+      show: true,
+      disabled: loading
+    },
   };
 
     // Config Aprobar Tema Actions
@@ -337,6 +314,7 @@ export default function DetalleSolicitudesCoordinadorPage({
             <RevisionesComiteSolicitud
               solicitudId={solicitud.solicitudId}
               revissions={revisions}
+              loadingRevissions={loadingRevissions}
               setUpdateRevissions={setUpdateRevissions}
               canRegisterComment={solicitud.estadoSolicitud.includes("PENDIENTE")}
             />

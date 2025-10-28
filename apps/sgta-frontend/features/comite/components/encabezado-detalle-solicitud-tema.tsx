@@ -2,14 +2,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import clsx from "clsx";
-import { ArrowLeft, Calendar, Clock, FileText, User } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, User } from "lucide-react";
 import Link from "next/link";
 
-
-import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
 import { joinUsersSolicitudesDetalle } from "@/features/comite/lib/lib";
 import { SolicitudDetalle, SolicitudStatus, SolicitudType } from "@/features/temas/types/solicitudes/entities";
-import { mapEstadoSolToClassName, mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema, mapNameSolicitudTemaDetalleHeader, mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema } from "@/features/temas/types/solicitudes/lib";
+import { mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema, mapNameSolicitudTemaDetalleHeader, mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema } from "@/features/temas/types/solicitudes/lib";
 import { titleCase } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 
@@ -18,7 +16,8 @@ const texts = {
   estudiantes: "Estudiantes:",
   asesores: "Asesores:",
   fechaRegistro: "Fecha de Registro:",
-  fechaRespuesta: "Fecha de Respuesta:",
+  usuarioRespuesta: "Respondido por:",
+  fechaRespuesta: "Fecha de Respuesta:"
 };
 
 interface EncabezadoDetalleSolicitudTemaProps {
@@ -62,6 +61,7 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
               </Badge>
             </div>
           </div>
+          <Separator className="mb-3 mt-3" />
           <div className="grid grid-cols-2 gap-2 text-sm">
             {/* Students */}
             <div className="flex items-center gap-2">
@@ -87,54 +87,87 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
               <div className="flex flex-col lg:flex-row md:items-center gap-0.5 md:gap-2">
                 <span className="font-medium">{texts.fechaRegistro}</span>
                 <span>
-                  {new Date(solicitud.fechaCreacion).toLocaleDateString(
-                    "es-PE", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })}
+                  {new Date(solicitud.fechaCreacion).toLocaleString("es-PE", {
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: false
+                    })}
                 </span>
               </div>
             </div>
 
-            {solicitud.estadoSolicitud !== SolicitudStatus.PENDIENTE && (
+
+          </div>
+          {/* Informacion de registro de respuesta a solicitud */}
+          {
+            solicitud.tipoSolicitud === SolicitudType.APROBACION_TEMA &&
+            (solicitud.estadoSolicitud === SolicitudStatus.RECHAZADA || solicitud.estadoSolicitud === SolicitudStatus.ACEPTADA) &&  
+            <div className="grid grid-cols-2 gap-2 text-sm">
+              {/* Students */}
+              <div className="flex items-center gap-2">
+                <User className="w-4 h-4 text-gray-500" />
+                <div className="flex flex-col lg:flex-row md:items-center gap-0.5 md:gap-2">
+                  <span className="font-medium">{texts.usuarioRespuesta}</span>
+                  <span>{solicitud.nombreApellidoRevisorSolicitud}</span>
+                </div>
+              </div>
+              
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-gray-500" />
                 <div className="flex flex-col lg:flex-row md:items-center gap-0.5 md:gap-2">
                   <span className="font-medium">{texts.fechaRespuesta}</span>
                   <span>
-                    {new Date(solicitud.fechaModificacion).toLocaleDateString("es-PE", {
-                      day: "numeric",
-                      month: "long",
+                  {new Date(solicitud.fechaHoraRespuestaSolicitud).toLocaleString("es-PE", {
+                      day: "2-digit",
+                      month: "2-digit",
                       year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: false
                     })}
                   </span>
                 </div>
               </div>
-            )}
-          </div>
+            </div>
+          }
+
           {/* Observaciones para solicitudes de aprobacion de tema */}
           {
             solicitud.tipoSolicitud === SolicitudType.APROBACION_TEMA &&
             (solicitud.estadoSolicitud === SolicitudStatus.RECHAZADA && (solicitud.observacionSolicitud?.trim() || "") !== "") &&
             <>
             <Separator className="mb-3 mt-3" />
-            <div>
-            <h4 className="font-semibold mb-2 flex items-center gap-2">
-              Observacion realizada
-            </h4>
-              {
-                solicitud.observacionSolicitud.includes("|@|") ? 
-                <>
-                  <h5 className="font-semibold mb-2 flex items-center gap-2">{solicitud.observacionSolicitud?.split("|@|")[0] || ""} solicitada:</h5>
-                  <p>{solicitud.observacionSolicitud?.split("|@|")[1] || ""}</p>
-                </>
-                :
-                <p>{solicitud.observacionSolicitud}</p>  
-              }
-            </div>
-              
-            
+              <div>
+                {
+                  solicitud.observacionSolicitud.includes("|@|") ? 
+                  <>
+                    <h4 className="font-semibold mb-2 flex items-center gap-2">Observacion realizada ( {solicitud.observacionSolicitud?.split("|@|")[0] || ""} )</h4>
+                    <p>{solicitud.observacionSolicitud?.split("|@|")[1] || ""}</p>
+                  </>
+                  :
+                  <>
+                    <h4 className="font-semibold mb-2 flex items-center gap-2">Observacion realizada</h4>
+                    <p>{solicitud.observacionSolicitud}</p>
+                  </>
+                }
+              </div>
+            </>
+          }
+          {/* Motivo de rechazo de solicitud */}
+          {
+            solicitud.tipoSolicitud === SolicitudType.APROBACION_TEMA &&
+            (solicitud.estadoSolicitud === SolicitudStatus.RECHAZADA && (solicitud.observacionSolicitud?.trim() || "") === "") &&
+            <>
+              <Separator className="mb-3 mt-3" />
+              <div>
+              <h4 className="font-semibold mb-2 flex items-center gap-2">
+                Respuesta a Solicitud
+              </h4>
+              <p>{solicitud.respuestaSolicitud}</p>  
+              </div>
             </>
           }
         </div>

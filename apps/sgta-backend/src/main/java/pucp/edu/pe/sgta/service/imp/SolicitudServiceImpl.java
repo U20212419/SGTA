@@ -456,8 +456,11 @@ public class SolicitudServiceImpl implements SolicitudService {
         String tipoSolicitud = (String) row[12];
         String estadoTema = (String) row[31];
         boolean realizaAprobaciones = (boolean) row[32];
+        String respuestaSolicitud = (String) row[35];
+        String nombreApellidoRevisorSolicitud = (String) row[36];
         ZonedDateTime fechaCreacion = null;
         ZonedDateTime fechaModificacion = null;
+        ZonedDateTime fechaHoraRespuestaSolicitud = null;
 
         // Inicializar arrays vacíos por defecto
         Integer[] subareaIds = new Integer[0];
@@ -742,12 +745,19 @@ public class SolicitudServiceImpl implements SolicitudService {
                             .atZone(java.time.ZoneId.systemDefault());
                 }
             }
-
             
             if (row[33] != null) {
                 if (row[33] instanceof java.time.Instant) {
                     // Convertir Instant a ZonedDateTime con zona horaria del sistema
                     fechaModificacion = ((java.time.Instant) row[33])
+                            .atZone(java.time.ZoneId.systemDefault());
+                }
+            }
+
+            if (row[37] != null) {
+                if (row[37] instanceof java.time.Instant) {
+                    // Convertir Instant a ZonedDateTime con zona horaria del sistema
+                    fechaHoraRespuestaSolicitud = ((java.time.Instant) row[37])
                             .atZone(java.time.ZoneId.systemDefault());
                 }
             }
@@ -834,6 +844,9 @@ public class SolicitudServiceImpl implements SolicitudService {
                 .fechaModificacion(fechaCreacion)
                 .realizaAprobaciones(realizaAprobaciones)
                 .observacionSolicitud(observacionSolicitud)
+                .respuestaSolicitud(respuestaSolicitud)
+                .nombreApellidoRevisorSolicitud(nombreApellidoRevisorSolicitud)
+                .fechaHoraRespuestaSolicitud(fechaHoraRespuestaSolicitud)
                 .build();
     }
 

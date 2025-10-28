@@ -1,24 +1,23 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { registrarComentarionComite } from "@/features/temas/types/solicitudes/data";
 import { RequestRevission } from "@/features/temas/types/solicitudes/entities";
-import { ChevronLeft, ChevronRight, MessageSquare, Plus, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, MessageSquare, Plus } from "lucide-react";
 import React, { JSX, useEffect, useMemo, useState, useCallback } from "react";
 
 interface Props {
   solicitudId: number;
   revissions: RequestRevission[];
+  loadingRevissions: boolean;
   setUpdateRevissions: (value: boolean) => void;
   canRegisterComment: boolean;
 }
 
-export default function RevisionesComiteSolicitud({ solicitudId, revissions, setUpdateRevissions, canRegisterComment }: Readonly<Props>): JSX.Element {
+export default function RevisionesComiteSolicitud({ solicitudId, revissions, loadingRevissions, setUpdateRevissions, canRegisterComment }: Readonly<Props>): JSX.Element {
   // Estados del modal y formulario
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [nuevoComentario, setNuevoComentario] = useState<string>("");
@@ -103,7 +102,7 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, set
               <DialogContent
                   className="max-w-[600px] w-full overflow-hidden"
                 >
-                  <div className="w-full overflow-hidden break-words [overflow-wrap:anywhere]">
+                  <div className="w-full overflow-hidden [overflow-wrap:anywhere]">
                     <DialogHeader>
                       <DialogTitle>Registrar Nueva Revisión</DialogTitle>
                       <DialogDescription>
@@ -120,7 +119,7 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, set
                           onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                             setNuevoComentario(e.target.value)
                           }
-                          className="min-h-[200px] max-h-[400px] w-full resize-none overflow-y-auto break-words whitespace-pre-wrap [overflow-wrap:anywhere]"
+                          className="min-h-[200px] max-h-[400px] w-full resize-none overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]"
                           maxLength={500}
                         />
 
@@ -154,15 +153,15 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, set
 
           {/* Lista de Comentarios */}
           <div className="space-y-4">
-            {comentariosPaginados.length === 0 ? (
+            {comentariosPaginados.length === 0 || loadingRevissions ? (
               <div className="py-8 text-center text-sm text-muted-foreground">
-                No se encontraron revisiones
+                {comentariosPaginados.length === 0 ? "No se encontraron revisiones" : "Cargando revisiones..."}
               </div>
             ) : (
               comentariosPaginados.map((comentario) => (
                 <div
                   key={comentario.id}
-                  className="rounded-lg border bg-card p-4 space-y-3 break-words [overflow-wrap:anywhere]"
+                  className="rounded-lg border bg-card p-4 space-y-3 [overflow-wrap:anywhere]"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
@@ -172,7 +171,7 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, set
                         </AvatarFallback>
                       </Avatar>
 
-                      <div className="break-words [overflow-wrap:anywhere]">
+                      <div className="[overflow-wrap:anywhere]">
                         <p className="font-semibold text-sm">{comentario.name}</p>
                         <p className="text-xs text-muted-foreground">
                           {new Date(comentario.registerDateTime).toLocaleString("es-ES", {
@@ -188,7 +187,7 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, set
                     </div>
                   </div>
 
-                  <p className="text-sm leading-relaxed text-muted-foreground break-words [overflow-wrap:anywhere]">
+                  <p className="text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
                     {comentario.comment}
                   </p>
                 </div>

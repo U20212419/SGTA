@@ -125,8 +125,8 @@ export function SolicitudesInscripcionTemaTable({
           <div className="flex justify-end gap-2">
             {/* Ver detalles */}
             <TooltipProvider>
-              {[EstadoTemaNombre.INSCRITO, EstadoTemaNombre.OBSERVADO].includes(
-                sol.estadoTemaNombre as EstadoTemaNombre,
+              {[EstadoTemaNombre.INSCRITO].includes(
+                sol.estadoTemaNombre
               ) ? (
                 <Tooltip>
                   <TooltipTrigger asChild>

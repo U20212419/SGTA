@@ -19,6 +19,7 @@ import { SolicitudAction, SolicitudCambioTemaAction, TypeSolicitud } from "@/fea
 import { Check, Eye, Info, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ComentariosDetalleSolicitudTema } from "./comentarios-detalle-solicitud-tema";
+import { ComentariosDetalleRechazoSolicitud } from "./comentario-detalle-rechazo-soliictud";
 
 type AccionKeyInscripcionTema = "aprobar" | "rechazar" | "observar" | "eliminar";
 type AccionKeySolicitudTema = "aprobar" | "rechazar";
@@ -115,7 +116,7 @@ export const AccionesDetalleSoliTema: React.FC<
       <CardContent className="space-y-3">
         <TooltipProvider>
           {/* Observar solicitud de inscripcion de tema*/}
-          {configAccionesTema.aprobar.show &&
+          {configAccionesTema.observar.show &&
             (
             <Dialog
               open={dialogAbierto === "observar"}
@@ -151,7 +152,7 @@ export const AccionesDetalleSoliTema: React.FC<
                     Ingrese el tipo de observación y un comentario para el tema de tesis
                   </DialogDescription>
                 </DialogHeader>
-                {/* Comentarios del Comité y selección del tipo de solicitud */}
+                {/* Observacion realizada, esto implica el tipo de observacion y el comentario */}
                 <ComentariosDetalleSolicitudTema
                   tipoSolicitud={tipoSolicitud}
                   setTipoSolicitud={setTipoSolicitud}
@@ -268,9 +269,16 @@ export const AccionesDetalleSoliTema: React.FC<
                 <DialogHeader>
                   <DialogTitle>Confirmar Rechazo</DialogTitle>
                   <DialogDescription>
-                    ¿Seguro de rechazar esta solicitud?
+                    Ingrese el motivo de rechazo de la solicitud
                   </DialogDescription>
                 </DialogHeader>
+                {/* Comentario para el rechazo de solicitud */}
+                <ComentariosDetalleRechazoSolicitud
+                  comentario={comentario}
+                  setComentario={setComentario}
+                  errorComentario={errorComentario}
+                  comentarioOpcional={tipoSolicitud === "no-enviar"}
+                />
                 <DialogFooter>
                   <Button
                     variant="outline"

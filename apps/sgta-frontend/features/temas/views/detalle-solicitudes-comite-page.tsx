@@ -98,9 +98,8 @@ export default function DetalleSolicitudesComitePage({
               comentario,
             },
           };
-
           await cambiarEstadoTemaPorCoordinador(payload);
-
+          
           setTema(await buscarTemaPorId(solicitud.tema.id)); // Visualizar cambios
         }
 
@@ -235,16 +234,6 @@ export default function DetalleSolicitudesComitePage({
   const moduloAnalisisSimilitud = (
     <AnalisisSimilitudTema similares={similares} />
   );
-
-  const moduloSolicitudes = (
-    <DialogSolicitudes
-      solicitudes={solicitudes}
-      estadoTema={solicitud.estado}
-      listoSolicitudes={listoSolicitudes} // Solicitudes ok
-      setListoSolicitudes={setListoSolicitudes}
-    />
-  );
-
   
 
   useEffect(() => {

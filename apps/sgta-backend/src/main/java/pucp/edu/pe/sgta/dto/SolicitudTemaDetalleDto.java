@@ -33,6 +33,9 @@ public class SolicitudTemaDetalleDto {
     private String estadoTema;
     private String tipoSolicitud;
     private String observacionSolicitud;
+    private String respuestaSolicitud;
+    private String nombreApellidoRevisorSolicitud;
+    private ZonedDateTime fechaHoraRespuestaSolicitud;
     private Boolean realizaAprobaciones;
     private List<SubareaInfo> subareas;
     private List<AsesorInfo> asesores;

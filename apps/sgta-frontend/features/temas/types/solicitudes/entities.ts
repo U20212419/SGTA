@@ -54,6 +54,9 @@ export interface SolicitudDetalle{
     observacionSolicitud: string,
     estadoTema: EstadoTemaNombre,
     tipoSolicitud: SolicitudType,
+    respuestaSolicitud: string,
+    nombreApellidoRevisorSolicitud: string,
+    fechaHoraRespuestaSolicitud: string,
     subareas: [
         {
             id: number,

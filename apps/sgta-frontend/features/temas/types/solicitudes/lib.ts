@@ -88,30 +88,20 @@ export function mapNameEstadoTemaToEstadoSolicitudInscripcionTema(estadoTema: st
 
 
 export function mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(estadoTema: EstadoTemaNombre,  estadoSolicitud: SolicitudStatus, wasObservationCommentRegistered: boolean): EstadoSolicitudInscripcionTema {
-  switch (estadoTema) {
-    case EstadoTemaNombre.REGISTRADO:
-      if (estadoSolicitud === SolicitudStatus.RECHAZADA){
-        return EstadoSolicitudInscripcionTema.OBSEVADA;
-      }
+
+  switch (estadoSolicitud) {
+    case SolicitudStatus.ACEPTADA:
       return EstadoSolicitudInscripcionTema.ACEPTADA;
-    case EstadoTemaNombre.INSCRITO:
-      if (estadoSolicitud === SolicitudStatus.PENDIENTE){
-        return EstadoSolicitudInscripcionTema.PENDIENTE;
-      }
-      if (estadoSolicitud === SolicitudStatus.RECHAZADA){
-        return EstadoSolicitudInscripcionTema.OBSEVADA;
-      }
-      return EstadoSolicitudInscripcionTema.OBSEVADA;
-    case EstadoTemaNombre.OBSERVADO:
-      return EstadoSolicitudInscripcionTema.OBSEVADA;
-    case EstadoTemaNombre.RECHAZADO:
-      if (estadoSolicitud === SolicitudStatus.RECHAZADA && !wasObservationCommentRegistered){
-        return EstadoSolicitudInscripcionTema.RECHAZADA;
-      }
+    case SolicitudStatus.RECHAZADA:
       if (wasObservationCommentRegistered){
         return EstadoSolicitudInscripcionTema.OBSEVADA;
       }
-      return EstadoSolicitudInscripcionTema.PENDIENTE;
+      else{
+        return EstadoSolicitudInscripcionTema.RECHAZADA;
+      }
+    case SolicitudStatus.PENDIENTE:
+        return EstadoSolicitudInscripcionTema.PENDIENTE;
+
     default:
       return EstadoSolicitudInscripcionTema.PENDIENTE;
   }
@@ -122,30 +112,19 @@ export function mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTem
   const styleObservadoStatus: string = "bg-yellow-100 text-yellow-800 hover:bg-yellow-100";
   const styleAceptadoStatus: string = "bg-green-100 text-green-800 hover:bg-green-100";
   const styleRechazadoStatus: string = "bg-red-100 text-red-800 hover:bg-red-100";
-  switch (estadoTema) {
-    case EstadoTemaNombre.REGISTRADO:
-      if (estadoSolicitud === SolicitudStatus.RECHAZADA){
-        return styleObservadoStatus;
-      }
+  switch (estadoSolicitud) {
+    case SolicitudStatus.ACEPTADA:
       return styleAceptadoStatus;
-    case EstadoTemaNombre.INSCRITO:
-      if (estadoSolicitud === SolicitudStatus.PENDIENTE){
-        return stylePendienteStatus;
-      }
-      if (estadoSolicitud === SolicitudStatus.RECHAZADA){
-        return styleObservadoStatus;
-      }
-      return stylePendienteStatus;
-    case EstadoTemaNombre.OBSERVADO:
-      return styleObservadoStatus;
-    case EstadoTemaNombre.RECHAZADO:
-      if (estadoSolicitud === SolicitudStatus.RECHAZADA && !wasObservationCommentRegistered){
-        return styleRechazadoStatus;
-      }
+    case SolicitudStatus.RECHAZADA:
       if (wasObservationCommentRegistered){
         return styleObservadoStatus;
       }
-      return stylePendienteStatus;
+      else{
+        return styleRechazadoStatus;
+      }
+    case SolicitudStatus.PENDIENTE:
+        return stylePendienteStatus;
+
     default:
       return stylePendienteStatus;
   }

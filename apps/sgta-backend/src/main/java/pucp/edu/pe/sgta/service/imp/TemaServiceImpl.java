@@ -2367,14 +2367,7 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 		historialAccionService.registrarAccion(coordinadorId, "Se cambió el estado del tema con ID: " + temaId + " a " + nuevoEstadoNombre);
 
 		// 1) Intentamos cargar SIEMPRE la solicitud, en este caso solo cargara las solicitudes pendientes
-		Solicitud solicitud = null;
-		if (nuevoEstadoNombre.equalsIgnoreCase("OBSERVADO"))
-			solicitud = cargarSolicitud(temaId, null);
-		
-		else
-			solicitud = cargarSolicitud(temaId, tipoSolicitudNombre);
-		
-		
+		Solicitud solicitud = cargarSolicitud(temaId, null);
 		// 2) Si no existe solicitud pendiente, sólo permitimos continuar
 		//    cuando el nuevo estado es REGISTRADO o RECHAZADO
 		if (solicitud == null) {
@@ -2399,7 +2392,12 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 				actualizarSolicitud(solicitud, nuevoEstadoNombre, updateCommentForRequestObservation);
 			}
 			else{
-				actualizarSolicitud(solicitud, nuevoEstadoNombre, comentario);
+				// Las solicitudes rechazadas no tendran su respuesta guardada como atributo de respuesta de cada solicitud
+				// , puesto que eso esta reservado para las solictudes observadas
+				if (EstadoTemaEnum.RECHAZADO.name().equalsIgnoreCase(nuevoEstadoNombre))
+					actualizarSolicitud(solicitud, nuevoEstadoNombre, "");
+				else
+					actualizarSolicitud(solicitud, nuevoEstadoNombre, comentario);
 			}
 		}
 
