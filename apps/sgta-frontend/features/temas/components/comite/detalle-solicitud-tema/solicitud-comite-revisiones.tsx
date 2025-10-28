@@ -1,15 +1,13 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { registrarComentarionComite } from "@/features/temas/types/solicitudes/data";
 import { RequestRevission } from "@/features/temas/types/solicitudes/entities";
-import { ChevronLeft, ChevronRight, MessageSquare, Plus, Search } from "lucide-react";
-import React, { JSX, useEffect, useMemo, useState, useCallback } from "react";
+import { ChevronLeft, ChevronRight, MessageSquare, Plus } from "lucide-react";
+import React, { JSX, useCallback, useEffect, useMemo, useState } from "react";
 
 interface Props {
   solicitudId: number;
