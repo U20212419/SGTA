@@ -44,6 +44,22 @@ export const InfoDetalleSolicitudTema: React.FC<
         </h4>
         <p>{solicitud.objetivos}</p>
       </div>
+      <Separator className="mb-3 mt-3" />
+      {/* Project Subareas */}
+      <div>
+        <h4 className="font-semibold mb-2 flex items-center gap-2">
+          <Target className="w-4 h-4" />
+          Subáreas del proyecto
+        </h4>
+        {
+          solicitud.subareas.map((area,) => {
+          if(area.nombre.trim() !== ""){
+            return <p key={area.id}>{area.nombre.trim()}</p>;
+          }
+        })
+        }
+      </div>
+      
     </CardContent>
   </Card>
 );

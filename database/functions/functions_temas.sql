@@ -2039,12 +2039,8 @@ END;
 $$ LANGUAGE plpgsql;
 
 
-CREATE OR REPLACE FUNCTION buscar_informacion_solicitud_por_solicitud_id(
-    p_solicitud_id INT,
-    p_usuario_id   INT
-)
-RETURNS TABLE (
-    solicitud_id INTEGER,                               --0
+CREATE OR REPLACE FUNCTION buscar_informacion_solicitud_por_solicitud_id (P_SOLICITUD_ID INT, P_USUARIO_ID INT) RETURNS TABLE (
+  	solicitud_id INTEGER,                               --0
     codigo TEXT,                                        --1
     titulo TEXT,                                        --2
     resumen TEXT,                                       --3
@@ -2086,7 +2082,21 @@ RETURNS TABLE (
 	nombre_apellido_usuario_respuesta TEXT,				--36
 	fecha_respuesta TIMESTAMP WITH TIME ZONE			--37
 ) AS $$
+DECLARE
+  	v_rol_asesor_id INTEGER;
+	v_rol_coasesor_id INTEGER;
+  	v_rol_tesista_id INTEGER;
+  	v_rol_solicitud_remitente_id INTEGER;
+	v_accion_solicitud_aprobado_id INTEGER;
+	v_accion_solicitud_rechazado_id INTEGER;
 BEGIN
+	SELECT rol_id INTO v_rol_asesor_id FROM rol WHERE rol.nombre = 'Asesor';
+  	SELECT rol_id INTO v_rol_coasesor_id FROM rol WHERE rol.nombre = 'Coasesor';
+  	SELECT rol_id INTO v_rol_tesista_id FROM rol WHERE rol.nombre = 'Tesista';
+  	SELECT rol_solicitud_id INTO v_rol_solicitud_remitente_id FROM rol_solicitud WHERE rol_solicitud.nombre = 'REMITENTE';
+	SELECT accion_solicitud_id INTO v_accion_solicitud_aprobado_id FROM accion_solicitud WHERE nombre = 'APROBADO';
+	SELECT accion_solicitud_id INTO v_accion_solicitud_rechazado_id FROM accion_solicitud WHERE nombre = 'RECHAZADO';
+	  
     RETURN QUERY
     SELECT
         s.solicitud_id,
@@ -2098,32 +2108,71 @@ BEGIN
         s.fecha_creacion::TIMESTAMP WITH TIME ZONE,
         t.fecha_limite::DATE,
         t.carrera_id,
-        -- Cambio
-        CASE 
-            WHEN COALESCE(us_flag.any_completada, FALSE) OR ts.nombre = 'Aprobación de tema (por coordinador)' 
-            THEN ''
-            WHEN ts.nombre = 'Solicitud de cambio de área' THEN
-                COALESCE(
-                    (SELECT '|@|' || sac.nombre || '|@|'
-                     FROM (
-                         SELECT trim(unnest(string_to_array(split_part(us_first.comentario, '|@@|', 1), ','))) AS id_text,
-                                row_number() OVER () AS rn
-                     ) x
-                     JOIN sub_area_conocimiento sac ON sac.sub_area_conocimiento_id = x.id_text::int
-                     WHERE x.id_text != ''
-                     ORDER BY x.rn
-                     LIMIT 1
-                    ), ''
-                )
-            WHEN ts.nombre IN (
-                'Solicitud de cambio de título',
-                'Solicitud de cambio de resumen',
-                'Solicitud de cambio de objetivos'
-            ) THEN trim(split_part(COALESCE(us_first.comentario, ''), '|@@|', 1))
-            ELSE ''
-        END AS cambio,
-        -- Justificación
-        trim(split_part(COALESCE(us_first.comentario, ''), '|@@|', 2)) AS justificacion,
+		-- Cambio
+		CASE 
+		    WHEN ts.nombre = 'Solicitud de cambio de área' THEN
+		        COALESCE(
+		            (SELECT '|@|' || sac.nombre || '|@|'
+		             FROM (
+		                 SELECT trim(unnest(string_to_array(split_part(
+		                     (SELECT us.comentario
+		                      FROM usuario_solicitud us
+		                      LEFT JOIN rol_solicitud rs ON rs.rol_solicitud_id = us.rol_solicitud
+		                      WHERE us.solicitud_id = s.solicitud_id
+		                        AND rs.nombre = 'REMITENTE'
+		                      ORDER BY us.usuario_solicitud_id
+		                      LIMIT 1
+		                     ), '|@@|', 1), ','))) AS id_text,
+		                        row_number() OVER () AS rn
+		             ) x
+		             JOIN sub_area_conocimiento sac ON sac.sub_area_conocimiento_id = x.id_text::int
+		             WHERE x.id_text != ''
+		               AND x.id_text ~ '^[0-9]+$'
+		             ORDER BY x.rn
+		             LIMIT 1
+		            ), ''
+		        )
+		        
+		    WHEN ts.nombre IN (
+		        'Solicitud de cambio de título',
+		        'Solicitud de cambio de resumen',
+		        'Solicitud de cambio de objetivos'
+		    ) THEN 
+		        CASE 
+		            WHEN COALESCE(
+		                (SELECT us.comentario
+		                 FROM usuario_solicitud us
+		                 LEFT JOIN rol_solicitud rs ON rs.rol_solicitud_id = us.rol_solicitud
+		                 WHERE us.solicitud_id = s.solicitud_id
+		                   AND rs.nombre = 'REMITENTE'
+		                 ORDER BY us.usuario_solicitud_id
+		                 LIMIT 1
+		                ), '') LIKE '%|@@|%'  -- ✅ Verifica que contenga |@@|
+		            THEN trim(split_part(
+		                (SELECT us.comentario
+		                 FROM usuario_solicitud us
+		                 LEFT JOIN rol_solicitud rs ON rs.rol_solicitud_id = us.rol_solicitud
+		                 WHERE us.solicitud_id = s.solicitud_id
+		                   AND rs.nombre = 'REMITENTE'
+		                 ORDER BY us.usuario_solicitud_id
+		                 LIMIT 1
+		                ), '|@@|', 1))
+		            ELSE ''
+		        END
+		        
+		    ELSE ''
+		END AS cambio,
+
+		-- Justificación
+		trim(split_part(COALESCE(
+		    (SELECT us.comentario
+		     FROM usuario_solicitud us
+		     LEFT JOIN rol_solicitud rs ON rs.rol_solicitud_id = us.rol_solicitud
+		     WHERE us.solicitud_id = s.solicitud_id
+		       AND rs.nombre = 'REMITENTE'
+		     ORDER BY us.usuario_solicitud_id
+		     LIMIT 1
+    	), ''), '|@@|', 2)) AS justificacion,
         es.nombre::TEXT AS estado_solicitud,
         ts.nombre::TEXT AS tipo_solicitud,
         
@@ -2142,168 +2191,233 @@ BEGIN
             WHERE sct.tema_id = t.tema_id
             ORDER BY sac.nombre::TEXT
         ), ARRAY[]::TEXT[]) AS subarea_nombres,
+		
+		-- ASESORES Y COASESORES
+		-- asesores_id
+        COALESCE(
+	      (
+	        SELECT ARRAY_AGG(ussol.usuario_id ORDER BY 
+	             CASE WHEN utc2.rol_id = v_rol_asesor_id THEN 0 ELSE 1 END,
+	             ussol.usuario_id)
+	          FROM usuario_solicitud AS ussol
+	          JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+	          WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
+	          AND ussol.solicitud_id = s.solicitud_id
+	          AND utc2.rol_id IN (v_rol_asesor_id, v_rol_coasesor_id)
+			  AND utc2.tema_id = t.tema_id
+	      ),
+	      ARRAY[]::INTEGER[]
+	    ) AS asesores_id,
         
-        -- ASESORES Y COASESORES
-        COALESCE(ARRAY(
-            SELECT ut.usuario_id
-            FROM usuario_tema ut
-            JOIN rol r ON r.rol_id = ut.rol_id
-            WHERE ut.tema_id = t.tema_id
-              AND ut.activo AND NOT ut.rechazado
-              AND r.nombre IN ('Asesor','Coasesor')
-            ORDER BY CASE WHEN r.nombre = 'Asesor' THEN 0 ELSE 1 END, ut.usuario_id
-        ), ARRAY[]::INTEGER[]) AS asesores_id,
+        -- asesores_nombres
+		COALESCE(
+	    (
+	        SELECT ARRAY_AGG((uco.nombres)::TEXT ORDER BY 
+	             CASE WHEN utc2.rol_id = v_rol_asesor_id THEN 0 ELSE 1 END,
+	             utc2.usuario_id)
+	          FROM usuario_solicitud AS ussol
+	          JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+	          JOIN usuario   AS uco ON uco.usuario_id = utc2.usuario_id
+	          WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
+	          AND ussol.solicitud_id = s.solicitud_id
+	          AND utc2.rol_id IN (v_rol_asesor_id, v_rol_coasesor_id)
+			  AND utc2.tema_id = t.tema_id
+	      ),
+	      ARRAY[]::TEXT[]
+	    ) AS asesores_nombres,
         
-        COALESCE(ARRAY(
-            SELECT u.nombres::TEXT
-            FROM usuario_tema ut
-            JOIN rol r ON r.rol_id = ut.rol_id
-            JOIN usuario u ON u.usuario_id = ut.usuario_id
-            WHERE ut.tema_id = t.tema_id
-              AND ut.activo AND NOT ut.rechazado
-              AND r.nombre IN ('Asesor','Coasesor')
-            ORDER BY CASE WHEN r.nombre = 'Asesor' THEN 0 ELSE 1 END, ut.usuario_id
-        ), ARRAY[]::TEXT[]) AS asesores_nombres,
-        
-        COALESCE(ARRAY(
-            SELECT u.primer_apellido::TEXT
-            FROM usuario_tema ut
-            JOIN rol r ON r.rol_id = ut.rol_id
-            JOIN usuario u ON u.usuario_id = ut.usuario_id
-            WHERE ut.tema_id = t.tema_id
-              AND ut.activo AND NOT ut.rechazado
-              AND r.nombre IN ('Asesor','Coasesor')
-            ORDER BY CASE WHEN r.nombre = 'Asesor' THEN 0 ELSE 1 END, ut.usuario_id
-        ), ARRAY[]::TEXT[]) AS asesores_primerApellido,
-        
-        COALESCE(ARRAY(
-            SELECT u.segundo_apellido::TEXT
-            FROM usuario_tema ut
-            JOIN rol r ON r.rol_id = ut.rol_id
-            JOIN usuario u ON u.usuario_id = ut.usuario_id
-            WHERE ut.tema_id = t.tema_id
-              AND ut.activo AND NOT ut.rechazado
-              AND r.nombre IN ('Asesor','Coasesor')
-            ORDER BY CASE WHEN r.nombre = 'Asesor' THEN 0 ELSE 1 END, ut.usuario_id
-        ), ARRAY[]::TEXT[]) AS asesores_segundoApellido,
-        
-        COALESCE(ARRAY(
-            SELECT u.correo_electronico::TEXT
-            FROM usuario_tema ut
-            JOIN rol r ON r.rol_id = ut.rol_id
-            JOIN usuario u ON u.usuario_id = ut.usuario_id
-            WHERE ut.tema_id = t.tema_id
-              AND ut.activo AND NOT ut.rechazado
-              AND r.nombre IN ('Asesor','Coasesor')
-            ORDER BY CASE WHEN r.nombre = 'Asesor' THEN 0 ELSE 1 END, ut.usuario_id
-        ), ARRAY[]::TEXT[]) AS asesores_correoElectronico,
-        
-        COALESCE(ARRAY(
-            SELECT u.codigo_pucp::TEXT
-            FROM usuario_tema ut
-            JOIN rol r ON r.rol_id = ut.rol_id
-            JOIN usuario u ON u.usuario_id = ut.usuario_id
-            WHERE ut.tema_id = t.tema_id
-              AND ut.activo AND NOT ut.rechazado
-              AND r.nombre IN ('Asesor','Coasesor')
-            ORDER BY CASE WHEN r.nombre = 'Asesor' THEN 0 ELSE 1 END, ut.usuario_id
-        ), ARRAY[]::TEXT[]) AS asesores_codigoPucp,
-        
-        COALESCE(ARRAY(
-            SELECT r.nombre::TEXT
-            FROM usuario_tema ut
-            JOIN rol r ON r.rol_id = ut.rol_id
-            WHERE ut.tema_id = t.tema_id
-              AND ut.activo AND NOT ut.rechazado
-              AND r.nombre IN ('Asesor','Coasesor')
-            ORDER BY CASE WHEN r.nombre = 'Asesor' THEN 0 ELSE 1 END, ut.usuario_id
-        ), ARRAY[]::TEXT[]) AS asesores_rol,
-        
-        COALESCE(ARRAY(
-            SELECT ut.asignado
-            FROM usuario_tema ut
-            JOIN rol r ON r.rol_id = ut.rol_id
-            WHERE ut.tema_id = t.tema_id
-              AND ut.activo AND NOT ut.rechazado
-              AND r.nombre IN ('Asesor','Coasesor')
-            ORDER BY CASE WHEN r.nombre = 'Asesor' THEN 0 ELSE 1 END, ut.usuario_id
-        ), ARRAY[]::BOOLEAN[]) AS asesor_asignado,
-        
-        -- TESISTAS
-        COALESCE(ARRAY(
-            SELECT ut.usuario_id
-            FROM usuario_tema ut
-            JOIN rol r ON r.rol_id = ut.rol_id
-            WHERE ut.tema_id = t.tema_id
-              AND ut.activo AND NOT ut.rechazado
-              AND r.nombre = 'Tesista'
-            ORDER BY ut.usuario_id
-        ), ARRAY[]::INTEGER[]) AS tesistas_id,
-        
-        COALESCE(ARRAY(
-            SELECT u.nombres::TEXT
-            FROM usuario_tema ut
-            JOIN rol r ON r.rol_id = ut.rol_id
-            JOIN usuario u ON u.usuario_id = ut.usuario_id
-            WHERE ut.tema_id = t.tema_id
-              AND ut.activo AND NOT ut.rechazado
-              AND r.nombre = 'Tesista'
-            ORDER BY ut.usuario_id
-        ), ARRAY[]::TEXT[]) AS tesistas_nombres,
-        
-        COALESCE(ARRAY(
-            SELECT u.primer_apellido::TEXT
-            FROM usuario_tema ut
-            JOIN rol r ON r.rol_id = ut.rol_id
-            JOIN usuario u ON u.usuario_id = ut.usuario_id
-            WHERE ut.tema_id = t.tema_id
-              AND ut.activo AND NOT ut.rechazado
-              AND r.nombre = 'Tesista'
-            ORDER BY ut.usuario_id
-        ), ARRAY[]::TEXT[]) AS tesistas_primerApellido,
-        
-        COALESCE(ARRAY(
-            SELECT u.segundo_apellido::TEXT
-            FROM usuario_tema ut
-            JOIN rol r ON r.rol_id = ut.rol_id
-            JOIN usuario u ON u.usuario_id = ut.usuario_id
-            WHERE ut.tema_id = t.tema_id
-              AND ut.activo AND NOT ut.rechazado
-              AND r.nombre = 'Tesista'
-            ORDER BY ut.usuario_id
-        ), ARRAY[]::TEXT[]) AS tesistas_segundoApellido,
-        
-        COALESCE(ARRAY(
-            SELECT u.correo_electronico::TEXT
-            FROM usuario_tema ut
-            JOIN rol r ON r.rol_id = ut.rol_id
-            JOIN usuario u ON u.usuario_id = ut.usuario_id
-            WHERE ut.tema_id = t.tema_id
-              AND ut.activo AND NOT ut.rechazado
-              AND r.nombre = 'Tesista'
-            ORDER BY ut.usuario_id
-        ), ARRAY[]::TEXT[]) AS tesistas_correoElectronico,
+        -- asesores_primerApellido
+		COALESCE(
+	      (
+	        SELECT ARRAY_AGG((uco.primer_apellido)::TEXT ORDER BY 
+	             CASE WHEN utc2.rol_id = v_rol_asesor_id THEN 0 ELSE 1 END,
+	             utc2.usuario_id)
+	          FROM usuario_solicitud AS ussol
+	          JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+	          JOIN usuario   AS uco ON uco.usuario_id = utc2.usuario_id
+	          WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
+	          AND ussol.solicitud_id = s.solicitud_id
+	          AND utc2.rol_id IN (v_rol_asesor_id, v_rol_coasesor_id)
+			  AND utc2.tema_id = t.tema_id
+	      ),
+	      ARRAY[]::TEXT[]
+	    ) AS asesores_primerApellido,
 
-        COALESCE(ARRAY(
-            SELECT u.codigo_pucp::TEXT
-            FROM usuario_tema ut
-            JOIN rol r ON r.rol_id = ut.rol_id
-            JOIN usuario u ON u.usuario_id = ut.usuario_id
-            WHERE ut.tema_id = t.tema_id
-              AND ut.activo AND NOT ut.rechazado
-              AND r.nombre = 'Tesista'
-            ORDER BY ut.usuario_id
-        ), ARRAY[]::TEXT[]) AS tesistas_codigoPucp,
+		-- asesores_segundoApellido
+        COALESCE(
+		  (
+			SELECT ARRAY_AGG((uco.segundo_apellido)::TEXT ORDER BY 
+				 CASE WHEN utc2.rol_id = v_rol_asesor_id THEN 0 ELSE 1 END,
+				 utc2.usuario_id)
+			  FROM usuario_solicitud AS ussol
+			  JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+			  JOIN usuario   AS uco ON uco.usuario_id = utc2.usuario_id
+			  WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
+			  AND ussol.solicitud_id = s.solicitud_id
+			  AND utc2.rol_id IN (v_rol_asesor_id, v_rol_coasesor_id)
+			  AND utc2.tema_id = t.tema_id
+		  ),
+		  ARRAY[]::TEXT[]
+		) AS asesores_segundoApellido,
+
+		-- asesores_correoElectronico
+        COALESCE(
+	      (
+	        SELECT ARRAY_AGG((uco.correo_electronico)::TEXT ORDER BY 
+	             CASE WHEN utc2.rol_id = v_rol_asesor_id THEN 0 ELSE 1 END,
+	             utc2.usuario_id)
+	          FROM usuario_solicitud AS ussol
+	          JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+	          JOIN usuario   AS uco ON uco.usuario_id = utc2.usuario_id
+	          WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
+	          AND ussol.solicitud_id = s.solicitud_id
+	          AND utc2.rol_id IN (v_rol_asesor_id, v_rol_coasesor_id)
+			  AND utc2.tema_id = t.tema_id
+	      ),
+	      ARRAY[]::TEXT[]
+	    ) AS asesores_correoElectronico,
+
+		-- asesores_codigoPucp
+		COALESCE(
+		  (
+			SELECT ARRAY_AGG((uco.codigo_pucp)::TEXT ORDER BY 
+				 CASE WHEN utc2.rol_id = v_rol_asesor_id THEN 0 ELSE 1 END,
+				 utc2.usuario_id)
+			  FROM usuario_solicitud AS ussol
+			  JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+			  JOIN usuario   AS uco ON uco.usuario_id = utc2.usuario_id
+			  WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
+			  AND ussol.solicitud_id = s.solicitud_id
+			  AND utc2.rol_id IN (v_rol_asesor_id, v_rol_coasesor_id)
+			  AND utc2.tema_id = t.tema_id
+		  ),
+		  ARRAY[]::TEXT[]
+		) AS asesores_codigoPucp,
         
-        COALESCE(ARRAY(
-            SELECT ut.asignado
-            FROM usuario_tema ut
-            JOIN rol r ON r.rol_id = ut.rol_id
-            WHERE ut.tema_id = t.tema_id
-              AND ut.activo AND NOT ut.rechazado
-              AND r.nombre = 'Tesista'
-            ORDER BY ut.usuario_id
-        ), ARRAY[]::BOOLEAN[]) AS tesista_asignado,
+		-- asesores_rol
+		COALESCE(
+		  (
+			SELECT ARRAY_AGG(rc2.nombre::TEXT ORDER BY 
+				 CASE WHEN utc2.rol_id = v_rol_asesor_id THEN 0 ELSE 1 END,
+				 utc2.usuario_id)
+			  FROM usuario_solicitud AS ussol
+			  JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+			  JOIN rol       AS rc2 ON rc2.rol_id = utc2.rol_id
+			  JOIN usuario   AS uco ON uco.usuario_id = utc2.usuario_id
+			  WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
+			  AND ussol.solicitud_id = s.solicitud_id
+			  AND utc2.rol_id IN (v_rol_asesor_id, v_rol_coasesor_id)
+			  AND utc2.tema_id = t.tema_id
+		  ),
+		  ARRAY[]::TEXT[]
+		) AS asesores_rol,
+        
+        -- asesor_asignado
+		COALESCE((
+	      SELECT ARRAY_AGG(utc.asignado ORDER BY 
+	        CASE WHEN utc.rol_id = v_rol_asesor_id THEN 0 ELSE 1 END, utc.usuario_id)
+	        FROM usuario_tema utc
+	        WHERE utc.tema_id = t.tema_id
+	         AND utc.rol_id IN (v_rol_asesor_id, v_rol_coasesor_id)
+	    ), ARRAY[]::BOOLEAN[]) AS asesor_asignado,
+        
+        -- TESISTAS ASOCIADOS A LA SOLICITUD
+		-- tesistas_id
+		COALESCE(
+		(
+	        SELECT ARRAY_AGG((utc2.usuario_id) ORDER BY utc2.usuario_id)
+			  FROM usuario_solicitud AS ussol
+			  JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+	          WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
+			  AND ussol.solicitud_id = s.solicitud_id
+			  AND utc2.rol_id = v_rol_tesista_id
+			  AND utc2.tema_id = t.tema_id
+		),
+	      ARRAY[]::INTEGER[]
+	    ) AS tesistas_id,
+        
+        -- tesistas_nombres
+		COALESCE(
+	      (
+	        SELECT ARRAY_AGG((ute.nombres)::TEXT ORDER BY ute.usuario_id)
+	          FROM usuario_solicitud AS ussol
+			  JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+	          JOIN usuario   AS ute ON ute.usuario_id = utc2.usuario_id
+	          WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
+			  AND ussol.solicitud_id = s.solicitud_id
+			  AND utc2.rol_id = v_rol_tesista_id
+			  AND utc2.tema_id = t.tema_id
+	      ),
+	      ARRAY[]::TEXT[]
+	    ) AS tesistas_nombres,
+        
+		-- tesistas_primerApellido
+		COALESCE(
+	      (
+	        SELECT ARRAY_AGG((ute.primer_apellido)::TEXT ORDER BY ute.usuario_id)
+	          FROM usuario_solicitud AS ussol
+			  JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+	          JOIN usuario   AS ute ON ute.usuario_id = utc2.usuario_id
+	          WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
+			  AND ussol.solicitud_id = s.solicitud_id
+			  AND utc2.rol_id = v_rol_tesista_id
+			  AND utc2.tema_id = t.tema_id
+	      ),
+	      ARRAY[]::TEXT[]
+	    ) AS tesistas_primerApellido,
+        
+        -- tesistas_segundoApellido
+		COALESCE(
+			  (
+				SELECT ARRAY_AGG((ute.segundo_apellido)::TEXT ORDER BY ute.usuario_id)
+				  FROM usuario_solicitud AS ussol
+			  JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+				  JOIN usuario   AS ute ON ute.usuario_id = utc2.usuario_id
+				  WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
+			  AND ussol.solicitud_id = s.solicitud_id
+			  AND utc2.rol_id = v_rol_tesista_id
+			  AND utc2.tema_id = t.tema_id
+			  ),
+			  ARRAY[]::TEXT[]
+		  ) AS tesistas_segundoApellido,
+        
+        -- tesistas_correoElectronico
+		COALESCE(
+	      (
+	        SELECT ARRAY_AGG((ute.correo_electronico)::TEXT ORDER BY ute.usuario_id)
+	          FROM usuario_solicitud AS ussol
+			  JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+	          JOIN usuario   AS ute ON ute.usuario_id = utc2.usuario_id
+	          WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
+			  AND ussol.solicitud_id = s.solicitud_id
+			  AND utc2.rol_id = v_rol_tesista_id
+			  AND utc2.tema_id = t.tema_id
+	      ),
+	      ARRAY[]::TEXT[]
+	    ) AS tesistas_correoElectronico,
+
+        -- tesistas_codigoPucp
+			COALESCE(
+		      (
+		        SELECT ARRAY_AGG((ute.codigo_pucp)::TEXT ORDER BY ute.usuario_id)
+		          FROM usuario_solicitud AS ussol
+				  JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+		          JOIN usuario   AS ute ON ute.usuario_id = utc2.usuario_id
+		          WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
+				  AND ussol.solicitud_id = s.solicitud_id
+				  AND utc2.rol_id = v_rol_tesista_id
+				  AND utc2.tema_id = t.tema_id
+		      ),
+		      ARRAY[]::TEXT[]
+		    ) AS tesistas_codigoPucp,
+        
+        -- tesista_asignado
+		COALESCE((
+	      SELECT ARRAY_AGG(utt.asignado ORDER BY utt.usuario_id)
+	        FROM usuario_tema utt
+	       WHERE utt.tema_id = t.tema_id
+	         AND utt.rol_id = v_rol_tesista_id
+	    ), ARRAY[]::BOOLEAN[]) AS tesista_asignado,
         
         t.tema_id,
         et.nombre::TEXT AS estado_tema,
@@ -2326,12 +2440,11 @@ BEGIN
 		COALESCE(s.fecha_resolucion::TIMESTAMP WITH TIME ZONE, s.fecha_modificacion::TIMESTAMP WITH TIME ZONE),
 		s.respuesta as observacion_solicitud,
 
-				COALESCE((
+		COALESCE((
 		    SELECT usuasol.comentario
 		    FROM usuario_solicitud usuasol
-		    JOIN accion_solicitud accsol ON accsol.accion_solicitud_id = usuasol.accion_solicitud
 		    WHERE usuasol.solicitud_id = s.solicitud_id
-		      AND (accsol.nombre = 'APROBADO' OR accsol.nombre = 'RECHAZADO')
+		      AND usuasol.accion_solicitud in (v_accion_solicitud_aprobado_id, v_accion_solicitud_rechazado_id)
 		    ORDER BY usuasol.usuario_solicitud_id DESC
 		    LIMIT 1
 		), '') AS respuesta_solicitud,
@@ -2339,10 +2452,9 @@ BEGIN
 		COALESCE((
 		    SELECT (COALESCE(subusuario.nombres, '') || ' ' || COALESCE(subusuario.primer_apellido, ''))
 		    FROM usuario_solicitud usuasol
-		    JOIN accion_solicitud accsol ON accsol.accion_solicitud_id = usuasol.accion_solicitud
 		    JOIN usuario subusuario ON usuasol.usuario_id = subusuario.usuario_id
 		    WHERE usuasol.solicitud_id = s.solicitud_id
-		      AND (accsol.nombre = 'APROBADO' OR accsol.nombre = 'RECHAZADO')
+		      AND usuasol.accion_solicitud in (v_accion_solicitud_aprobado_id, v_accion_solicitud_rechazado_id)
 		    ORDER BY usuasol.usuario_solicitud_id DESC
 		    LIMIT 1
 		), '') AS nombre_apellido_usuario_respuesta,
@@ -2350,9 +2462,8 @@ BEGIN
 		(
 		    SELECT usuasol.fecha_modificacion
 		    FROM usuario_solicitud usuasol
-		    JOIN accion_solicitud accsol ON accsol.accion_solicitud_id = usuasol.accion_solicitud
 		    WHERE usuasol.solicitud_id = s.solicitud_id
-		      AND (accsol.nombre = 'APROBADO' OR accsol.nombre = 'RECHAZADO')
+		      AND usuasol.accion_solicitud in (v_accion_solicitud_aprobado_id, v_accion_solicitud_rechazado_id)
 		    ORDER BY usuasol.usuario_solicitud_id DESC
 		    LIMIT 1
 		) AS fecha_respuesta
@@ -2362,25 +2473,9 @@ BEGIN
     LEFT JOIN estado_tema et ON t.estado_tema_id = et.estado_tema_id
     LEFT JOIN estado_solicitud es ON es.estado_solicitud_id = s.estado_solicitud
     LEFT JOIN tipo_solicitud ts ON ts.tipo_solicitud_id = s.tipo_solicitud_id
-    LEFT JOIN LATERAL (
-        SELECT us.comentario
-        FROM usuario_solicitud us
-        LEFT JOIN rol_solicitud rs ON rs.rol_solicitud_id = us.rol_solicitud
-        WHERE us.solicitud_id = s.solicitud_id
-          AND (rs.nombre IS NULL OR rs.nombre <> 'REMITENTE')
-        ORDER BY us.usuario_solicitud_id
-        LIMIT 1
-    ) us_first ON TRUE
-    LEFT JOIN LATERAL (
-        SELECT bool_or(us2.solicitud_completada) AS any_completada
-        FROM usuario_solicitud us2
-        LEFT JOIN rol_solicitud rs2 ON rs2.rol_solicitud_id = us2.rol_solicitud
-        WHERE us2.solicitud_id = s.solicitud_id
-          AND (rs2.nombre IS NULL OR rs2.nombre <> 'REMITENTE')
-    ) us_flag ON TRUE
     WHERE s.solicitud_id = p_solicitud_id;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE PLPGSQL;
 
 
 CREATE OR REPLACE FUNCTION buscar_informacion_solicitud_por_tema_id(p_tema_id INT)
@@ -4176,6 +4271,7 @@ BEGIN
       ARRAY[]::TEXT[]
     ) AS asesores_segundoApellido,
 
+  -- asesores_correoElectronico
     COALESCE(
       (
         SELECT ARRAY_AGG((uco.correo_electronico)::TEXT ORDER BY 
@@ -4192,7 +4288,7 @@ BEGIN
       ARRAY[]::TEXT[]
     ) AS asesores_correoElectronico,
 
-    -- asesores_codigoPucp
+  -- asesores_codigoPucp
 	COALESCE(
       (
         SELECT ARRAY_AGG((uco.codigo_pucp)::TEXT ORDER BY 
@@ -4209,7 +4305,7 @@ BEGIN
       ARRAY[]::TEXT[]
     ) AS asesores_codigoPucp,
     
-    -- asesores_rol
+  -- asesores_rol
 	COALESCE(
       (
         SELECT ARRAY_AGG(rc2.nombre::TEXT ORDER BY 
@@ -4227,61 +4323,61 @@ BEGIN
       ARRAY[]::TEXT[]
     ) AS asesores_rol,
 
-    -- tesistas_id
-	COALESCE(
-      (
-        SELECT ARRAY_AGG(ussol.usuario_id ORDER BY ussol.usuario_id)
-		  FROM usuario_solicitud AS ussol
-		  JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
-		  WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
-		  AND ussol.solicitud_id = sol.solicitud_id
-		  AND utc2.rol_id = v_rol_tesista_id
-		  AND utc2.tema_id = t.tema_id
-      ),
-      ARRAY[]::INTEGER[]
-    ) AS tesistas_id,
+  -- tesistas_id
+  COALESCE(
+    (
+      SELECT ARRAY_AGG(ussol.usuario_id ORDER BY ussol.usuario_id)
+    FROM usuario_solicitud AS ussol
+    JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+    WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
+    AND ussol.solicitud_id = sol.solicitud_id
+    AND utc2.rol_id = v_rol_tesista_id
+    AND utc2.tema_id = t.tema_id
+    ),
+    ARRAY[]::INTEGER[]
+  ) AS tesistas_id,
 
-    -- tesistas_nombres
-	COALESCE(
-      (
-        SELECT ARRAY_AGG((ute.nombres)::TEXT ORDER BY ute.usuario_id)
-          FROM usuario_solicitud AS ussol
-		  JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
-          JOIN usuario   AS ute ON ute.usuario_id = utc2.usuario_id
-          WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
-		  AND ussol.solicitud_id = sol.solicitud_id
-		  AND utc2.rol_id = v_rol_tesista_id
-		  AND utc2.tema_id = t.tema_id
-      ),
-      ARRAY[]::TEXT[]
-    ) AS tesistas_nombres,
+  -- tesistas_nombres
+  COALESCE(
+    (
+      SELECT ARRAY_AGG((ute.nombres)::TEXT ORDER BY ute.usuario_id)
+        FROM usuario_solicitud AS ussol
+    JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+        JOIN usuario   AS ute ON ute.usuario_id = utc2.usuario_id
+        WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
+    AND ussol.solicitud_id = sol.solicitud_id
+    AND utc2.rol_id = v_rol_tesista_id
+    AND utc2.tema_id = t.tema_id
+    ),
+    ARRAY[]::TEXT[]
+  ) AS tesistas_nombres,
 
-    -- tesistas_primerApellido
-	COALESCE(
-      (
-        SELECT ARRAY_AGG((ute.primer_apellido)::TEXT ORDER BY ute.usuario_id)
-          FROM usuario_solicitud AS ussol
-		  JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
-          JOIN usuario   AS ute ON ute.usuario_id = utc2.usuario_id
-          WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
-		  AND ussol.solicitud_id = sol.solicitud_id
-		  AND utc2.rol_id = v_rol_tesista_id
-		  AND utc2.tema_id = t.tema_id
-      ),
-      ARRAY[]::TEXT[]
-    ) AS tesistas_primerApellido,
+  -- tesistas_primerApellido
+  COALESCE(
+    (
+      SELECT ARRAY_AGG((ute.primer_apellido)::TEXT ORDER BY ute.usuario_id)
+        FROM usuario_solicitud AS ussol
+    JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+        JOIN usuario   AS ute ON ute.usuario_id = utc2.usuario_id
+        WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
+    AND ussol.solicitud_id = sol.solicitud_id
+    AND utc2.rol_id = v_rol_tesista_id
+    AND utc2.tema_id = t.tema_id
+    ),
+    ARRAY[]::TEXT[]
+  ) AS tesistas_primerApellido,
 
-    -- tesistas_segundoApellido
-	COALESCE(
+  -- tesistas_segundoApellido
+  COALESCE(
       (
         SELECT ARRAY_AGG((ute.segundo_apellido)::TEXT ORDER BY ute.usuario_id)
           FROM usuario_solicitud AS ussol
-		  JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
+      JOIN usuario_tema AS utc2 ON utc2.usuario_id = ussol.usuario_id
           JOIN usuario   AS ute ON ute.usuario_id = utc2.usuario_id
           WHERE ussol.rol_solicitud = v_rol_solicitud_remitente_id
-		  AND ussol.solicitud_id = sol.solicitud_id
-		  AND utc2.rol_id = v_rol_tesista_id
-		  AND utc2.tema_id = t.tema_id
+      AND ussol.solicitud_id = sol.solicitud_id
+      AND utc2.rol_id = v_rol_tesista_id
+      AND utc2.tema_id = t.tema_id
       ),
       ARRAY[]::TEXT[]
     ) AS tesistas_segundoApellido,
@@ -5857,8 +5953,15 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
     resultado          JSON;
+	v_rol_tesista_id INTEGER;
+	v_rol_solicitud_remitente_id INTEGER;
+	v_tipo_solicitud_cambio_tema_ids INTEGER[];
 BEGIN
-    SELECT COALESCE(JSON_AGG(item), '[]'::JSON)
+    SELECT rol_id INTO v_rol_tesista_id from rol where nombre = 'Tesista';
+	SELECT rol_solicitud_id INTO v_rol_solicitud_remitente_id from rol_solicitud where nombre = 'REMITENTE';
+	SELECT ARRAY_AGG(tipo_solicitud_id) INTO v_tipo_solicitud_cambio_tema_ids FROM tipo_solicitud WHERE nombre IN ('Solicitud de cambio de título', 'Solicitud de cambio de resumen', 'Solicitud de cambio de objetivos', 'Solicitud de cambio de área', 'Solicitud de cambio de subárea');
+	
+	SELECT COALESCE(JSON_AGG(item), '[]'::JSON)
     INTO   resultado
     FROM (
         SELECT
@@ -5871,8 +5974,6 @@ BEGIN
             s.fecha_creacion,
             s.fecha_modificacion,
             (
-                -- Todos los registros de usuario_solicitud activos para esta solicitud,
-                -- incluyendo datos del usuario
                 SELECT COALESCE(JSON_AGG(
                     JSON_BUILD_OBJECT(
                         'usuario_solicitud_id', us2.usuario_solicitud_id,
@@ -5889,28 +5990,21 @@ BEGIN
                     )
                 ), '[]'::JSON)
                 FROM usuario_solicitud us2
-                JOIN usuario          u2  ON us2.usuario_id      = u2.usuario_id
-                JOIN accion_solicitud a   ON us2.accion_solicitud = a.accion_solicitud_id
-                JOIN rol_solicitud   rs   ON us2.rol_solicitud    = rs.rol_solicitud_id
-                WHERE us2.solicitud_id = s.solicitud_id
-				AND rs.nombre = 'REMITENTE'
+                LEFT JOIN usuario          u2  ON us2.usuario_id = u2.usuario_id
+                LEFT JOIN accion_solicitud a ON us2.accion_solicitud = a.accion_solicitud_id
+				LEFT JOIN rol_solicitud rs ON rs.rol_solicitud_id = us2.rol_solicitud
+				WHERE us2.solicitud_id = s.solicitud_id
+				AND us2.rol_solicitud = v_rol_solicitud_remitente_id
             ) AS usuarios
         FROM solicitud s
-        JOIN tipo_solicitud   ts ON s.tipo_solicitud_id = ts.tipo_solicitud_id
-        JOIN estado_solicitud es ON s.estado_solicitud  = es.estado_solicitud_id
-        JOIN usuario_solicitud us ON us.solicitud_id     = s.solicitud_id
-		JOIN tema te ON te.tema_id = s.tema_id
-        JOIN rol_solicitud rolsol ON rolsol.rol_solicitud_id = us.rol_solicitud
-		WHERE us.usuario_id        = p_usuario_id
-		  AND ts.nombre in ('Solicitud de cambio de título', 'Solicitud de cambio de resumen', 'Solicitud de cambio de objetivos', 'Solicitud de cambio de área', 'Solicitud de cambio de subárea')
-		  AND EXISTS(
-		  	SELECT 1
-			FROM usuario_solicitud subususol
-			JOIN rol_solicitud subrolsol ON subususol.rol_solicitud = subrolsol.rol_solicitud_id
-			WHERE subususol.solicitud_id = s.solicitud_id
-			AND subususol.usuario_id = p_usuario_id
-			AND subrolsol.nombre = 'DESTINATARIO'
-		  )
+        LEFT JOIN tema   te ON te.tema_id = s.tema_id
+		LEFT JOIN tipo_solicitud   ts ON s.tipo_solicitud_id = ts.tipo_solicitud_id
+        LEFT JOIN estado_solicitud es ON s.estado_solicitud  = es.estado_solicitud_id
+        LEFT JOIN usuario_solicitud ussol on ussol.solicitud_id = s.solicitud_id
+		LEFT JOIN usuario_tema usutem on usutem.usuario_id = ussol.usuario_id and usutem.tema_id = s.tema_id
+		WHERE s.tipo_solicitud_id = ANY(v_tipo_solicitud_cambio_tema_ids)
+		AND ussol.rol_solicitud = v_rol_solicitud_remitente_id
+		AND usutem.rol_id = v_rol_tesista_id
 		GROUP BY
             s.solicitud_id,
             s.descripcion,
@@ -5924,7 +6018,6 @@ BEGIN
         OFFSET p_offset
         LIMIT  p_limit
     ) AS item;
-
     RETURN resultado;
 END;
 $$;

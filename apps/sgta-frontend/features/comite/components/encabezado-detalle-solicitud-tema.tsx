@@ -10,6 +10,8 @@ import { SolicitudDetalle, SolicitudStatus, SolicitudType } from "@/features/tem
 import { mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema, mapNameSolicitudTemaDetalleHeader, mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema } from "@/features/temas/types/solicitudes/lib";
 import { titleCase } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
+import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
+import { TipoSolicitud } from "@/features/temas/types/solicitudes/enums";
 
 const texts = {
   backButton: "Volver a solicitudes",
@@ -62,6 +64,7 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
             </div>
           </div>
           <Separator className="mb-3 mt-3" />
+          <h4 className="font-semibold mb-2 flex items-center gap-2">Información de Solicitante(s)</h4>
           <div className="grid grid-cols-2 gap-2 text-sm">
             {/* Students */}
             <div className="flex items-center gap-2">
@@ -73,6 +76,7 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
             </div>
 
             {/* Asesores */}
+            {solicitud.tipoSolicitud === SolicitudType.APROBACION_TEMA &&
             <div className="flex items-center gap-2">
               <User className="w-4 h-4 text-gray-500" />
               <div className="flex flex-col lg:flex-row md:items-center gap-0.5 md:gap-2">
@@ -80,6 +84,7 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
                 <span>{joinUsersSolicitudesDetalle(solicitud.asesores || [])}</span>
               </div>
             </div>
+            }
 
             {/* Date */}
             <div className="flex items-center gap-2">
@@ -98,78 +103,99 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
                 </span>
               </div>
             </div>
-
-
           </div>
-          {/* Informacion de registro de respuesta a solicitud */}
-          {
-            solicitud.tipoSolicitud === SolicitudType.APROBACION_TEMA &&
-            (solicitud.estadoSolicitud === SolicitudStatus.RECHAZADA || solicitud.estadoSolicitud === SolicitudStatus.ACEPTADA) &&  
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              {/* Students */}
-              <div className="flex items-center gap-2">
-                <User className="w-4 h-4 text-gray-500" />
-                <div className="flex flex-col lg:flex-row md:items-center gap-0.5 md:gap-2">
-                  <span className="font-medium">{texts.usuarioRespuesta}</span>
-                  <span>{solicitud.nombreApellidoRevisorSolicitud}</span>
-                </div>
-              </div>
-              
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-gray-500" />
-                <div className="flex flex-col lg:flex-row md:items-center gap-0.5 md:gap-2">
-                  <span className="font-medium">{texts.fechaRespuesta}</span>
-                  <span>
-                  {new Date(solicitud.fechaHoraRespuestaSolicitud).toLocaleString("es-PE", {
-                      day: "2-digit",
-                      month: "2-digit",
-                      year: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      hour12: false
-                    })}
-                  </span>
-                </div>
-              </div>
-            </div>
-          }
-
-          {/* Observaciones para solicitudes de aprobacion de tema */}
-          {
-            solicitud.tipoSolicitud === SolicitudType.APROBACION_TEMA &&
-            (solicitud.estadoSolicitud === SolicitudStatus.RECHAZADA && (solicitud.observacionSolicitud?.trim() || "") !== "") &&
-            <>
-            <Separator className="mb-3 mt-3" />
-              <div>
-                {
-                  solicitud.observacionSolicitud.includes("|@|") ? 
-                  <>
-                    <h4 className="font-semibold mb-2 flex items-center gap-2">Observacion realizada ( {solicitud.observacionSolicitud?.split("|@|")[0] || ""} )</h4>
-                    <p>{solicitud.observacionSolicitud?.split("|@|")[1] || ""}</p>
-                  </>
-                  :
-                  <>
-                    <h4 className="font-semibold mb-2 flex items-center gap-2">Observacion realizada</h4>
-                    <p>{solicitud.observacionSolicitud}</p>
-                  </>
-                }
-              </div>
-            </>
-          }
-          {/* Motivo de rechazo de solicitud */}
-          {
-            solicitud.tipoSolicitud === SolicitudType.APROBACION_TEMA &&
-            (solicitud.estadoSolicitud === SolicitudStatus.RECHAZADA && (solicitud.observacionSolicitud?.trim() || "") === "") &&
+          {/* Informacion de cambio en tema */}
+          {solicitud.tipoSolicitud !== SolicitudType.APROBACION_TEMA &&
             <>
               <Separator className="mb-3 mt-3" />
-              <div>
-              <h4 className="font-semibold mb-2 flex items-center gap-2">
-                Respuesta a Solicitud
-              </h4>
-              <p>{solicitud.respuestaSolicitud}</p>  
-              </div>
+              <h4 className="font-semibold mb-2 flex items-center gap-2">Cambio Solicitado</h4>
+              {solicitud.tipoSolicitud === SolicitudType.CAMBIO_AREAS && solicitud.cambio.includes("|@|")?
+                solicitud.cambio.split("|@|").map((area, ) => {
+                  if (area.trim() !== ""){
+                    return <p key={area}>{area.trim()}</p>;
+                  }
+                })
+              :
+                <p>{solicitud.cambio}</p>
+              }
+              
+              <h4 className="font-semibold mb-2 flex items-center gap-2">Justificación</h4>
+              <p>{solicitud.justificacion}</p>
             </>
           }
+
+          {/* Informacion de registro de respuesta a solicitud */}
+          {
+            (solicitud.estadoSolicitud === SolicitudStatus.RECHAZADA || solicitud.estadoSolicitud === SolicitudStatus.ACEPTADA) &&  
+            <>
+              <Separator className="mb-3 mt-3" />
+              <h4 className="font-semibold mb-2 flex items-center gap-2">Información de Respuesta</h4>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                {/* Nombre de Revisor */}
+                <div className="flex items-center gap-2">
+                  <User className="w-4 h-4 text-gray-500" />
+                  <div className="flex flex-col lg:flex-row md:items-center gap-0.5 md:gap-2">
+                    <span className="font-medium">{texts.usuarioRespuesta}</span>
+                    <span>{solicitud.nombreApellidoRevisorSolicitud}</span>
+                  </div>
+                </div>
+                {/* Fecha y Hora de Revison */}
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-gray-500" />
+                  <div className="flex flex-col lg:flex-row md:items-center gap-0.5 md:gap-2">
+                    <span className="font-medium">{texts.fechaRespuesta}</span>
+                    <span>
+                    {new Date(solicitud.fechaHoraRespuestaSolicitud).toLocaleString("es-PE", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: false
+                      })}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              {/* Respuesta de solicitud */}
+              {
+                (solicitud.estadoSolicitud === SolicitudStatus.RECHAZADA &&
+                  ((solicitud.tipoSolicitud === SolicitudType.APROBACION_TEMA &&
+                  (solicitud.observacionSolicitud?.trim() || "") === "") ||
+                  (solicitud.tipoSolicitud !== SolicitudType.APROBACION_TEMA))) &&
+                <>
+                  <h4 className="font-semibold mb-2 flex items-center gap-2">
+                    Respuesta a Solicitud
+                  </h4>
+                  <p>{solicitud.respuestaSolicitud}</p>  
+                </>
+              }
+              {/* Observaciones para solicitudes de aprobacion de tema */}
+              {solicitud.tipoSolicitud === SolicitudType.APROBACION_TEMA &&
+              ((solicitud.estadoSolicitud === SolicitudStatus.RECHAZADA && (solicitud.observacionSolicitud?.trim() || "") !== "") ||
+              solicitud.estadoTema === EstadoTemaNombre.OBSERVADO)
+              &&
+                <>
+                  {
+                    solicitud.observacionSolicitud.includes("|@|") ? 
+                    <>
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">Observacion realizada ( {solicitud.observacionSolicitud?.split("|@|")[0] || ""} )</h4>
+                      <p>{solicitud.observacionSolicitud?.split("|@|")[1] || ""}</p>
+                    </>
+                    :
+                    <>
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">Observacion realizada</h4>
+                      <p>{solicitud.observacionSolicitud}</p>
+                    </>
+                  }
+                </>
+              }
+              
+            </>
+          }
+
+
+          
         </div>
       </CardHeader>
     </Card>
