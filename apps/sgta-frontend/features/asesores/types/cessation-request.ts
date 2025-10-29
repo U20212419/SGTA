@@ -72,6 +72,7 @@ export interface ICessationRequestDataFetched {
   assessor: ICessationRequestAsesorBackend | null;
   students: ICessationRequestEstudianteBackend[];
   tema: ICessationRequestTemaSimpleBackend; // Añadido para tener info del tema principal de la solicitud
+  coordinator?: number; // ID del coordinador que está viendo la solicitud (opcional)
 }
 
 export interface ITerminationConsultancyListResponseFetched {
