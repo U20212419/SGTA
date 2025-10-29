@@ -33,6 +33,7 @@ public class SolicitudCeseDto {
         private Assessor assessor;
         private List<Estudiante> students;
         private TemaPrincipalDto tema; // <<--- CAMPO AÑADIDO PARA EL TEMA PRINCIPAL
+        private boolean isCoordinator; // Nuevo campo para indicar si el usuario es coordinador
     }
 
     @Data

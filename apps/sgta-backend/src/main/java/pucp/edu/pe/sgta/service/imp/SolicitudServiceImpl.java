@@ -1563,6 +1563,8 @@ public class SolicitudServiceImpl implements SolicitudService {
         Usuario coordinador = usuarioRepository.findByIdCognito(coordinatorCognitoSub)
                 .orElseThrow(() -> new UsernameNotFoundException("Coordinador no encontrado con ID de Cognito: " + coordinatorCognitoSub));
 
+        boolean isCoordinator = usuarioXRolRepository.existsByUsuario_IdAndRol_Id(coordinador.getId(), 7); // coordinator rol ID = 7
+                
         List<UsuarioXCarrera> coordinadorCarreras = usuarioXCarreraRepository.findByUsuarioIdAndActivoTrue(coordinador.getId());
         if (coordinadorCarreras.isEmpty()) {
             log.warn("Coordinador ID {} no tiene carreras activas asignadas.", coordinador.getId());
@@ -1681,7 +1683,8 @@ public class SolicitudServiceImpl implements SolicitudService {
                     responseTimeString,
                     assessorDto,
                     studentsDto,
-                    temaPrincipalDto
+                    temaPrincipalDto,
+                    isCoordinator
             );
         }).collect(Collectors.toList());
 
