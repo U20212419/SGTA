@@ -39,8 +39,8 @@ public class DisponibilidadJuradoMapper {
 
         return DisponibilidadJuradoDto.builder()
                 .id(disponibilidadJurado.getId())
-                .exposicionId(disponibilidadJurado.getExposicionXTema() != null
-                        ? disponibilidadJurado.getExposicionXTema().getId()
+                .exposicionId(disponibilidadJurado.getExposicion() != null
+                        ? disponibilidadJurado.getExposicion().getId()
                         : null)
                 .juradoId(juradoId)
                 .juradoNombre(nombreCompleto)
