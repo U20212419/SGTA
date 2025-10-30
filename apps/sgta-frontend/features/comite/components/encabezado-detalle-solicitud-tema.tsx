@@ -11,7 +11,7 @@ import { mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema, mapNa
 import { titleCase } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
-import { TipoSolicitud } from "@/features/temas/types/solicitudes/enums";
+
 
 const texts = {
   backButton: "Volver a solicitudes",

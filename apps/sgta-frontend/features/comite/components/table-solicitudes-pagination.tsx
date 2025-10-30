@@ -44,7 +44,6 @@ export function SolicitudesInscripcionTemaTable({
   searchQuery,
   rolename
 }: SolicitudesInscripcionTemaTableProps) {
-  
   // Filtrar por búsqueda
   let filtrados;
   if (searchQuery) {

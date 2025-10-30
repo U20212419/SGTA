@@ -88,7 +88,12 @@ export function mapNameEstadoTemaToEstadoSolicitudInscripcionTema(estadoTema: st
 
 
 export function mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(estadoTema: EstadoTemaNombre,  estadoSolicitud: SolicitudStatus, wasObservationCommentRegistered: boolean): EstadoSolicitudInscripcionTema {
-
+if (estadoTema === EstadoTemaNombre.INSCRITO){
+    return EstadoSolicitudInscripcionTema.PENDIENTE;
+  }
+  if (estadoTema === EstadoTemaNombre.OBSERVADO){
+    return EstadoSolicitudInscripcionTema.OBSEVADA;
+  }
   switch (estadoSolicitud) {
     case SolicitudStatus.ACEPTADA:
       return EstadoSolicitudInscripcionTema.ACEPTADA;
@@ -112,6 +117,12 @@ export function mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTem
   const styleObservadoStatus: string = "bg-yellow-100 text-yellow-800 hover:bg-yellow-100";
   const styleAceptadoStatus: string = "bg-green-100 text-green-800 hover:bg-green-100";
   const styleRechazadoStatus: string = "bg-red-100 text-red-800 hover:bg-red-100";
+  if (estadoTema === EstadoTemaNombre.INSCRITO){
+    return stylePendienteStatus;
+  }
+  if (estadoTema === EstadoTemaNombre.OBSERVADO){
+    return styleObservadoStatus;
+  }
   switch (estadoSolicitud) {
     case SolicitudStatus.ACEPTADA:
       return styleAceptadoStatus;

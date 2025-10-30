@@ -75,6 +75,8 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, loa
     setNuevoComentario("");
   }, [modalAbierto]);
 
+  const noContentLoadingMesaggeDisplay = loadingRevissions ? "Cargando revisiones..." : (comentariosPaginados.length === 0?"No se encontraron revisiones": "");
+  
   return (
     <div>
       <Card>
@@ -86,7 +88,7 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, loa
                 Revisiones del Comité
               </CardTitle>
               <CardDescription className="mt-1">
-                {revissions.length} {revissions.length === 1 ? "revisión" : "revisiones"}
+                {loadingRevissions?"-":revissions.length} {revissions.length === 1 ? "revisión" : "revisiones"}
               </CardDescription>
             </div>
 
@@ -155,7 +157,7 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, loa
           <div className="space-y-4">
             {comentariosPaginados.length === 0 || loadingRevissions ? (
               <div className="py-8 text-center text-sm text-muted-foreground">
-                {comentariosPaginados.length === 0 ? "No se encontraron revisiones" : "Cargando revisiones..."}
+                {noContentLoadingMesaggeDisplay}
               </div>
             ) : (
               comentariosPaginados.map((comentario) => (
@@ -167,7 +169,6 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, loa
                     <div className="flex items-center gap-3">
                       <Avatar className="size-10">
                         <AvatarFallback className="bg-primary/10 text-primary text-sm font-semibold">
-                          {}
                         </AvatarFallback>
                       </Avatar>
 

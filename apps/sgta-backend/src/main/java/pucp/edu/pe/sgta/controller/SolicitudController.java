@@ -23,7 +23,9 @@ import pucp.edu.pe.sgta.service.inter.UsuarioService;
 import org.springframework.http.HttpStatus;
 
 import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 
@@ -55,14 +57,21 @@ public class SolicitudController {
 	}
 
     @PostMapping("/atenderSolicitudTemaInscrito")
-    public ResponseEntity<Void> atenderSolicitudTemaInscrito(@RequestBody SolicitudTemaDto solicitudAtendida,
+    public ResponseEntity<Map<String, Object>> atenderSolicitudTemaInscrito(@RequestBody SolicitudTemaDto solicitudAtendida,
                                                              HttpServletRequest request) {
         try {
             String usuarioId = jwtService.extractSubFromRequest(request);
             solicitudService.atenderSolicitudTemaInscrito(solicitudAtendida, usuarioId);
-            return ResponseEntity.ok().build();
+            Map<String, Object> response = new HashMap<>();
+            response.put("success", true);
+            response.put("mensaje", "Solicitud atendida correctamente");
+            
+            return ResponseEntity.ok(response);
         } catch (Exception e) {
-            return ResponseEntity.badRequest().build();
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("success", false);
+            errorResponse.put("mensaje", "Error al procesar la solicitud: " + e.getMessage());
+            return ResponseEntity.badRequest().body(errorResponse);
         }
     }
 

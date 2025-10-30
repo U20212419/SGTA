@@ -9,9 +9,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { useAuthStore } from "@/features/auth/store/auth-store";
 import { ObservacionV2 } from "@/features/temas/types/temas/entidades";
 import axiosInstance from "@/lib/axios/axios-instance";
 import { AlertCircle, CheckCircle, Pencil } from "lucide-react";
@@ -21,7 +18,6 @@ import { Toaster, toast } from "sonner";
 
 export function ObservacionesCard({ observaciones }: { observaciones: ObservacionV2[] }) {
   const router = useRouter();
-  const { idToken } = useAuthStore();
 
   const [modoEdicion, setModoEdicion] = useState(false);
   const [tema, setTema] = useState<{ titulo: string; resumen: string } | null>(null);
@@ -31,7 +27,7 @@ export function ObservacionesCard({ observaciones }: { observaciones: Observacio
 
   useEffect(() => {
     axiosInstance.get(
-      `/temas/porUsuarioTituloAreaCarreraEstadoFecha?titulo=&areaId=&carreraId=&estadoNombre=OBSERVADO&fechaCreacionDesde=&fechaCreacionHasta=`
+      "/temas/porUsuarioTituloAreaCarreraEstadoFecha?titulo=&areaId=&carreraId=&estadoNombre=OBSERVADO&fechaCreacionDesde=&fechaCreacionHasta="
     )
       .then((res) => res.data)
       .then((data) => {
@@ -96,10 +92,10 @@ export function ObservacionesCard({ observaciones }: { observaciones: Observacio
 
     try {
       const response = await axiosInstance.post(
-        `/solicitudes/atenderSolicitudTemaInscrito`,
+        "/solicitudes/atenderSolicitudTemaInscrito",
         payload
       );
-
+      console.log(response);
       if (!response.data) throw new Error("Error al enviar subsanaciones");
 
       toast.success("¡Subsanaciones enviadas correctamente!");

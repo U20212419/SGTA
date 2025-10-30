@@ -2171,18 +2171,31 @@ public class TemaServiceImpl implements TemaService {
 		return resultados;
 	}
 
-private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
-    // 1) Llamada nativa sin FROM dual
-    Object raw = entityManager.createNativeQuery(
-            "SELECT es_coordinador_activo(:usuarioId, :carreraId)")
-        .setParameter("usuarioId", usuarioId)
-        .setParameter("carreraId", carreraId)
-        .getSingleResult();
+	private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
+		// 1) Llamada nativa sin FROM dual
+		Object raw = entityManager.createNativeQuery(
+				"SELECT es_coordinador_activo(:usuarioId, :carreraId)")
+			.setParameter("usuarioId", usuarioId)
+			.setParameter("carreraId", carreraId)
+			.getSingleResult();
 
-    // 2) Convertir al tipo Boolean de Java
-    //    PostgreSQL devolverá un java.lang.Boolean aquí
-    return Boolean.TRUE.equals(raw);
-}
+		// 2) Convertir al tipo Boolean de Java
+		//    PostgreSQL devolverá un java.lang.Boolean aquí
+		return Boolean.TRUE.equals(raw);
+	}
+
+	private boolean esCoordinadorResponsableComiteActivo(Integer usuarioId, Integer carreraId) {
+		// 1) Llamada nativa sin FROM dual
+		Object raw = entityManager.createNativeQuery(
+				"SELECT es_coordinador_responsable_comite_activo(:usuarioId, :carreraId)")
+			.setParameter("usuarioId", usuarioId)
+			.setParameter("carreraId", carreraId)
+			.getSingleResult();
+
+		// 2) Convertir al tipo Boolean de Java
+		//    PostgreSQL devolverá un java.lang.Boolean aquí
+		return Boolean.TRUE.equals(raw);
+	}
 
 	private void validarCoordinadorYEstado(
 			Integer temaId,
@@ -2200,6 +2213,30 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 			throw new ResponseStatusException(
 					HttpStatus.FORBIDDEN,
 					"Usuario con id " + usuarioId + " no es coordinador activo de la carrera " +
+					tema.getCarrera().getId());
+		}
+		estadoTemaRepository.findByNombre(nuevoEstadoNombre)
+				.orElseThrow(() -> new ResponseStatusException(
+						HttpStatus.NOT_FOUND,
+						"EstadoTema '" + nuevoEstadoNombre + "' no existe"));
+	}
+
+	private void validarCoordinadorResponsableDeComiteYEstado(
+			Integer temaId,
+			String nuevoEstadoNombre,
+			Integer usuarioId) {
+		// falta validar que el usuario es coordinador activo de la carrera del tema
+		// 3) Obtener el tema para extraer la carrera
+		Tema tema = temaRepository.findById(temaId)
+				.orElseThrow(() -> new ResponseStatusException(
+						HttpStatus.NOT_FOUND,
+						"Tema con id " + temaId + " no encontrado"));
+		// 4) Verificar coordinador activo usando la función PL/SQL
+		boolean esCoordinadorResponsableComiteActivo = esCoordinadorResponsableComiteActivo(usuarioId, tema.getCarrera().getId());
+		if (!esCoordinadorResponsableComiteActivo) {
+			throw new ResponseStatusException(
+					HttpStatus.FORBIDDEN,
+					"Usuario con id " + usuarioId + " no es coordinador ni responsable de comite activo de la carrera " +
 					tema.getCarrera().getId());
 		}
 		estadoTemaRepository.findByNombre(nuevoEstadoNombre)
@@ -2251,19 +2288,8 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 			Integer usuarioId,
 			String nuevoEstadoNombre,
 			String comentario) {
-		UsuarioXSolicitud uxs = usuarioXSolicitudRepository
-				.findFirstBySolicitudIdAndUsuarioIdAndActivoTrue(solicitudId, usuarioId)
-				.orElseThrow(() -> new RuntimeException(
-						"No hay registro en usuario_solicitud para la solicitud "
-								+ solicitudId + " y usuario " + usuarioId));
 
-		//RolSolicitud rolDestinatario = rolSolicitudRepository
-		//		.findByNombre(RolSolicitudEnum.DESTINATARIO.name())
-		//		.orElseThrow(() -> new RuntimeException("Rol destinatario no encontrado"));
-		// AccionSolicitud accionPendiente = accionSolicitudRepository
-		// .findByNombre(AccionSolicitudEnum.PENDIENTE_ACCION.name())
-		// .orElseThrow(() -> new RuntimeException("Accion pendiente_aprobacion no
-		// encontrado"));
+		// Buscar acciones una sola vez
 		AccionSolicitud accionAprobado = accionSolicitudRepository
 				.findByNombre(AccionSolicitudEnum.APROBADO.name())
 				.orElseThrow(() -> new RuntimeException("Accion APROBADO no encontrado"));
@@ -2271,24 +2297,53 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 				.findByNombre(AccionSolicitudEnum.RECHAZADO.name())
 				.orElseThrow(() -> new RuntimeException("Accion RECHAZADO no encontrado"));
 
+		// Buscar o crear el registro
+		UsuarioXSolicitud uxs = usuarioXSolicitudRepository
+				.findFirstBySolicitudIdAndUsuarioIdAndActivoTrue(solicitudId, usuarioId)
+				.orElseGet(() -> {
+					Usuario usuario = usuarioRepository.findById(usuarioId)
+						.orElseThrow(() -> new RuntimeException("No existe Usuario con id: " + usuarioId));
+
+					Solicitud solicitud = solicitudRepository.findById(solicitudId)
+						.orElseThrow(() -> new RuntimeException("No existe Solicitud con id: " + solicitudId));
+						
+					RolSolicitud rolDefault = rolSolicitudRepository.findByNombre(RolSolicitudEnum.DESTINATARIO.name())
+							.orElseThrow(() -> new RuntimeException("No existe RolSolicitud con nombre DESTINATARIO"));
+
+					UsuarioXSolicitud nuevo = new UsuarioXSolicitud();
+					nuevo.setUsuario(usuario);
+					nuevo.setSolicitud(solicitud);
+					nuevo.setRolSolicitud(rolDefault);
+					nuevo.setSolicitudCompletada(false);
+					nuevo.setAprobado(false);
+					nuevo.setDestinatario(false);
+					nuevo.setActivo(true);
+					nuevo.setFechaCreacion(OffsetDateTime.now());
+					
+					return nuevo;
+				});
+
+		// Actualizar campos comunes (tanto para nuevo como existente)
 		uxs.setComentario(comentario);
+		uxs.setFechaModificacion(OffsetDateTime.now());
+
+		// Determinar acción según el estado
 		switch (nuevoEstadoNombre.toUpperCase()) {
 			case "REGISTRADO":
-				//uxs.setRolSolicitud(rolDestinatario);
 				uxs.setAccionSolicitud(accionAprobado);
+				uxs.setFechaAccion(OffsetDateTime.now());
 				break;
 			case "RECHAZADO":
-				//uxs.setRolSolicitud(rolDestinatario);
-				uxs.setAccionSolicitud(accionRechazado);
-				break;
 			case "OBSERVADO":
-				//uxs.setRolSolicitud(rolDestinatario);
 				uxs.setAccionSolicitud(accionRechazado);
+				uxs.setFechaAccion(OffsetDateTime.now());
 				break;
 			default:
-				// opcional
+				// No cambiar acción si el estado no es reconocido
+				break;
 		}
-		uxs.setFechaModificacion(OffsetDateTime.now());
+
+		// Guardar una sola vez
 		return usuarioXSolicitudRepository.save(uxs);
 	}
 
@@ -2361,7 +2416,7 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 
 		UsuarioDto usuDto = usuarioService.findByCognitoId(coordinadorId);
 		Integer usuarioId = usuDto.getId();
-		validarCoordinadorYEstado(temaId, nuevoEstadoNombre, usuarioId);
+		validarCoordinadorResponsableDeComiteYEstado(temaId, nuevoEstadoNombre, usuarioId);
 
 		actualizarTemaYHistorial(temaId, nuevoEstadoNombre, comentario);
 		historialAccionService.registrarAccion(coordinadorId, "Se cambió el estado del tema con ID: " + temaId + " a " + nuevoEstadoNombre);
@@ -3888,11 +3943,12 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
                     "Usuario no encontrado con Cognito ID: " + usuarioId);
         }
         Integer uid = usuDto.getId();
-        Object result = entityManager.createNativeQuery(
+        // Solo una observacion de comite puede estar activa
+		Object result = entityManager.createNativeQuery(
                         "SELECT listar_solicitudes_pendientes_por_usuario_comite(:uid, :off, :lim)")
                 .setParameter("uid", uid)
                 .setParameter("off", offset)
-                .setParameter("lim", limit)
+                .setParameter("lim", 1)
                 .getSingleResult();
         return result != null ? result.toString() : "[]";
     }
@@ -4125,7 +4181,7 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 	public void updateSolicitudesCoordinador(String usuarioId, Integer solicitudId,String respuesta) {
 
 		Usuario coordinador = usuarioRepository.findByIdCognito(usuarioId)
-				.orElseThrow(() -> new ResourceNotFoundException("Coordinador no encontrado con CognitoSub: " + usuarioId));
+				.orElseThrow(() -> new ResourceNotFoundException("Coordinador/responsable de comite no encontrado con CognitoSub: " + usuarioId));
 
 		Solicitud solicitud = solicitudRepository.findWithTipoSolicitudById(solicitudId)
 				.orElseThrow(() -> new RuntimeException("Solicitud no encontrada con ID: " + solicitudId));
