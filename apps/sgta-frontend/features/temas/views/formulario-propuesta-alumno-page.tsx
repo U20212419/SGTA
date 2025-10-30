@@ -110,6 +110,7 @@ export default function FormularioPropuestaPage() {
         `/temas/createPropuesta?tipoPropuesta=${tipoPropuesta}`,
         payload
       );
+      console.log(res);
       if (!res.data) throw new Error("API error");
       const dataRes = res.data;
       const temaId = typeof dataRes === "number" ? dataRes : dataRes.id;
@@ -123,11 +124,11 @@ export default function FormularioPropuestaPage() {
 
         console.log("Payload para guardarSimilitudes:", similitudesPayload);
 
-        const resSim = await axiosInstance.post(
+        await axiosInstance.post(
           "/temas/guardarSimilitudes",
           similitudesPayload
         );
-        if (!resSim.data) throw new Error("Error al guardar similitudes");
+        //if (!resSim.data) throw new Error("Error al guardar similitudes");
       }
 
       toast.success("Propuesta registrada", {
