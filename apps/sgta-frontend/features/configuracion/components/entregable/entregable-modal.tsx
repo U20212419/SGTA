@@ -53,6 +53,7 @@ export const EntregableModal: React.FC<EntregableModalProps> = ({
     maximoDocumentos: null,
     extensionesPermitidas: "",
     pesoMaximoDocumento: null,
+    activo: true,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [extensionesSeleccionadas, setExtensionesSeleccionadas] = useState<
@@ -132,6 +133,7 @@ export const EntregableModal: React.FC<EntregableModalProps> = ({
         maximoDocumentos: entregable.maximoDocumentos,
         extensionesPermitidas: entregable.extensionesPermitidas,
         pesoMaximoDocumento: entregable.pesoMaximoDocumento,
+        activo: entregable.activo ?? true,
       });
       setOpcionalMaxDocs(entregable.maximoDocumentos === null);
       setOpcionalExtensiones(
@@ -151,6 +153,7 @@ export const EntregableModal: React.FC<EntregableModalProps> = ({
         maximoDocumentos: null,
         extensionesPermitidas: "",
         pesoMaximoDocumento: null,
+        activo: true,
       });
       setOpcionalMaxDocs(false);
       setOpcionalExtensiones(false);
@@ -330,6 +333,20 @@ export const EntregableModal: React.FC<EntregableModalProps> = ({
                 />
                 <Label htmlFor="chkEsEvaluable" className="cursor-pointer">
                   Este entregable es evaluable
+                </Label>
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="chkActivo"
+                  checked={formData.activo ?? true}
+                  onCheckedChange={(checked) =>
+                    setFormData((prev) => ({ ...prev, activo: !!checked }))
+                  }
+                />
+                <Label htmlFor="chkActivo" className="cursor-pointer">
+                  Este entregable está activo
                 </Label>
               </div>
             </div>

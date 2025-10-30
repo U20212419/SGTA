@@ -63,7 +63,8 @@ public class EntregableServiceImpl implements EntregableService {
                             (boolean) resultado[7], // es evaluable
                             resultado[8] != null ? ((Number) resultado[8]).intValue() : null, // maximo_documentos
                             resultado[9] != null ? (String) resultado[9] : null, // extensiones_permitidas
-                            resultado[10] != null ? ((Number) resultado[10]).intValue() : null // peso_maximo_documento
+                            resultado[10] != null ? ((Number) resultado[10]).intValue() : null, // peso_maximo_documento
+                            (boolean) resultado[11] // activo
                     ))
                     .collect(Collectors.toList());
         } catch (Exception e) {
@@ -126,6 +127,7 @@ public class EntregableServiceImpl implements EntregableService {
         entregableToUpdate.setMaximoDocumentos(entregableDto.getMaximoDocumentos());
         entregableToUpdate.setExtensionesPermitidas(entregableDto.getExtensionesPermitidas());
         entregableToUpdate.setPesoMaximoDocumento(entregableDto.getPesoMaximoDocumento());
+        entregableToUpdate.setActivo(entregableDto.isActivo());
         entregableToUpdate.setFechaModificacion(OffsetDateTime.now());
         entregableRepository.save(entregableToUpdate);
         historialAccionService.registrarAccion(cognitoId, "Se actualizó el entregable " + entregableDto.getId());
@@ -182,21 +184,22 @@ public class EntregableServiceImpl implements EntregableService {
             dto.setEntregableMaximoDocumentos((Integer) row[7]);
             dto.setEntregableExtensionesPermitidas((String) row[8]);
             dto.setEntregablePesoMaximoDocumento((Integer) row[9]);
-            dto.setEtapaFormativaId((Integer) row[10]);
-            dto.setEtapaFormativaNombre((String) row[11]);
-            dto.setCicloId((Integer) row[12]);
-            dto.setCicloNombre((String) row[13]);
-            dto.setCicloAnio((Integer) row[14]);
-            dto.setCicloSemestre((String) row[15]);
-            dto.setTemaId((Integer) row[16]);
-            if (row[17] != null) {
-                dto.setEntregableFechaEnvio(((Instant) row[17]).atOffset(ZoneOffset.UTC));
+            dto.setEntregableActivo((Boolean) row[10]);
+            dto.setEtapaFormativaId((Integer) row[11]);
+            dto.setEtapaFormativaNombre((String) row[12]);
+            dto.setCicloId((Integer) row[13]);
+            dto.setCicloNombre((String) row[14]);
+            dto.setCicloAnio((Integer) row[15]);
+            dto.setCicloSemestre((String) row[16]);
+            dto.setTemaId((Integer) row[17]);
+            if (row[18] != null) {
+                dto.setEntregableFechaEnvio(((Instant) row[18]).atOffset(ZoneOffset.UTC));
             } else {
                 dto.setEntregableFechaEnvio(null);
             }
-            dto.setEntregableComentario((String) row[18]);
-            dto.setEntregableXTemaId((Integer) row[19]);
-            dto.setCorregido((Boolean) row[20]);
+            dto.setEntregableComentario((String) row[19]);
+            dto.setEntregableXTemaId((Integer) row[20]);
+            dto.setCorregido((Boolean) row[21]);
             entregables.add(dto);
         }
 

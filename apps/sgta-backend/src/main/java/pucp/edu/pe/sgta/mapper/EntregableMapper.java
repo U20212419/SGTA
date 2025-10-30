@@ -22,6 +22,7 @@ public class EntregableMapper {
         dto.setMaximoDocumentos(entregable.getMaximoDocumentos());
         dto.setExtensionesPermitidas(entregable.getExtensionesPermitidas());
         dto.setPesoMaximoDocumento(entregable.getPesoMaximoDocumento());
+        dto.setActivo(entregable.isActivo());
 
         if(entregable.getEtapaFormativaXCiclo() != null) {
             dto.setEtapaFormativaXCicloId(entregable.getEtapaFormativaXCiclo().getId());
@@ -46,6 +47,7 @@ public class EntregableMapper {
         entregable.setMaximoDocumentos(dto.getMaximoDocumentos());
         entregable.setExtensionesPermitidas(dto.getExtensionesPermitidas());
         entregable.setPesoMaximoDocumento(dto.getPesoMaximoDocumento());
+        entregable.setActivo(dto.isActivo());
 
         if(dto.getEtapaFormativaXCicloId() != null) {
             EtapaFormativaXCiclo efc = new EtapaFormativaXCiclo();

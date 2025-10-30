@@ -19,6 +19,7 @@ public class EntregableAlumnoDto {
     private Integer entregableMaximoDocumentos;
     private String entregableExtensionesPermitidas;
     private Integer entregablePesoMaximoDocumento;
+    private boolean entregableActivo;
     private Integer etapaFormativaId;
     private String etapaFormativaNombre;
     private Integer cicloId;

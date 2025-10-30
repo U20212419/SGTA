@@ -9,6 +9,7 @@ export interface EntregableAlumnoDto {
   entregableMaximoDocumentos: number;
   entregableExtensionesPermitidas: string;
   entregablePesoMaximoDocumento: number;
+  entregableActivo: boolean;
   etapaFormativaId: number;
   etapaFormativaNombre: string;
   cicloId: number;
