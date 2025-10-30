@@ -17,6 +17,9 @@ import {
   UsuarioSolicitud,
 } from "@/features/asesores/types/cambio-asesor/entidades";
 import { useAuth } from "@/features/auth";
+import RevisionesComiteSolicitud from "@/features/temas/components/comite/detalle-solicitud-tema/solicitud-comite-revisiones";
+import { RequestRevission } from "@/features/temas/types/solicitudes/entities";
+import axiosInstance from "@/lib/axios/axios-instance";
 import {
   AlertCircle,
   ArrowLeft,
@@ -42,7 +45,7 @@ import { getIdByCorreo } from "../services/perfil-services";
 import { formatFecha } from "../utils/date-functions";
 
 interface SolicitudDetalleProps {
-  rol: "asesor" | "coordinador" | "alumno";
+  rol: "asesor" | "coordinador" | "alumno" | "comite";
   idSolicitud: number | null;
 }
 
@@ -70,6 +73,43 @@ export default function SolicitudDetalle({
   const [isSuccess, setIsSuccess] = useState(false);
   const [rolSolicitud, setRolSolicitud] = useState<string | null>(null);
   const [accionActual, setAccionActual] = useState<string | null>(null);
+
+  const [revisions, setRevissions] = useState<RequestRevission[] | []>([]);
+  const [loadingRevissions, setLoadingRevissions] = useState(false);
+  const [updateRevissions, setUpdateRevissions] = useState(true);  
+
+  useEffect(() => {
+    async function loadRevissions(
+      solicitudId: number,
+      offset: number,
+      limit: number
+    ) {
+        if (!updateRevissions) return;
+        try {
+          setLoadingRevissions(true);
+          const { data } = await axiosInstance.post(`/temas/revisionComite/listaRevisionesPorSolicitud/${solicitudId}`,
+            {
+              offset: offset,
+              limit: limit
+            }
+          );
+          if (data?.length) {
+            setRevissions(data);
+          }
+          else{
+            return null;
+          }
+        } catch (error) {
+          console.error("Error al obtener la solicitud de inscripcion:", error);
+          setRevissions([]);
+          throw error;
+        } finally {
+          setLoadingRevissions(false);
+          setUpdateRevissions(false);
+        }
+  }
+    loadRevissions(idSolicitud, 0, 100);
+  }, [setLoadingRevissions, idSolicitud, updateRevissions, setUpdateRevissions]);
 
   const loadUsuarioId = async () => {
     if (!user) return;
@@ -308,6 +348,8 @@ export default function SolicitudDetalle({
         return "Alumno";
       case "DESTINATARIO":
         return "Coordinador";
+      case "DESTINATARIO":
+        return "Comité";
       case "ASESOR_ACTUAL":
         return "Asesor actual";
       case "ASESOR_ENTRADA":
@@ -439,39 +481,41 @@ export default function SolicitudDetalle({
     );
 
   return (
-    <div className="container mx-auto py-8 px-4 max-w-7xl space-y-6">
-      <div className="max-w-4xl mx-auto space-y-6">
-        {/* Header con navegación */}
-        <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-blue-600 hover:text-blue-800"
-            onClick={() => router.back()}
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Volver al listado
-          </Button>
-        </div>
-
-        {/* Título y estado */}
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <h1 className="text-2xl font-bold text-gray-900">
-              Solicitud #{solicitudData?.solicitudId} - Detalle Completo
-            </h1>
-            <Badge
-              className={getStatusColor(
-                solicitudData?.estadoGlobal ?? "SIN_ACCION",
-                "DEFAULT",
-              )}
-            >
-              {solicitudData?.estadoGlobal}
-            </Badge>
-          </div>
-          <p className="text-gray-600">{solicitudData?.solicitante.nombres}</p>
-        </div>
-
+    <div className="w-full max-w-[1100px] mx-auto flex flex-col md:flex-row gap-4">
+      <div className="flex flex-col gap-4 md:w-3/5">
+        <Card>
+          <CardHeader>
+            {/* Header con navegación */}
+            <div className="flex items-center gap-4 mb-4">
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-blue-600 hover:text-blue-800"
+                onClick={() => router.back()}
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Volver al listado
+              </Button>
+            </div>
+            {/* Título y estado */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 mb-2">
+                <h1 className="text-2xl font-bold text-gray-900">
+                  Solicitud #{solicitudData?.solicitudId} - Detalle Completo
+                </h1>
+                <Badge
+                  className={getStatusColor(
+                    solicitudData?.estadoGlobal ?? "SIN_ACCION",
+                    "DEFAULT",
+                  )}
+                >
+                  {solicitudData?.estadoGlobal}
+                </Badge>
+              </div>
+              <p className="text-gray-600">{solicitudData?.solicitante.nombres}</p>
+            </div>
+          </CardHeader>
+        </Card>
         {/* Información de la Solicitud - Combined Section */}
         <Card>
           <CardHeader>
@@ -637,19 +681,6 @@ export default function SolicitudDetalle({
           </CardContent>
         </Card>
 
-        {/* Acciones Disponibles */}
-        <AccionesDisponiblesSolicitud
-          rol={rolSolicitud}
-          accionActual={accionActual}
-          coordinador={solicitudData?.coordinador}
-          nuevoAsesor={solicitudData?.asesorNuevo}
-          anteriorAsesor={solicitudData?.asesorActual}
-          estadoGlobal={solicitudData?.estadoGlobal ?? "PENDIENTE"}
-          handleAprobar={handleAprobar}
-          handleRechazar={handleRechazar}
-          onEnviarRecordatorio={handleEnviarRecordatorio}
-        />
-
         {/* Modal de Confirmación */}
         <Dialog open={isModalOpen} onOpenChange={handleCloseModal}>
           <DialogContent
@@ -753,6 +784,26 @@ export default function SolicitudDetalle({
             )}
           </DialogContent>
         </Dialog>
+      </div>
+      <div className="flex flex-col gap-4 md:w-2/5">
+        {/* Acciones Disponibles */}
+        <AccionesDisponiblesSolicitud
+          rol={rolSolicitud}
+          accionActual={accionActual}
+          coordinador={solicitudData?.coordinador}
+          nuevoAsesor={solicitudData?.asesorNuevo}
+          anteriorAsesor={solicitudData?.asesorActual}
+          estadoGlobal={solicitudData?.estadoGlobal ?? "PENDIENTE"}
+          handleAprobar={handleAprobar}
+          handleRechazar={handleRechazar}
+          onEnviarRecordatorio={handleEnviarRecordatorio}
+        />
+        <RevisionesComiteSolicitud
+          solicitudId={idSolicitud}
+          revissions={revisions}
+          setUpdateRevissions={setUpdateRevissions}
+          canRegisterComment={solicitudData?.estadoGlobal.includes("PENDIENTE") ?? false}
+        />
       </div>
     </div>
   );
