@@ -582,4 +582,99 @@ public class EmailServiceImpl implements EmailService {
                    .replace("\"", "&quot;")
                    .replace("'", "&#39;");
     }
+
+    /**
+     * Enviar un correo al asesor cuando un alumno corrige una observación
+     */
+    @Override
+    public void enviarNotificacionCorreccionObservación(String emailAsesor, String nombreAsesor, String listaAlumnos, String nombreEntregable, String nombreDocumento) {
+        try {
+            if (!esEmailValido(emailAsesor)) {
+                log.warn("Correo electrónico inválido para asesor: {}", emailAsesor);
+                return;
+            }
+            
+            // Asunto del correo
+            String asunto = String.format("✅ Observación Corregida en: \"%s\"", nombreDocumento);
+            
+            // Construir el cuerpo HTML
+            String contenidoHtml = construirHtmlCorreccionObservacion(
+                nombreAsesor,
+                listaAlumnos,
+                nombreEntregable,
+                nombreDocumento
+            );
+            
+            // Enviar el correo
+            enviarCorreoHtml(emailAsesor, asunto, contenidoHtml);
+            
+            log.info("Notificación de observación corregida enviada a {} para el documento: {}", 
+                     emailAsesor, nombreDocumento);
+                     
+        } catch (Exception e) {
+            log.error("Error al enviar notificación de observación corregida a {}: {}", 
+                      emailAsesor, e.getMessage(), e);
+        }
+    }
+
+    private String construirHtmlCorreccionObservacion(String nombreAsesor, String listaAlumnos, 
+                                                     String nombreEntregable, String nombreDocumento) {
+        
+        // Determina si es "El alumno" o "Los alumnos"
+        String sujeto = (listaAlumnos != null && listaAlumnos.contains(",")) ? "Los alumnos" : "El alumno";
+        String han = (listaAlumnos != null && listaAlumnos.contains(",")) ? "han" : "ha";
+
+        return String.format(
+            "<!DOCTYPE html>" +
+            "<html>" +
+            "<head>" +
+            "<meta charset=\"UTF-8\">" +
+            "<title>Observación Corregida</title>" +
+            "<style>" +
+            "body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f5f5f5; }" +
+            ".container { max-width: 600px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }" +
+            ".header { text-align: center; margin-bottom: 30px; }" +
+            ".logo { color: #28a745; font-size: 24px; font-weight: bold; }" + 
+            ".info-box { background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }" +
+            ".info-box p { margin: 5px 0; }" +
+            ".footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6; text-align: center; color: #6c757d; font-size: 12px; }" +
+            ".btn { display: inline-block; padding: 10px 20px; background-color: #007bff; color: white; text-decoration: none; border-radius: 5px; margin: 10px 0; }" +
+            "</style>" +
+            "</head>" +
+            "<body>" +
+            "<div class=\"container\">" +
+            "<div class=\"header\">" +
+            "<div class=\"logo\">✅ %s</div>" + 
+            "<h2>Notificación de Corrección</h2>" +
+            "</div>" +
+            "<p>Hola <strong>%s</strong>,</p>" +
+            "<p>%s <strong>(%s)</strong> %s marcado una de tus observaciones como <strong>corregida</strong> en el siguiente documento:</p>" +
+
+            "<div class=\"info-box\">" +
+            "<p><strong>Documento:</strong> %s</p>" +
+            "<p><strong>Entregable:</strong> %s</p>" +
+            "</div>" +
+            
+            "<p>Por favor, ingresa al sistema para revisar la corrección y validarla.</p>" +
+            
+            "<div style=\"text-align: center;\">" +
+            "<a href=\"%s\" class=\"btn\">Ir al Sistema</a>" +
+            "</div>" +
+            "<div class=\"footer\">" +
+            "<p>Este es un mensaje automático del Sistema de Gestión de Tesis y Asesorías (SGTA)</p>" +
+            "<p>Por favor no respondas a este correo.</p>" +
+            "</div>" +
+            "</div>" +
+            "</body>" +
+            "</html>", 
+            escapeHtml(nombreApp), 
+            escapeHtml(nombreAsesor),
+            sujeto,
+            escapeHtml(listaAlumnos),
+            han,
+            escapeHtml(nombreDocumento),
+            escapeHtml(nombreEntregable),
+            urlApp
+        );
+    }
 }

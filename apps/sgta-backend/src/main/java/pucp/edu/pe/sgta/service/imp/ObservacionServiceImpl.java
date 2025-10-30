@@ -6,8 +6,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import lombok.extern.slf4j.Slf4j;
 
 import pucp.edu.pe.sgta.dto.ObservacionesRevisionDTO;
+import pucp.edu.pe.sgta.dto.UsuarioDto;
+import pucp.edu.pe.sgta.dto.asesores.PerfilUsuarioDto;
 import pucp.edu.pe.sgta.dto.revision.CommentDto;
 import pucp.edu.pe.sgta.dto.revision.ContentDto;
 import pucp.edu.pe.sgta.dto.revision.HighlightDto;
@@ -20,20 +23,25 @@ import pucp.edu.pe.sgta.model.RevisionDocumento;
 import pucp.edu.pe.sgta.model.RevisionXDocumento;
 import pucp.edu.pe.sgta.model.TipoObservacion;
 import pucp.edu.pe.sgta.model.Usuario;
+import pucp.edu.pe.sgta.model.VersionXDocumento;
 import pucp.edu.pe.sgta.repository.ObservacionRepository;
 import pucp.edu.pe.sgta.repository.RevisionDocumentoRepository;
 import pucp.edu.pe.sgta.repository.RevisionXDocumentoRepository;
 import pucp.edu.pe.sgta.repository.TipoObservacionRepository;
 import pucp.edu.pe.sgta.repository.UsuarioRepository;
+import pucp.edu.pe.sgta.service.inter.EmailService;
 import pucp.edu.pe.sgta.service.inter.HistorialAccionService;
 import pucp.edu.pe.sgta.service.inter.HistorialTemaService;
 import pucp.edu.pe.sgta.service.inter.ObservacionService;
+import pucp.edu.pe.sgta.service.inter.RevisionDocumentoService;
+
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 public class ObservacionServiceImpl implements ObservacionService {
 
@@ -49,6 +57,12 @@ public class ObservacionServiceImpl implements ObservacionService {
     private TipoObservacionRepository tipoObservacionRepository;
     @Autowired
     private HistorialAccionService historialAccionService;
+
+    @Autowired
+    private RevisionDocumentoService revisionService;
+
+    @Autowired
+    private EmailService emailService;
 
     @Transactional
     public Integer guardarObservaciones(Integer revisionId, HighlightDto h, Integer usuarioId) {
@@ -106,6 +120,7 @@ public class ObservacionServiceImpl implements ObservacionService {
 
         obs.setFechaModificacion(ZonedDateTime.now());
         observacionRepository.saveAndFlush(obs);
+        log.info("Usuario de la observación: {} {}", obs.getUsuarioCreacion().getNombreDisplay(), obs.getUsuarioCreacion().getCorreoElectronico());
         System.out.println("Observación guardada: " + obs.getObservacionId());
         historialAccionService.registrarAccion(usuario.getIdCognito(), "Se ha creado una nueva observación con ID: " + obs.getObservacionId() + " en la revisión con ID: " + revisionId);
         return obs.getObservacionId(); // Retorna el ID de la observación guardada
@@ -235,5 +250,71 @@ public class ObservacionServiceImpl implements ObservacionService {
     @Transactional
     public void actualizarEstadoCorregido(Integer observacionId, boolean corregido) {
         observacionRepository.actualizarCorregidoPorId(observacionId, corregido);
+
+        // Si se marcó como corregido, enviar email al asesor
+        if (corregido) {
+            log.info("Observación {} marcada como corregida. Intentando notificar al asesor.", observacionId);
+            try {
+                // Obtener los datos de la observación
+                Observacion obs = observacionRepository.findById(observacionId)
+                        .orElseThrow(() -> new RuntimeException("Observación no encontrada para enviar email."));
+                
+                // Extraer los datos del asesor
+                Usuario asesor = obs.getUsuarioCreacion();
+                if (asesor == null || asesor.getCorreoElectronico() == null) {
+                    log.warn("No se pudo encontrar asesor o email para la observación {}", observacionId);
+                    return;
+                }
+                String emailAsesor = asesor.getCorreoElectronico();
+                String nombreAsesor = asesor.getNombreDisplay();
+
+                // Extraer datos de los tesistas
+                Integer revisionId = obs.getRevisionDocumento().getId();
+                List<UsuarioDto> alumnos = revisionService.getStudentsByRevisor(revisionId);
+
+                String listaAlumnos = "N/A";
+                if (alumnos != null && !alumnos.isEmpty()) {
+                    for (UsuarioDto alumno : alumnos) {
+                        if (listaAlumnos.equals("N/A")) {
+                            listaAlumnos = "";
+                        } else {
+                            listaAlumnos += ", ";
+                        }
+                        List<Object[]> queryResult = usuarioRepository.obtenerPerfilUsuario(alumno.getId());
+                        if (queryResult.isEmpty()) {
+                            throw new RuntimeException("No se encontró al tesista con ID: " + alumno.getId());
+                        }
+                        PerfilUsuarioDto dtoPerfilTesista = PerfilUsuarioDto.fromMainQuery(queryResult.get(0));
+                        listaAlumnos += dtoPerfilTesista.getNombre();
+                    }
+                }
+                
+                // Extraer datos del entregable y documento
+                String nombreEntregable = "un entregable";
+                String nombreDocumento = "un documento";
+
+                try {
+                    VersionXDocumento versionDoc = obs.getRevisionDocumento().getVersionDocumento();
+                    nombreEntregable = versionDoc.getEntregableXTema().getEntregable().getNombre();
+                    nombreDocumento = versionDoc.getDocumento().getNombreDocumento();
+                } catch (Exception e) {
+                    log.error("Error al obtener datos del entregable o documento para la observación {}", observacionId, e);
+                }
+
+                emailService.enviarNotificacionCorreccionObservación(
+                    emailAsesor,
+                    nombreAsesor,
+                    listaAlumnos,
+                    nombreEntregable,
+                    nombreDocumento
+                );
+
+                log.info("Correo de corrección enviado a {} para la observación {}", emailAsesor, observacionId);
+
+            } catch (Exception e) {
+                log.error("Error al intentar enviar correo por corrección de observación {}: {}", 
+                          observacionId, e.getMessage(), e);
+            }
+        }
     }
 }
