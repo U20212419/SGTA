@@ -6,6 +6,8 @@ import axios from "axios";
 import { CarreraXParametroConfiguracionDto } from "@/features/configuracion/types/CarreraXParametroConfiguracion.type";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 
+
+
 export const getEtapasFormativasPorInicializarByCoordinador = async () => {
   const response = await axiosInstance.get(
     "/etapas-formativas/listarPorInicializarByCoordinador",

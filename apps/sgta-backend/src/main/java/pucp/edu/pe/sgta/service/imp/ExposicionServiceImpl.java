@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import pucp.edu.pe.sgta.dto.*;
 import pucp.edu.pe.sgta.dto.asesores.UsuarioConRolDto;
+import pucp.edu.pe.sgta.dto.exposiciones.ListExposicionXJuradoDTO;
 import pucp.edu.pe.sgta.dto.exposiciones.MiembroExposicionDto;
 import pucp.edu.pe.sgta.mapper.ExposicionMapper;
 import pucp.edu.pe.sgta.model.*;
@@ -522,5 +523,22 @@ public class ExposicionServiceImpl implements ExposicionService {
             e.printStackTrace();
             return null; // ❌ Mejor manejar con excepción personalizada si es producción
         }
+    }
+    @Override
+    public List<ListExposicionXJuradoDTO> listarExposicionesXJurado(Integer usuarioId) {
+        List<Object[]> resultados = exposicionRepository.listarExposicionesXJurado(usuarioId);
+        return resultados.stream()
+                .map(resultado -> new ListExposicionXJuradoDTO(
+                        ((Number) resultado[0]).intValue(), // exposicionId
+                        (String) resultado[1], // nombre
+                        (String) resultado[2], // descripcion
+                        ((Number) resultado[3]).intValue(), // etapaFormativaId
+                        (String) resultado[4], // etapaFormativaNombre
+                        ((Number) resultado[5]).intValue(), // cicloId
+                        (String) resultado[6], // cicloNombre
+                        ((Number) resultado[7]).intValue(), // estadoPlanificacionId
+                        (String) resultado[8] // estadoPlanificacionNombre
+                ))
+                .collect(Collectors.toList());
     }
 }
