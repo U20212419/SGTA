@@ -18,6 +18,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ChevronDown, Edit, X } from "lucide-react";
 import { Curso } from "../dtos/curso";
 import { RevisorPorAsignar } from "../dtos/revisor-por-asignar"; // Renombra si lo deseas
+import { AlumnoLibre } from "../dtos/alumno-libre";
 import { toast } from "sonner";
 import AppLoading from "@/components/loading/app-loading";
 import { Input } from "@/components/ui/input";
@@ -54,6 +55,12 @@ const AsignacionRevisorCursoPage: React.FC = () => {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showGestionSalonesModal, setShowGestionSalonesModal] = useState(false);
   const [cursoParaGestionSalones, setCursoParaGestionSalones] = useState<Curso | null>(null);
+  const [alumnosLibres, setAlumnosLibres] = useState<AlumnoLibre[]>([]);
+  const [loadingAlumnos, setLoadingAlumnos] = useState(false);
+  const [asignacionesAlumnos, setAsignacionesAlumnos] = useState<Record<number, number | null>>({});
+  const [paginaActual, setPaginaActual] = useState(1);
+  const alumnosPorPagina = 30;
+  const [showConfirmacionGuardar, setShowConfirmacionGuardar] = useState(false);
 
   useEffect(() => {
     const fetchCursos = async () => {
@@ -202,14 +209,118 @@ const AsignacionRevisorCursoPage: React.FC = () => {
     await handleAsociar();
   };
 
-  const handleOpenGestionSalones = (curso: Curso) => {
+  const handleOpenGestionSalones = async (curso: Curso) => {
     setCursoParaGestionSalones(curso);
     setShowGestionSalonesModal(true);
+    
+    // Cargar alumnos libres del curso
+    setLoadingAlumnos(true);
+    try {
+      const response = await axiosInstance.get(
+        `/etapaFormativaXCicloXUsuarioRol/alumnos-libres/curso/${curso.id}`
+      );
+      // Ordenar alumnos por código ascendente
+      const alumnosOrdenados = response.data.sort((a: AlumnoLibre, b: AlumnoLibre) => 
+        a.codigoPucp.localeCompare(b.codigoPucp)
+      );
+      setAlumnosLibres(alumnosOrdenados);
+    } catch (error) {
+      console.error("Error al cargar alumnos libres:", error);
+      toast.error("Error al cargar los alumnos libres.");
+      setAlumnosLibres([]);
+    } finally {
+      setLoadingAlumnos(false);
+    }
   };
 
   const handleCloseGestionSalones = () => {
     setShowGestionSalonesModal(false);
     setCursoParaGestionSalones(null);
+    setAlumnosLibres([]);
+    setAsignacionesAlumnos({});
+    setPaginaActual(1);
+  };
+
+  const handleAsignarAlumnoARevisor = (alumnoId: number, revisorId: number) => {
+    setAsignacionesAlumnos((prev) => {
+      const currentRevisorId = prev[alumnoId];
+      
+      // Si ya está asignado a este revisor, desmarcarlo
+      if (currentRevisorId === revisorId) {
+        const { [alumnoId]: _, ...rest } = prev;
+        return rest;
+      }
+      
+      // Asignar al nuevo revisor (reemplaza cualquier asignación previa)
+      return { ...prev, [alumnoId]: revisorId };
+    });
+  };
+
+  const handleGuardarAsignaciones = async () => {
+    try {
+      // Convertir el objeto de asignaciones a array de DTOs
+      const asignaciones = Object.entries(asignacionesAlumnos).map(([alumnoId, usuarioId]) => ({
+        alumnoId: parseInt(alumnoId),
+        usuarioId: usuarioId as number
+      }));
+
+      // Llamar al endpoint del backend
+      await axiosInstance.post(
+        `/etapaFormativaXCicloXUsuarioRol/asignarAlumnosSalon/curso/${cursoParaGestionSalones?.id}`,
+        asignaciones
+      );
+
+      setShowConfirmacionGuardar(false);
+      toast.success("Distribución guardada correctamente.");
+      
+      // Limpiar las asignaciones y recargar alumnos libres
+      setAsignacionesAlumnos({});
+      if (cursoParaGestionSalones) {
+        const response = await axiosInstance.get(
+          `/etapaFormativaXCicloXUsuarioRol/alumnos-libres/curso/${cursoParaGestionSalones.id}`
+        );
+        const alumnosOrdenados = response.data.sort((a: AlumnoLibre, b: AlumnoLibre) => 
+          a.codigoPucp.localeCompare(b.codigoPucp)
+        );
+        setAlumnosLibres(alumnosOrdenados);
+      }
+      
+    } catch (error: any) {
+      toast.error("Error al guardar la distribución.");
+      setShowConfirmacionGuardar(false);
+    }
+  };
+
+  // Verificar si todos los alumnos tienen un profesor asignado
+  const todosAlumnosAsignados = () => {
+    if (alumnosLibres.length === 0) return false;
+    
+    // Verificar que cada alumno en la lista tenga una asignación
+    return alumnosLibres.every((alumno) => 
+      asignacionesAlumnos[alumno.alumnoId] !== undefined && 
+      asignacionesAlumnos[alumno.alumnoId] !== null
+    );
+  };
+
+  const handleMarcarTodosRevisor = (revisorId: number) => {
+    setAsignacionesAlumnos((prev) => {
+      const nuevasAsignaciones = { ...prev };
+      
+      // Obtener alumnos de la página actual
+      const alumnosPaginados = alumnosLibres.slice(
+        (paginaActual - 1) * alumnosPorPagina, 
+        paginaActual * alumnosPorPagina
+      );
+      
+      // Marcar todos los alumnos que NO estén asignados a este revisor
+      alumnosPaginados.forEach((alumno) => {
+        if (nuevasAsignaciones[alumno.alumnoId] !== revisorId) {
+          nuevasAsignaciones[alumno.alumnoId] = revisorId;
+        }
+      });
+      
+      return nuevasAsignaciones;
+    });
   };
 
   const handleEliminarRevisor = async (revisorId: number, cursoId: number) => {
@@ -500,22 +611,21 @@ const AsignacionRevisorCursoPage: React.FC = () => {
 
       {/* Modal de Gestión de Salones */}
       <Dialog open={showGestionSalonesModal} onOpenChange={(open) => !open && handleCloseGestionSalones()}>
-        <DialogContent className="max-w-4xl" onInteractOutside={(e) => e.preventDefault()}>
-          <DialogHeader>
-            <div className="flex items-center justify-between">
-              <DialogTitle>
-                Gestión de Salones - {cursoParaGestionSalones?.etapaFormativaNombre} ({cursoParaGestionSalones?.cicloNombre})
-              </DialogTitle>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6"
-                onClick={handleCloseGestionSalones}
-                aria-label="Cerrar modal"
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
+        <DialogContent className="max-w-4xl" onInteractOutside={(e) => e.preventDefault()} hideCloseButton>
+          {/* Botón X fijo arriba del título */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="absolute left-2 top-2 h-7 w-7 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none z-50"
+            onClick={handleCloseGestionSalones}
+            aria-label="Cerrar modal"
+          >
+            <X className="h-4 w-4 font-bold stroke-[2.5]" />
+          </Button>
+          <DialogHeader className="pl-10 pt-1">
+            <DialogTitle>
+              Gestión de Salones - {cursoParaGestionSalones?.etapaFormativaNombre} ({cursoParaGestionSalones?.cicloNombre})
+            </DialogTitle>
           </DialogHeader>
           <div className="py-4">
             {/* Lista de revisores asignados */}
@@ -554,13 +664,157 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                 )}
             </div>
 
-            {/* Aquí irá el contenido adicional del modal */}
+            {/* Tabla de alumnos libres */}
             <div className="border-t pt-4">
-              <p className="text-sm text-muted-foreground">
-                Contenido adicional de gestión de salones...
-              </p>
+              {loadingAlumnos ? (
+                <div className="flex justify-center py-4">
+                  <span className="text-sm text-muted-foreground">Cargando alumnos...</span>
+                </div>
+              ) : alumnosLibres.length === 0 ? (
+                <p className="text-sm text-muted-foreground italic">
+                  No hay alumnos sin profesor asignado en este curso.
+                </p>
+              ) : (
+                <>
+                  {/* Información de paginación */}
+                  <div className="flex justify-between items-center mb-2 text-xs text-muted-foreground">
+                    <span>
+                      Mostrando {((paginaActual - 1) * alumnosPorPagina) + 1} - {Math.min(paginaActual * alumnosPorPagina, alumnosLibres.length)} de {alumnosLibres.length} alumnos
+                    </span>
+                  </div>
+
+                  <div className="w-full overflow-x-auto">
+                    <Table className="min-w-[400px] border-2 border-blue-300 rounded-lg overflow-hidden">
+                      <TableHeader>
+                        <TableRow className="border-b-2 border-blue-200 bg-blue-100">
+                          <TableHead className="w-28 border-r border-blue-200 bg-blue-200 py-2 text-xs font-bold">Código</TableHead>
+                          <TableHead className="border-r border-blue-200 bg-blue-100 py-2 text-xs font-bold">Nombre</TableHead>
+                          {cursoParaGestionSalones &&
+                            revisoresAsignados
+                              .filter((rev) => rev.etapaFormativaXCicloId === cursoParaGestionSalones.id)
+                              .map((revisor) => (
+                                <TableHead 
+                                  key={revisor.id} 
+                                  className="text-center border-r border-blue-200 w-20 min-w-20 py-2 cursor-pointer hover:bg-blue-200 transition-colors bg-blue-100"
+                                  onClick={() => handleMarcarTodosRevisor(revisor.id)}
+                                  title={`Click para marcar todos los alumnos a ${revisor.nombres} ${revisor.primerApellido}`}
+                                >
+                                  <div className="flex flex-col items-center">
+                                    <span className="text-[10px] font-bold leading-tight">
+                                      {revisor.nombres.split(' ')[0]}
+                                    </span>
+                                    <span className="text-[10px] font-bold leading-tight">
+                                      {revisor.primerApellido}
+                                    </span>
+                                  </div>
+                                </TableHead>
+                              ))}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {alumnosLibres
+                          .slice((paginaActual - 1) * alumnosPorPagina, paginaActual * alumnosPorPagina)
+                          .map((alumno) => (
+                            <TableRow key={alumno.id} className="border-b border-blue-100">
+                              <TableCell className="font-mono text-xs border-r border-blue-100 bg-blue-50/30 py-1.5">
+                                {alumno.codigoPucp}
+                              </TableCell>
+                              <TableCell className="border-r border-blue-100 text-xs py-1.5">
+                                {alumno.apellidos}, {alumno.nombres}
+                              </TableCell>
+                              {cursoParaGestionSalones &&
+                                revisoresAsignados
+                                  .filter((rev) => rev.etapaFormativaXCicloId === cursoParaGestionSalones.id)
+                                  .map((revisor) => (
+                                    <TableCell 
+                                      key={revisor.id} 
+                                      className="text-center border-r border-blue-100 py-1.5"
+                                    >
+                                      <div className="flex justify-center">
+                                        <Checkbox
+                                          checked={asignacionesAlumnos[alumno.alumnoId] === revisor.id}
+                                          onCheckedChange={() => handleAsignarAlumnoARevisor(alumno.alumnoId, revisor.id)}
+                                          aria-label={`Asignar ${alumno.nombres} a ${revisor.nombres} ${revisor.primerApellido}`}
+                                          className="h-4 w-4"
+                                        />
+                                      </div>
+                                    </TableCell>
+                                  ))}
+                            </TableRow>
+                          ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+
+                  {/* Controles de paginación */}
+                  {alumnosLibres.length > alumnosPorPagina && (
+                    <div className="flex justify-center items-center gap-2 mt-4">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setPaginaActual((prev) => Math.max(1, prev - 1))}
+                        disabled={paginaActual === 1}
+                        className="text-xs"
+                      >
+                        Anterior
+                      </Button>
+                      <span className="text-xs text-muted-foreground">
+                        Página {paginaActual} de {Math.ceil(alumnosLibres.length / alumnosPorPagina)}
+                      </span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setPaginaActual((prev) => Math.min(Math.ceil(alumnosLibres.length / alumnosPorPagina), prev + 1))}
+                        disabled={paginaActual === Math.ceil(alumnosLibres.length / alumnosPorPagina)}
+                        className="text-xs"
+                      >
+                        Siguiente
+                      </Button>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Botón Guardar */}
+            <div className="flex justify-end mt-6 pt-4 border-t">
+              <Button
+                onClick={() => setShowConfirmacionGuardar(true)}
+                disabled={!todosAlumnosAsignados()}
+                className="bg-green-600 hover:bg-green-700 text-white disabled:bg-gray-400 disabled:cursor-not-allowed"
+              >
+                Guardar
+              </Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de confirmación para guardar */}
+      <Dialog open={showConfirmacionGuardar} onOpenChange={setShowConfirmacionGuardar}>
+        <DialogContent className="sm:max-w-md" hideCloseButton>
+          <DialogHeader>
+            <DialogTitle>Confirmar guardado</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-sm text-muted-foreground">
+              ¿Está seguro de querer guardar la distribución del horario?
+            </p>
+          </div>
+          <DialogFooter className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setShowConfirmacionGuardar(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleGuardarAsignaciones}
+              className="bg-green-600 hover:bg-green-700 text-white"
+            >
+              Confirmar
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

@@ -20,6 +20,9 @@ public interface EtapaFormativaXCicloXUsuarioRolRepository extends JpaRepository
     @Query(value = "SELECT asociar_temas_a_revisor(:cursoId, :revisorId)", nativeQuery = true)
     void asociarTemasARevisor(@Param("cursoId") Integer cursoId, @Param("revisorId") Integer revisorId);
 
+    @Query(value = "SELECT * FROM listar_alumnos_x_curso_libres(:cursoId)", nativeQuery = true)
+    List<Object[]> listarAlumnosLibresPorCurso(@Param("cursoId") Integer cursoId);
+
     @Query(value = "SELECT * FROM listar_revisores_ciclo_activo(:carreraId)", nativeQuery = true)
     List<Object[]> listarRevisoresXCarreraCicloActivo(@Param("carreraId") Integer carreraId);
 }

@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import pucp.edu.pe.sgta.dto.AlumnoLibreDto;
+import pucp.edu.pe.sgta.dto.AsignacionAlumnoDto;
 import pucp.edu.pe.sgta.dto.UsuarioRolRevisorDto;
 import pucp.edu.pe.sgta.model.UsuarioXCarrera;
 import pucp.edu.pe.sgta.service.inter.EtapaFormativaXCicloXUsuarioRolService;
@@ -60,6 +62,32 @@ public class EtapaFormativaXCicloXUsuarioRolController {
         String coordinadorId = jwtService.extractSubFromRequest(request);
         UsuarioXCarrera usuarioXCarrera = usuarioXCarreraService.getCarreraPrincipalCoordinador(coordinadorId);
         return etapaFormativaXCicloXUsuarioRolService.listarRevisoresXCarreraCicloActivo(usuarioXCarrera.getCarrera().getId());
+    }
+
+    @GetMapping("/alumnos-libres/curso/{cursoId}")
+    public ResponseEntity<List<AlumnoLibreDto>> listarAlumnosLibresPorCurso(@PathVariable Integer cursoId) {
+        try {
+            List<AlumnoLibreDto> alumnos = etapaFormativaXCicloXUsuarioRolService.listarAlumnosLibresPorCurso(cursoId);
+            return ResponseEntity.ok(alumnos);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
+        }
+    }
+
+    @PostMapping("/asignarAlumnosSalon/curso/{cursoId}")
+    public ResponseEntity<String> asignarAlumnosSalon(
+            @PathVariable Integer cursoId,
+            @RequestBody List<AsignacionAlumnoDto> asignaciones,
+            HttpServletRequest request) {
+        String cognitoId = jwtService.extractSubFromRequest(request);
+        
+        try {
+            etapaFormativaXCicloXUsuarioRolService.asignarAlumnosSalon(cursoId, asignaciones, cognitoId);
+            return ResponseEntity.ok("Alumnos asignados a salones correctamente.");
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error al asignar alumnos: " + e.getMessage());
+        }
     }
 
 }

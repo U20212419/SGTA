@@ -1,8 +1,11 @@
 package pucp.edu.pe.sgta.service.imp;
 
 import org.springframework.stereotype.Service;
+import pucp.edu.pe.sgta.dto.AlumnoLibreDto;
+import pucp.edu.pe.sgta.dto.AsignacionAlumnoDto;
 import pucp.edu.pe.sgta.dto.UsuarioRolRevisorDto;
 import pucp.edu.pe.sgta.repository.EtapaFormativaXCicloXUsuarioRolRepository;
+import pucp.edu.pe.sgta.repository.EtapaFormativaXCicloXUsuarioRolRepositoryCustomImpl;
 import pucp.edu.pe.sgta.service.inter.EtapaFormativaXCicloXUsuarioRolService;
 import pucp.edu.pe.sgta.service.inter.HistorialAccionService;
 
@@ -13,11 +16,14 @@ import java.util.List;
 public class EtapaFormativaXCicloXUsuarioRolServiceImpl implements EtapaFormativaXCicloXUsuarioRolService {
 
     private final EtapaFormativaXCicloXUsuarioRolRepository etapaFormativaXCicloXUsuarioRolRepository;
+    private final EtapaFormativaXCicloXUsuarioRolRepositoryCustomImpl etapaFormativaXCicloXUsuarioRolRepositoryCustom;
     private final HistorialAccionService historialAccionService;
 
     public EtapaFormativaXCicloXUsuarioRolServiceImpl(EtapaFormativaXCicloXUsuarioRolRepository etapaFormativaXCicloXUsuarioRolRepository,
+                                                      EtapaFormativaXCicloXUsuarioRolRepositoryCustomImpl etapaFormativaXCicloXUsuarioRolRepositoryCustom,
                                                       HistorialAccionService historialAccionService) {
         this.etapaFormativaXCicloXUsuarioRolRepository = etapaFormativaXCicloXUsuarioRolRepository;
+        this.etapaFormativaXCicloXUsuarioRolRepositoryCustom = etapaFormativaXCicloXUsuarioRolRepositoryCustom;
         this.historialAccionService = historialAccionService;
     }
 
@@ -54,5 +60,29 @@ public class EtapaFormativaXCicloXUsuarioRolServiceImpl implements EtapaFormativ
             revisores.add(dto);
         }
         return revisores;
+    }
+
+    @Override
+    public List<AlumnoLibreDto> listarAlumnosLibresPorCurso(Integer cursoId) {
+        List<Object[]> result = etapaFormativaXCicloXUsuarioRolRepository.listarAlumnosLibresPorCurso(cursoId);
+        List<AlumnoLibreDto> alumnos = new ArrayList<>();
+
+        for (Object[] row : result) {
+            AlumnoLibreDto dto = new AlumnoLibreDto();
+            dto.setId((Integer) row[0]); // id
+            dto.setAlumnoId((Integer) row[1]); // alumno_id
+            dto.setCodigoPucp((String) row[2]); // codigo_pucp
+            dto.setNombres((String) row[3]); // nombres
+            dto.setApellidos((String) row[4]); // apellidos
+            alumnos.add(dto);
+        }
+        return alumnos;
+    }
+
+    @Override
+    public void asignarAlumnosSalon(Integer cursoId, List<AsignacionAlumnoDto> asignaciones, String cognitoId) {
+        etapaFormativaXCicloXUsuarioRolRepositoryCustom.asignarAlumnosSalon(cursoId, asignaciones);
+        historialAccionService.registrarAccion(cognitoId, 
+            "Se asignaron " + asignaciones.size() + " alumnos a salones en el curso " + cursoId);
     }
 }
