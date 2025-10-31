@@ -399,6 +399,15 @@ public class MiembroJuradoController {
         }
     }
 
+    // Listar disponibilidades del jurado por id
+    @GetMapping("/disponibilidad/{juradoId}/exposicion/{exposicionId}")
+    public ResponseEntity<List<DisponibilidadJuradoDto>> listarDisponibilidadesPorJuradoId(
+            @PathVariable Integer juradoId,
+            @PathVariable Integer exposicionId) {
+        List<DisponibilidadJuradoDto> disponibilidades = juradoService.listarDisponibilidadesPorJuradoId(juradoId, exposicionId);
+        return ResponseEntity.ok(disponibilidades);
+    }
+
     @GetMapping("/disponibilidad/exposicion/{exposicionId}")
     public ResponseEntity<List<DisponibilidadJuradoDto>> listarDisponibilidadesPorExposicion(
             HttpServletRequest request,

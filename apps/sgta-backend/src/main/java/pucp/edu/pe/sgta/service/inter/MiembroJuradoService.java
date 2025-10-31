@@ -86,6 +86,9 @@ public interface MiembroJuradoService {
 
         List<DisponibilidadJuradoDto> listarDisponibilidadesPorJurado(String usuarioCognito);
 
+        //Coordinador obtiene disponiblidad de un jurado
+        List<DisponibilidadJuradoDto> listarDisponibilidadesPorJuradoId(Integer usuarioId, Integer exposicionId);
+
         List<DisponibilidadJuradoDto> listarDisponibilidadesPorExposicion(String usuarioCognito, Integer exposicionId, LocalDate fechaInicio, LocalDate fechaFin);
 
         ResponseEntity<?> actualizarEstadoDisponibilidad(String usuarioCognito, Integer disponibiladId, ActualizarEstadoDisponibilidadRequest request);
