@@ -338,7 +338,7 @@ const GeneralPlanificationExpo: React.FC<Props> = ({
           {estadoPlanificacion?.nombre != "Cierre de planificacion" && (
             <>
               <div className="w-full h-full md:w-1/4 min-w-1/4">
-                <TemasList areasEspecialidad={areasEspecialidad} />
+                <TemasList areasEspecialidad={areasEspecialidad} exposicionId={exposicionId} />
               </div>
               <div className="bg-gray-300 w-full h-px md:w-px md:h-auto" />
             </>

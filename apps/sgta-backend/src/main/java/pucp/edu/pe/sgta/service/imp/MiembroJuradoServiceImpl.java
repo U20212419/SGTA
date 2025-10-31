@@ -2115,6 +2115,23 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                 .toList();
         }
 
+        @Transactional
+        public List<DisponibilidadJuradoDto> listarDisponibilidadesPorJuradoId(Integer usuarioId, Integer exposicionId) {
+                
+
+                List<DisponibilidadJurado> disponibilidades = disponibilidadJuradoRepository
+                                .findByJurado_IdAndExposicion_Id(usuarioId, exposicionId);
+
+                actualizarDisponibilidadesVencidas(disponibilidades);
+
+                Comparator<DisponibilidadJurado> comparator = obtenerComparadorDisponibilidades();
+
+                return disponibilidades.stream()
+                                .sorted(comparator)
+                                .map(DisponibilidadJuradoMapper::toDto)
+                                .toList();
+        }
+
         @Override
         @Transactional
         public List<DisponibilidadJuradoDto> listarDisponibilidadesPorExposicion(String usuarioCognito, Integer exposicionId,
@@ -2130,12 +2147,12 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                         "Solo los coordinadores pueden consultar las disponibilidades de los jurados.");
                 }
 
-                ExposicionXTema exposicionXTema = exposicionXTemaRepository.findById(exposicionId)
+                Exposicion exposicion = exposicionRepository.findById(exposicionId)
                                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                                                 "No se encontró la exposición indicada."));
 
                 List<DisponibilidadJurado> disponibilidades = disponibilidadJuradoRepository
-                                .findByExposicion_Id(exposicionXTema.getId());
+                                .findByExposicion_Id(exposicion.getId());
 
                 actualizarDisponibilidadesVencidas(disponibilidades);
 

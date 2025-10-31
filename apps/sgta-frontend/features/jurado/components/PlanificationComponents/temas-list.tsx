@@ -11,9 +11,10 @@ import CardSuggestAlgorithm from "./CardSuggestAlgorithm";
 
 interface Props {
   areasEspecialidad: AreaEspecialidad[];
+  exposicionId: number; 
 }
 
-const TemasList: React.FC<Props> = ({ areasEspecialidad }) => {
+const TemasList: React.FC<Props> = ({ areasEspecialidad,exposicionId }) => {
   const { temasSinAsignar } = usePlanificationStore();
 
   const methods = useForm<FilterForm>({
@@ -60,7 +61,7 @@ const TemasList: React.FC<Props> = ({ areasEspecialidad }) => {
             const key = tema.codigo ?? tema.id?.toString() ?? `tema-${idx}`;
             return (
               <Draggable key={key} id={key} isDraggeable>
-                <TemaExposicionCard exposicion={tema} />
+                <TemaExposicionCard exposicion={tema} exposicionId={exposicionId} />
               </Draggable>
             );
           })
