@@ -169,9 +169,9 @@ export const DialogSolicitudes: React.FC<DialogSolicitudesProps> = ({
     try {
       await fetchUpdateSolicitudCoordinador(solicitud_id, respuesta);
       // Opcional: feedback al usuario, recargar datos, etc.
-      handleToggleAtendida(solicitud_id);
       setDialogAbierto(null);
       setComentario("");
+      handleToggleAtendida(solicitud_id);
     } catch (error) {
       // Manejo de error, por ejemplo mostrar un toast o mensaje
       console.error("Error al actualizar la solicitud:", error);

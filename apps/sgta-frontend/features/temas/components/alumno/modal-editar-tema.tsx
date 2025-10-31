@@ -247,13 +247,12 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
         }
       }).filter(Boolean);
 
-      console.log("Solicitudes a enviar:", solicitudes);
+      //console.log("Solicitudes a enviar:", solicitudes);
 
-      const res = await axiosInstance.post(
+      await axiosInstance.post(
         `/temas/registrarSolicitudesModificacionTema?temaId=${tema.id}`,
         solicitudes
       );
-      if (!res.data) throw new Error("Error al enviar solicitud");
       setCompletedFields(new Set(editingFields));
       setEditingFields(new Set());
       toast.success("Los cambios han sido enviados correctamente.");

@@ -355,17 +355,17 @@ export const AccionesDetalleSoliTema: React.FC<
           )}
 
           {/* Rechazar solicitud de cambio de tema*/}
-          {configAccionesSolicitud.aprobar.show && (
+          {configAccionesSolicitud.rechazar.show && (
             <Dialog
-              open={dialogAbierto === "aprobar"}
-              onOpenChange={(o) => setDialogAbierto(o ? "aprobar" : "")}
+              open={dialogAbierto === "rechazar"}
+              onOpenChange={(o) => setDialogAbierto(o ? "rechazar" : "")}
             >
               <div className="flex items-center gap-2">
                 <DialogTrigger asChild>
                   <Button
                     variant="destructive"
                     className="flex-1"
-                    disabled={configAccionesSolicitud.aprobar.disabled}
+                    disabled={configAccionesSolicitud.rechazar.disabled}
                   >
                     <X className="w-4 h-4 mr-2" />
                     Rechazar Solicitud
@@ -390,6 +390,13 @@ export const AccionesDetalleSoliTema: React.FC<
                     ¿Seguro de rechazar esta solicitud?
                   </DialogDescription>
                 </DialogHeader>
+                {/* Comentario para el rechazo de solicitud */}
+                <ComentariosDetalleRechazoSolicitud
+                  comentario={comentario}
+                  setComentario={setComentario}
+                  errorComentario={errorComentario}
+                  comentarioOpcional={tipoSolicitud === "no-enviar"}
+                />
                 <DialogFooter>
                   <Button
                     variant="outline"

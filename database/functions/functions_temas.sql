@@ -2112,14 +2112,14 @@ BEGIN
 		CASE 
 		    WHEN ts.nombre = 'Solicitud de cambio de área' THEN
 		        COALESCE(
-		            (SELECT '|@|' || sac.nombre || '|@|'
+		            (SELECT string_agg('|@|' || sac.nombre || '|@|', '' ORDER BY x.rn)
 		             FROM (
 		                 SELECT trim(unnest(string_to_array(split_part(
 		                     (SELECT us.comentario
 		                      FROM usuario_solicitud us
 		                      WHERE us.solicitud_id = s.solicitud_id
 		                      AND us.rol_solicitud = v_rol_solicitud_remitente_id
-							  AND us.activo = TRUE
+		                      AND us.activo = TRUE
 		                      ORDER BY us.usuario_solicitud_id
 		                      LIMIT 1
 		                     ), '|@@|', 1), ','))) AS id_text,
@@ -2128,8 +2128,6 @@ BEGIN
 		             JOIN sub_area_conocimiento sac ON sac.sub_area_conocimiento_id = x.id_text::int
 		             WHERE x.id_text != ''
 		               AND x.id_text ~ '^[0-9]+$'
-		             ORDER BY x.rn
-		             LIMIT 1
 		            ), ''
 		        )
 		        
@@ -6560,6 +6558,7 @@ DECLARE
     v_estado_pendiente_id    INTEGER;
 	v_objetivos_nuevo TEXT;
 	v_estado_solicitud_aceptada  INTEGER;
+	v_usuario_solicitud_comentario TEXT;
 BEGIN
     IF p_solicitud_id IS NULL THEN
         RAISE EXCEPTION 'Solicitud ID cannot be null';
@@ -6581,7 +6580,10 @@ BEGIN
     FROM estado_solicitud WHERE nombre = 'PENDIENTE';
 
     SELECT estado_solicitud_id INTO v_estado_solicitud_aceptada
-      FROM estado_solicitud WHERE nombre = 'ACEPTADA';
+    FROM estado_solicitud WHERE nombre = 'ACEPTADA';
+
+	SELECT COALESCE(comentario, '') INTO v_usuario_solicitud_comentario
+	FROM usuario_solicitud WHERE rol_solicitud = v_rol_remitente_id AND solicitud_id = p_solicitud_id LIMIT 1;
 
     -- Insercion de registro usuario_solicitud en caso de no existir un registro usuario_solilcitud con p_solicitud_id y 
     INSERT INTO usuario_solicitud (
@@ -6633,7 +6635,7 @@ BEGIN
         RAISE EXCEPTION 'SOLICITUD %d no esta en estado PENDIENTE', p_solicitud_id;
     END IF;
 
-	select split_part(comentario, '|@@|', 1) into v_objetivos_nuevo 
+	select split_part(v_usuario_solicitud_comentario, '|@@|', 1) into v_objetivos_nuevo 
 	from usuario_solicitud
 	where solicitud_id = p_solicitud_id 
 	  and usuario_id = p_coordinador_id 
@@ -6700,6 +6702,7 @@ DECLARE
     v_estado_pendiente_id    INTEGER;
 	v_resumen_nuevo TEXT;
 	v_estado_solicitud_aceptada  INTEGER;
+	v_usuario_solicitud_comentario TEXT;
 BEGIN
     IF p_solicitud_id IS NULL THEN
         RAISE EXCEPTION 'Solicitud ID cannot be null';
@@ -6721,7 +6724,10 @@ BEGIN
     FROM estado_solicitud WHERE nombre = 'PENDIENTE';
 
     SELECT estado_solicitud_id INTO v_estado_solicitud_aceptada
-      FROM estado_solicitud WHERE nombre = 'ACEPTADA';
+    FROM estado_solicitud WHERE nombre = 'ACEPTADA';
+
+	SELECT COALESCE(comentario, '') INTO v_usuario_solicitud_comentario
+    FROM usuario_solicitud WHERE rol_solicitud = v_rol_remitente_id AND solicitud_id = p_solicitud_id LIMIT 1;
 
   -- Insercion de registro usuario_solicitud en caso de no existir un registro usuario_solilcitud con p_solicitud_id y 
     INSERT INTO usuario_solicitud (
@@ -6773,7 +6779,7 @@ BEGIN
         RAISE EXCEPTION 'SOLICITUD %d no esta en estado PENDIENTE', p_solicitud_id;
     END IF;
 
-	select split_part(comentario, '|@@|', 1) into v_resumen_nuevo 
+	select split_part(v_usuario_solicitud_comentario, '|@@|', 1) into v_resumen_nuevo 
 	from usuario_solicitud
 	where solicitud_id = p_solicitud_id 
 	  and usuario_id = p_coordinador_id 
@@ -6795,7 +6801,7 @@ BEGIN
     UPDATE usuario_solicitud
        SET solicitud_completada = TRUE,
            accion_solicitud  = v_accion_aprobado_id,
-           --comentario           = p_response,
+           comentario           = p_response,
            fecha_modificacion   = NOW()
      WHERE solicitud_id = p_solicitud_id
        AND rol_solicitud = v_rol_destinatario_id
@@ -6805,7 +6811,7 @@ BEGIN
         RAISE EXCEPTION 'No se encontró usuario_solicitud DESTINATARIO para solicitud %', p_solicitud_id;
     END IF;
 
---borramos las otras solicitudes a los otros coordinadores
+	--borramos las otras solicitudes a los otros coordinadores
 	update usuario_solicitud
 		set activo = false
 		 WHERE solicitud_id = p_solicitud_id
@@ -6814,7 +6820,7 @@ BEGIN
     -- 🔄 Actualizar REMITENTE (coordinador) a PENDIENTE_ACCION + comentario
     UPDATE usuario_solicitud
        SET accion_solicitud  = v_accion_pendiente_id,
-           comentario           = p_response,
+           -- comentario           = p_response,
            fecha_modificacion   = NOW()
      WHERE solicitud_id = p_solicitud_id
        AND rol_solicitud = v_rol_remitente_id;
@@ -6844,6 +6850,7 @@ DECLARE
     v_accion_aprobado_id  INTEGER;
     v_rol_remitente_id INTEGER;
     v_accion_pendiente_id INTEGER;
+	  v_usuario_solicitud_comentario TEXT;
 BEGIN
     -- Validar entrada
     IF p_solicitud_id IS NULL THEN
@@ -6883,6 +6890,9 @@ BEGIN
     SELECT accion_solicitud_id INTO v_accion_pendiente_id
     FROM accion_solicitud WHERE nombre = 'PENDIENTE_ACCION';
 
+    SELECT COALESCE(comentario, '') INTO v_usuario_solicitud_comentario
+    FROM usuario_solicitud WHERE rol_solicitud = v_rol_remitente_id AND solicitud_id = p_solicitud_id LIMIT 1;
+
     -- Insercion de registro usuario_solicitud en caso de no existir un registro usuario_solilcitud con p_solicitud_id y 
     INSERT INTO usuario_solicitud (
       usuario_id,
@@ -6919,7 +6929,7 @@ BEGIN
     );
 
     -- Obtener subáreas nuevas desde el comentario del coordinador
-    SELECT string_to_array(split_part(comentario, '|@@|', 1), ',')
+    SELECT string_to_array(split_part(v_usuario_solicitud_comentario, '|@@|', 1), ',')
     INTO v_subareas_nuevas
     FROM usuario_solicitud
     WHERE solicitud_id = p_solicitud_id
@@ -6927,7 +6937,7 @@ BEGIN
       AND rol_solicitud = v_rol_destinatario_id;
 
     IF v_subareas_nuevas IS NULL OR array_length(v_subareas_nuevas, 1) = 0 THEN
-        RAISE EXCEPTION 'No se encontraron subáreas nuevas en el comentario.';
+        RAISE EXCEPTION 'No se encontraron subáreas nuevas en el comentario. Valor actual: %', v_usuario_solicitud_comentario;
     END IF;
 
     -- Procesar las subáreas nuevas
@@ -7017,6 +7027,7 @@ DECLARE
     v_estado_pendiente_id    INTEGER;
 	v_titulo_nuevo TEXT;
 	v_estado_solicitud_aceptada  INTEGER;
+	v_usuario_solicitud_comentario TEXT;
 BEGIN
     IF p_solicitud_id IS NULL THEN
         RAISE EXCEPTION 'Solicitud ID cannot be null';
@@ -7039,9 +7050,11 @@ BEGIN
 
 	SELECT estado_solicitud_id INTO v_estado_solicitud_aceptada
     FROM estado_solicitud WHERE nombre = 'ACEPTADA';
-    
-  
-      -- Insercion de registro usuario_solicitud en caso de no existir un registro usuario_solilcitud con p_solicitud_id y 
+
+   	SELECT COALESCE(comentario, '') INTO v_usuario_solicitud_comentario
+    FROM usuario_solicitud WHERE rol_solicitud = v_rol_remitente_id AND solicitud_id = p_solicitud_id LIMIT 1;
+      
+    -- Insercion de registro usuario_solicitud en caso de no existir un registro usuario_solilcitud con p_solicitud_id y 
     INSERT INTO usuario_solicitud (
       usuario_id,
       solicitud_id,
@@ -7091,7 +7104,7 @@ BEGIN
         RAISE EXCEPTION 'SOLICITUD %d no esta en estado PENDIENTE', p_solicitud_id;
     END IF;
 
-	select split_part(comentario, '|@@|', 1) into v_titulo_nuevo 
+	select split_part(v_usuario_solicitud_comentario, '|@@|', 1) into v_titulo_nuevo 
 	from usuario_solicitud
 	where solicitud_id = p_solicitud_id 
 	  and usuario_id = p_coordinador_id 
