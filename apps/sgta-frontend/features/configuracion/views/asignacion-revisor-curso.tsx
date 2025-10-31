@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import axiosInstance from "@/lib/axios/axios-instance";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ChevronDown, Edit, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, Edit, Eye, X } from "lucide-react";
 import { Curso } from "../dtos/curso";
 import { RevisorPorAsignar } from "../dtos/revisor-por-asignar"; // Renombra si lo deseas
 import { AlumnoLibre } from "../dtos/alumno-libre";
@@ -61,6 +61,7 @@ const AsignacionRevisorCursoPage: React.FC = () => {
   const [paginaActual, setPaginaActual] = useState(1);
   const alumnosPorPagina = 30;
   const [showConfirmacionGuardar, setShowConfirmacionGuardar] = useState(false);
+  const [modoVisualizacion, setModoVisualizacion] = useState(false);
 
   useEffect(() => {
     const fetchCursos = async () => {
@@ -112,6 +113,24 @@ const AsignacionRevisorCursoPage: React.FC = () => {
     };
     fetchRevisoresAsignados();
   }, []);
+
+  // Recalcular modoVisualizacion cuando cambien los revisores asignados o el curso
+  // Por defecto es FALSE (modo edición), solo cambia a TRUE si TODOS tienen salonActivo=true
+  useEffect(() => {
+    if (cursoParaGestionSalones && showGestionSalonesModal) {
+      const revisoresCurso = revisoresAsignados.filter(
+        (rev) => rev.etapaFormativaXCicloId === cursoParaGestionSalones.id
+      );
+      // Solo modo visualización si hay revisores Y todos tienen salonActivo explícitamente en true
+      const todosSalonesActivos = 
+        revisoresCurso.length > 0 && 
+        revisoresCurso.every((rev) => rev.salonActivo === true);
+      setModoVisualizacion(todosSalonesActivos);
+    } else {
+      // Si no hay curso seleccionado o modal cerrado, volver a modo edición
+      setModoVisualizacion(false);
+    }
+  }, [revisoresAsignados, cursoParaGestionSalones, showGestionSalonesModal]);
 
   // Selección de curso (solo uno)
   const handleSelectCurso = (curso: Curso) => {
@@ -176,6 +195,19 @@ const AsignacionRevisorCursoPage: React.FC = () => {
         `${exitos} de ${countRevisoresSeleccionados} revisores fueron asignados correctamente.`,
       );
     }
+    
+    // Recargar revisores asignados desde el backend para obtener datos actualizados
+    if (exitos > 0) {
+      try {
+        const response = await axiosInstance.get(
+          "/etapaFormativaXCicloXUsuarioRol/revisores",
+        );
+        setRevisoresAsignados(response.data);
+      } catch (error) {
+        console.error("Error al recargar revisores asignados:", error);
+      }
+    }
+    
     setCursoSeleccionado(null);
     setRevisoresSeleccionados([]);
     setLoading(false);
@@ -213,6 +245,16 @@ const AsignacionRevisorCursoPage: React.FC = () => {
     setCursoParaGestionSalones(curso);
     setShowGestionSalonesModal(true);
     
+    // Verificar si todos los salones del curso están activos
+    // Por defecto FALSE (edición), solo TRUE si TODOS tienen salonActivo=true explícitamente
+    const revisoresCurso = revisoresAsignados.filter(
+      (rev) => rev.etapaFormativaXCicloId === curso.id
+    );
+    const todosSalonesActivos = 
+      revisoresCurso.length > 0 && 
+      revisoresCurso.every((rev) => rev.salonActivo === true);
+    setModoVisualizacion(todosSalonesActivos);
+    
     // Cargar alumnos libres del curso
     setLoadingAlumnos(true);
     try {
@@ -239,6 +281,11 @@ const AsignacionRevisorCursoPage: React.FC = () => {
     setAlumnosLibres([]);
     setAsignacionesAlumnos({});
     setPaginaActual(1);
+  };
+
+  const handleVerSalones = (curso: Curso) => {
+    // Navegar a la vista de visualización de salones
+    router.push(`/coordinador/configuracion/asignar-revisor-curso/${curso.id}`);
   };
 
   const handleAsignarAlumnoARevisor = (alumnoId: number, revisorId: number) => {
@@ -273,17 +320,14 @@ const AsignacionRevisorCursoPage: React.FC = () => {
       setShowConfirmacionGuardar(false);
       toast.success("Distribución guardada correctamente.");
       
-      // Limpiar las asignaciones y recargar alumnos libres
-      setAsignacionesAlumnos({});
-      if (cursoParaGestionSalones) {
-        const response = await axiosInstance.get(
-          `/etapaFormativaXCicloXUsuarioRol/alumnos-libres/curso/${cursoParaGestionSalones.id}`
-        );
-        const alumnosOrdenados = response.data.sort((a: AlumnoLibre, b: AlumnoLibre) => 
-          a.codigoPucp.localeCompare(b.codigoPucp)
-        );
-        setAlumnosLibres(alumnosOrdenados);
-      }
+      // Cerrar el modal de gestión de salones
+      handleCloseGestionSalones();
+      
+      // Recargar revisores asignados para actualizar salonActivo
+      const revisoresResponse = await axiosInstance.get(
+        "/etapaFormativaXCicloXUsuarioRol/revisores",
+      );
+      setRevisoresAsignados(revisoresResponse.data);
       
     } catch (error: any) {
       toast.error("Error al guardar la distribución.");
@@ -329,10 +373,11 @@ const AsignacionRevisorCursoPage: React.FC = () => {
         `/etapaFormativaXCicloXUsuarioRol/desasignarRevisor/curso/${cursoId}/revisor/${revisorId}`
       );
       
-      // Actualizar la lista de revisores asignados
-      setRevisoresAsignados((prev) =>
-        prev.filter((r) => !(r.id === revisorId && r.etapaFormativaXCicloId === cursoId))
+      // Recargar revisores asignados desde el backend para obtener datos actualizados
+      const response = await axiosInstance.get(
+        "/etapaFormativaXCicloXUsuarioRol/revisores",
       );
+      setRevisoresAsignados(response.data);
       
       toast.success("Revisor desasignado correctamente.");
     } catch (error) {
@@ -410,6 +455,13 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                     const revisoresCurso = revisoresAsignados.filter(
                       (rev) => rev.etapaFormativaXCicloId === curso.id,
                     );
+                    
+                    // Por defecto mostramos el ícono de edición (lápiz)
+                    // Solo mostramos el ícono de ojo si TODOS los revisores tienen salonActivo === true explícitamente
+                    const todosSalonesActivos = 
+                      revisoresCurso.length > 0 && 
+                      revisoresCurso.every((rev) => rev.salonActivo === true);
+                    
                     return (
                       <TableRow key={curso.id}>
                         <TableCell className="w-12">
@@ -471,7 +523,17 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                           )}
                         </TableCell>
                         <TableCell className="text-center">
-                          {revisoresCurso.length > 0 ? (
+                          {todosSalonesActivos ? (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              onClick={() => handleVerSalones(curso)}
+                              aria-label={`Ver salones de ${curso.etapaFormativaNombre}`}
+                            >
+                              <Eye className="h-4 w-4 text-blue-600" />
+                            </Button>
+                          ) : revisoresCurso.length > 0 ? (
                             <Button
                               variant="ghost"
                               size="icon"
@@ -624,7 +686,7 @@ const AsignacionRevisorCursoPage: React.FC = () => {
           </Button>
           <DialogHeader className="pl-10 pt-1">
             <DialogTitle>
-              Gestión de Salones - {cursoParaGestionSalones?.etapaFormativaNombre} ({cursoParaGestionSalones?.cicloNombre})
+              {modoVisualizacion ? 'Visualización' : 'Gestión'} de Salones - {cursoParaGestionSalones?.etapaFormativaNombre} ({cursoParaGestionSalones?.cicloNombre})
             </DialogTitle>
           </DialogHeader>
           <div className="py-4">
@@ -644,13 +706,15 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                         <span>
                           {revisor.nombres} {revisor.primerApellido} {revisor.segundoApellido}
                         </span>
-                        <button
-                          onClick={() => handleEliminarRevisor(revisor.id, cursoParaGestionSalones.id)}
-                          className="ml-1 hover:bg-destructive/20 rounded-full p-0.5 transition-colors"
-                          aria-label={`Eliminar ${revisor.nombres} ${revisor.primerApellido}`}
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
+                        {!modoVisualizacion && (
+                          <button
+                            onClick={() => handleEliminarRevisor(revisor.id, cursoParaGestionSalones.id)}
+                            className="ml-1 hover:bg-destructive/20 rounded-full p-0.5 transition-colors"
+                            aria-label={`Eliminar ${revisor.nombres} ${revisor.primerApellido}`}
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        )}
                       </Badge>
                     ))}
               </div>
@@ -672,7 +736,9 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                 </div>
               ) : alumnosLibres.length === 0 ? (
                 <p className="text-sm text-muted-foreground italic">
-                  No hay alumnos sin profesor asignado en este curso.
+                  {modoVisualizacion 
+                    ? 'Todos los alumnos han sido asignados a un salón.'
+                    : 'No hay alumnos sin profesor asignado en este curso.'}
                 </p>
               ) : (
                 <>
@@ -695,9 +761,9 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                               .map((revisor) => (
                                 <TableHead 
                                   key={revisor.id} 
-                                  className="text-center border-r border-blue-200 w-20 min-w-20 py-2 cursor-pointer hover:bg-blue-200 transition-colors bg-blue-100"
-                                  onClick={() => handleMarcarTodosRevisor(revisor.id)}
-                                  title={`Click para marcar todos los alumnos a ${revisor.nombres} ${revisor.primerApellido}`}
+                                  className={`text-center border-r border-blue-200 w-20 min-w-20 py-2 bg-blue-100 ${!modoVisualizacion ? 'cursor-pointer hover:bg-blue-200 transition-colors' : ''}`}
+                                  onClick={!modoVisualizacion ? () => handleMarcarTodosRevisor(revisor.id) : undefined}
+                                  title={!modoVisualizacion ? `Click para marcar todos los alumnos a ${revisor.nombres} ${revisor.primerApellido}` : undefined}
                                 >
                                   <div className="flex flex-col items-center">
                                     <span className="text-[10px] font-bold leading-tight">
@@ -734,6 +800,7 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                                         <Checkbox
                                           checked={asignacionesAlumnos[alumno.alumnoId] === revisor.id}
                                           onCheckedChange={() => handleAsignarAlumnoARevisor(alumno.alumnoId, revisor.id)}
+                                          disabled={modoVisualizacion}
                                           aria-label={`Asignar ${alumno.nombres} a ${revisor.nombres} ${revisor.primerApellido}`}
                                           className="h-4 w-4"
                                         />
@@ -777,15 +844,17 @@ const AsignacionRevisorCursoPage: React.FC = () => {
             </div>
 
             {/* Botón Guardar */}
-            <div className="flex justify-end mt-6 pt-4 border-t">
-              <Button
-                onClick={() => setShowConfirmacionGuardar(true)}
-                disabled={!todosAlumnosAsignados()}
-                className="bg-green-600 hover:bg-green-700 text-white disabled:bg-gray-400 disabled:cursor-not-allowed"
-              >
-                Guardar
-              </Button>
-            </div>
+            {!modoVisualizacion && (
+              <div className="flex justify-end mt-6 pt-4 border-t">
+                <Button
+                  onClick={() => setShowConfirmacionGuardar(true)}
+                  disabled={!todosAlumnosAsignados()}
+                  className="bg-green-600 hover:bg-green-700 text-white disabled:bg-gray-400 disabled:cursor-not-allowed"
+                >
+                  Guardar
+                </Button>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>

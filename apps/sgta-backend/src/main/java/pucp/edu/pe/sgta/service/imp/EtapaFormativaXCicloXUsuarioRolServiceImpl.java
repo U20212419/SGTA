@@ -2,6 +2,7 @@ package pucp.edu.pe.sgta.service.imp;
 
 import org.springframework.stereotype.Service;
 import pucp.edu.pe.sgta.dto.AlumnoLibreDto;
+import pucp.edu.pe.sgta.dto.AlumnoXSalonDto;
 import pucp.edu.pe.sgta.dto.AsignacionAlumnoDto;
 import pucp.edu.pe.sgta.dto.UsuarioRolRevisorDto;
 import pucp.edu.pe.sgta.repository.EtapaFormativaXCicloXUsuarioRolRepository;
@@ -45,7 +46,7 @@ public class EtapaFormativaXCicloXUsuarioRolServiceImpl implements EtapaFormativ
 
         for (Object[] row : result) {
             UsuarioRolRevisorDto dto = new UsuarioRolRevisorDto();
-            dto.setId((Integer) row[0]); // tema_id
+            dto.setId((Integer) row[0]); // id
             dto.setUsuarioId((Integer) row[1]); // usuario_id
             dto.setCodigoPucp((String) row[2]); // codigo_pucp
             dto.setNombres((String) row[3]); // nombres
@@ -56,7 +57,8 @@ public class EtapaFormativaXCicloXUsuarioRolServiceImpl implements EtapaFormativ
             dto.setRolNombre((String) row[8]); // rol_nombre
             dto.setCarreraId((Integer) row[9]); // carrera_id
             dto.setCarreraNombre((String) row[10]); // carrera_nombre
-            dto.setEtapaFormativaXCicloId((Integer) row[11]); // etapa_formativa_x_ciclo_id
+            dto.setSalonActivo(Boolean.TRUE.equals(row[11])); // salon_activo (boolean)
+            dto.setEtapaFormativaXCicloId((Integer) row[12]); // etapa_formativa_x_ciclo_id
             revisores.add(dto);
         }
         return revisores;
@@ -74,6 +76,27 @@ public class EtapaFormativaXCicloXUsuarioRolServiceImpl implements EtapaFormativ
             dto.setCodigoPucp((String) row[2]); // codigo_pucp
             dto.setNombres((String) row[3]); // nombres
             dto.setApellidos((String) row[4]); // apellidos
+            alumnos.add(dto);
+        }
+        return alumnos;
+    }
+
+    @Override
+    public List<AlumnoXSalonDto> listarAlumnosPorSalon(Integer cursoId) {
+        List<Object[]> result = etapaFormativaXCicloXUsuarioRolRepository.listarAlumnosPorSalon(cursoId);
+        List<AlumnoXSalonDto> alumnos = new ArrayList<>();
+
+        for (Object[] row : result) {
+            AlumnoXSalonDto dto = new AlumnoXSalonDto();
+            dto.setId((Integer) row[0]); // id
+            dto.setAlumnoId((Integer) row[1]); // alumno_id
+            dto.setCodigoPucp((String) row[2]); // codigo_pucp
+            dto.setNombres((String) row[3]); // nombres
+            dto.setApellidos((String) row[4]); // apellidos
+            dto.setSalonAsignado((Integer) row[5]); // salon_asignado
+            dto.setProfesorNombres((String) row[6]); // profesor_nombres
+            dto.setProfesorApellidos((String) row[7]); // profesor_apellidos
+            dto.setProfesorCorreoElectronico((String) row[8]); // profesor_correo_electronico
             alumnos.add(dto);
         }
         return alumnos;

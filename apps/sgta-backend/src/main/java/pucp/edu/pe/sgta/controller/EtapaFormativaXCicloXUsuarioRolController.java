@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import pucp.edu.pe.sgta.dto.AlumnoLibreDto;
+import pucp.edu.pe.sgta.dto.AlumnoXSalonDto;
 import pucp.edu.pe.sgta.dto.AsignacionAlumnoDto;
 import pucp.edu.pe.sgta.dto.UsuarioRolRevisorDto;
 import pucp.edu.pe.sgta.model.UsuarioXCarrera;
@@ -68,6 +69,16 @@ public class EtapaFormativaXCicloXUsuarioRolController {
     public ResponseEntity<List<AlumnoLibreDto>> listarAlumnosLibresPorCurso(@PathVariable Integer cursoId) {
         try {
             List<AlumnoLibreDto> alumnos = etapaFormativaXCicloXUsuarioRolService.listarAlumnosLibresPorCurso(cursoId);
+            return ResponseEntity.ok(alumnos);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
+        }
+    }
+
+    @GetMapping("/alumnos-por-salon/curso/{cursoId}")
+    public ResponseEntity<List<AlumnoXSalonDto>> listarAlumnosPorSalon(@PathVariable Integer cursoId) {
+        try {
+            List<AlumnoXSalonDto> alumnos = etapaFormativaXCicloXUsuarioRolService.listarAlumnosPorSalon(cursoId);
             return ResponseEntity.ok(alumnos);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
