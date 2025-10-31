@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import pucp.edu.pe.sgta.service.inter.EmailService;
+import pucp.edu.pe.sgta.service.inter.AuditoriaPropuestasService;
 import pucp.edu.pe.sgta.repository.RevisionDocumentoRepository;
 import pucp.edu.pe.sgta.repository.PropuestaRepository;
 
@@ -33,6 +34,7 @@ public class NotificacionController {
     private final JwtService          jwtService;
     private final UsuarioService      usuarioService;
     private final EmailService        emailService;
+    private final AuditoriaPropuestasService auditoriaService;
     private final RevisionDocumentoRepository revisionDocumentoRepository;
     private final PropuestaRepository propuestaRepository;
 
@@ -379,6 +381,26 @@ public class NotificacionController {
 
             // --- 4. ENVIAR EL CORREO ---
             emailService.enviarCorreoHtmlMultiplesDestinatarios(destinatarios, asunto, contenidoHtml.toString());
+
+            // ⭐ 5. REGISTRAR EN AUDITORÍA
+            try {
+                auditoriaService.registrarAccion(
+                    cognitoSub,
+                    nombreAsesor,
+                    "ASESOR",
+                    "ENVIAR_CORREO",
+                    "Asesor envió correo de consulta a los participantes de la propuesta",
+                    propuestaId,
+                    propuesta.getTitulo(),
+                    null, // No hay usuario afectado específico
+                    "Participantes de la propuesta",
+                    comentario != null && !comentario.trim().isEmpty() ? comentario : "Sin comentario adicional"
+                );
+                log.info("✅ Auditoría registrada: Asesor {} envió correo para propuesta ID {}", nombreAsesor, propuestaId);
+            } catch (Exception auditError) {
+                log.error("❌ Error al registrar auditoría de envío de correo: {}", auditError.getMessage());
+                // No propagar el error - la auditoría es secundaria
+            }
 
             log.info("Correo de consulta enviado para la propuesta {}", propuestaId);
             return ResponseEntity.ok(Map.of("message", "Correo de consulta enviado exitosamente"));

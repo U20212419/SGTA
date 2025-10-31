@@ -533,7 +533,31 @@ public class TemaController {
 			HttpServletRequest request) {
 		try {
 			String tesistaId = jwtService.extractSubFromRequest(request);
+			
+			// 1. Ejecutar la lógica de negocio
 			temaService.postularTemaLibre(temaId, tesistaId, comentario);
+			
+			// ⭐ 2. REGISTRAR EN AUDITORÍA
+			try {
+				TemaDto tema = temaService.findById(temaId);
+				
+				auditoriaService.registrarAccion(
+					tesistaId,
+					"Alumno",
+					"ALUMNO",
+					"POSTULAR_ASESOR",
+					"Alumno se postuló al tema libre",
+					temaId,
+					tema != null ? tema.getTitulo() : "Tema Libre",
+					null, // Asesor recibirá la notificación pero no es "afectado" directamente
+					"Asesor del tema",
+					"Comentario de postulación: " + comentario
+				);
+				System.out.println("✅ AUDITORÍA REGISTRADA: Alumno postuló a tema libre ID " + temaId);
+			} catch (Exception auditError) {
+				System.err.println("❌ Error al registrar auditoría: " + auditError.getMessage());
+				// No propagar el error - la auditoría es secundaria
+			}
 		} catch (RuntimeException e) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
 		}
