@@ -14,15 +14,15 @@ public interface DisponibilidadJuradoRepository extends JpaRepository<Disponibil
 
     List<DisponibilidadJurado> findByJurado_IdAndActivoTrueOrderByFechaAscHoraInicioAsc(Integer juradoId);
 
-    List<DisponibilidadJurado> findByExposicionXTema_Id(Integer exposicionId);
+    List<DisponibilidadJurado> findByExposicion_Id(Integer exposicionId);
 
-    List<DisponibilidadJurado> findByExposicionXTema_IdAndActivoTrue(Integer exposicionId);
+    List<DisponibilidadJurado> findByExposicion_IdAndActivoTrue(Integer exposicionId);
 
-    List<DisponibilidadJurado> findByExposicionXTema_IdAndFechaBetween(Integer exposicionId, LocalDate fechaInicio, LocalDate fechaFin);
+    List<DisponibilidadJurado> findByExposicion_IdAndFechaBetween(Integer exposicionId, LocalDate fechaInicio, LocalDate fechaFin);
 
     Optional<DisponibilidadJurado> findByIdAndJurado_Id(Integer disponibilidadId, Integer juradoId);
 
-    Optional<DisponibilidadJurado> findByJurado_IdAndExposicionXTema_IdAndFechaAndHoraInicioAndHoraFinAndActivoTrue(
+    Optional<DisponibilidadJurado> findByJurado_IdAndExposicion_IdAndFechaAndHoraInicioAndHoraFinAndActivoTrue(
             Integer juradoId,
             Integer exposicionId,
             LocalDate fecha,

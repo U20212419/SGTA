@@ -4443,4 +4443,13 @@ public class TemaServiceImpl implements TemaService {
 		}
 		return count;
 	}
+
+
+	@Override
+	@Transactional
+	public List<TemaEliminadoDto> listDeletedTopics(Integer limit, Integer offset){
+		List<TemaEliminadoDto> deletedTopics = temaRepository.listDeletedTopics(limit, offset);
+		return deletedTopics;
+	}
+
 }

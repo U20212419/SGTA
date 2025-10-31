@@ -1,11 +1,9 @@
 "use client";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  SolicitudState,
-} from "@/features/temas/types/solicitudes/entities";
-import SolicitudesInscripcionTemas from "@/features/comite/components/solicitudes-inscripcion-temas";
 import SolicitudesCambioTemas from "@/features/comite/components/solicitudes-cambio-temas";
+import SolicitudesInscripcionTemas from "@/features/comite/components/solicitudes-inscripcion-temas";
+import ThesisTopicManagement from "@/features/temas/views/thesis-topic-management";
 import { useWrapperPaginationSolicitudesInscripcionTemas } from "@/hooks/temas/comite/use-wrapper-pagination-solicitudes-inscripcion-temas";
 import React, { useState } from "react";
 import { rolSolicitudTema } from "../dtos/RolSolicitudTemaDto";
@@ -13,6 +11,7 @@ import { rolSolicitudTema } from "../dtos/RolSolicitudTemaDto";
 enum TypeView {
   Tema = "tema",
   Solicitud = "solicitud",
+  TemasEliminados = "temas-eliminados",
 }
 
 const texts = {
@@ -25,6 +24,11 @@ const texts = {
     label: "Solicitudes de cambios",
     title: "Solicitudes de cambios de tesis",
     description: "Gestión de solicitudes de cambios en tesis",
+  },
+  [TypeView.TemasEliminados]: {
+    label: "Temas eliminados",
+    title: "Gestión de temas eliminados",
+    description: "Visualiza y restaura temas de tesis eliminados",
   },
 };
 
@@ -90,6 +94,9 @@ const ListaSolicitudes: React.FC<ListaSolicitudesProps> = ({rolename})  => {
         <SolicitudesCambioTemas
           roleName={rolename}
         />
+      </TabsContent>
+      <TabsContent value={TypeView.TemasEliminados}>
+        <ThesisTopicManagement/>
       </TabsContent>
     </Tabs>
   );

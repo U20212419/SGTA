@@ -31,8 +31,8 @@ public class DisponibilidadJurado {
     private Usuario jurado;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "exposicion_x_tema_id", nullable = false, foreignKey = @ForeignKey(name = "fk_disponibilidad_jurado_exposicion"))
-    private ExposicionXTema exposicionXTema;
+    @JoinColumn(name = "exposicion_id", nullable = false, foreignKey = @ForeignKey(name = "fk_disponibilidad_exposicion"))
+    private Exposicion exposicion;
 
     @Column(nullable = false)
     private LocalDate fecha;

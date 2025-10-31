@@ -1106,8 +1106,12 @@ public class TemaController {
 		return ResponseEntity.ok(resp);
 	}
 
-
-
+	@GetMapping("/listDeletedTopics")
+	public List<TemaEliminadoDto> listDeletedTopics(
+			@RequestParam(name = "limit", defaultValue = "10") Integer limit,
+			@RequestParam(name = "offset", defaultValue = "0") Integer offset) {
+		return temaService.listDeletedTopics(limit, offset);
+	}
 }
 
 

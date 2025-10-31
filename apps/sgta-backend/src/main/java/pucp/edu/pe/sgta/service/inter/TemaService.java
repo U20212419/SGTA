@@ -283,4 +283,6 @@ public interface TemaService {
 	List<UsuarioDto> listarProfesoresPorSubareasConMatch(List<Integer> subareaIds);
 	
 	AsignarJuradosResponse asignarJuradosAutomatico(List<Integer> temaIds);
+
+	List<TemaEliminadoDto> listDeletedTopics(Integer limit, Integer offset);
 }
