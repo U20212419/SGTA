@@ -11,7 +11,10 @@ import org.springframework.web.server.ResponseStatusException;
 import pucp.edu.pe.sgta.dto.*;
 import pucp.edu.pe.sgta.dto.calificacion.*;
 import pucp.edu.pe.sgta.dto.coordinador.ExposicionCoordinadorDto;
+import pucp.edu.pe.sgta.dto.coordinador.SolicitudPostulacionJuradoDto;
+import pucp.edu.pe.sgta.dto.coordinador.DetalleSolicitanteJuradoDto;
 import pucp.edu.pe.sgta.dto.coordinador.UpdateLinkGrabacionRequest;
+import pucp.edu.pe.sgta.dto.jurado.SolicitudJuradoDto;
 import pucp.edu.pe.sgta.dto.etapas.EtapasFormativasDto;
 import pucp.edu.pe.sgta.dto.exposiciones.EstadoControlExposicionRequest;
 import pucp.edu.pe.sgta.dto.exposiciones.EstadoExposicionJuradoRequest;
@@ -116,6 +119,21 @@ public class MiembroJuradoController {
         return ResponseEntity.ok(temas);
     }
 
+    // Jurado
+    @PostMapping("/temas/{temaId}/postulaciones")
+    public ResponseEntity<?> postularATemaPorJurado(
+            HttpServletRequest request,
+            @PathVariable Integer temaId,
+            @RequestBody PostulacionJuradoRequest postulacionRequest) {
+        try {
+            String usuarioCognito = jwtService.extractSubFromRequest(request);
+            return juradoService.solicitarPostulacionJurado(usuarioCognito, temaId, postulacionRequest);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+    }
+
+
     // Coordinador
     @GetMapping("/temas-tesis/{usuarioId}")
     public ResponseEntity<List<MiembroJuradoXTemaTesisDto>> obtenerTemasTesisPorMiembroJurado(
@@ -130,6 +148,59 @@ public class MiembroJuradoController {
         List<MiembroJuradoXTemaDto> temas = juradoService.findTemasDeOtrosJurados(usuarioId);
         return ResponseEntity.ok(temas);
     }
+
+    // Coordinador - Listar solicitudes de postulación de jurados
+    @GetMapping("/solicitudes-postulacion")
+    public ResponseEntity<List<SolicitudPostulacionJuradoDto>> listarSolicitudesPostulacionJurado(
+            HttpServletRequest request) {
+        try {
+            String coordinadorCognito = jwtService.extractSubFromRequest(request);
+            List<SolicitudPostulacionJuradoDto> solicitudes = juradoService.listarSolicitudesPostulacionJurado(coordinadorCognito);
+            return ResponseEntity.ok(solicitudes);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+    }
+
+    // Coordinador - Obtener detalle del solicitante
+    @GetMapping("/solicitudes-postulacion/solicitante/{usuarioId}/tema/{temaId}")
+    public ResponseEntity<DetalleSolicitanteJuradoDto> obtenerDetalleSolicitante(
+            @PathVariable Integer usuarioId,
+            @PathVariable Integer temaId) {
+        try {
+            DetalleSolicitanteJuradoDto detalle = juradoService.obtenerDetalleSolicitante(usuarioId, temaId);
+            return ResponseEntity.ok(detalle);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
+        }
+    }
+
+    // Coordinador - Rechazar postulación de jurado
+    @PatchMapping("/solicitudes-postulacion/{solicitudId}/rechazar")
+    public ResponseEntity<?> rechazarSolicitudJurado(
+            HttpServletRequest request,
+            @PathVariable Integer solicitudId) {
+        try {
+            String usuarioCognito = jwtService.extractSubFromRequest(request);
+            return juradoService.rechazarSolicitudJurado(usuarioCognito, solicitudId);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+    }
+
+    // Coordinador - Aprobar postulación de jurado
+    @PatchMapping("/solicitudes-postulacion/{solicitudId}/aprobar")
+    public ResponseEntity<?> aprobarSolicitudJurado(
+            HttpServletRequest request,
+            @PathVariable Integer solicitudId) {
+        try {
+            String usuarioCognito = jwtService.extractSubFromRequest(request);
+            return juradoService.aprobarSolicitudJurado(usuarioCognito, solicitudId);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+    }
+
     // Coordinador
 
     @PutMapping("/desasignar-jurado")
@@ -352,6 +423,18 @@ public class MiembroJuradoController {
         try {
             String usuarioCognito = jwtService.extractSubFromRequest(request);
             return juradoService.actualizarEstadoDisponibilidad(usuarioCognito, disponibilidadId, estadoRequest);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+    }
+
+    // Jurado - Obtener mis solicitudes de postulación
+    @GetMapping("/mis-solicitudes")
+    public ResponseEntity<List<SolicitudJuradoDto>> obtenerMisSolicitudes(HttpServletRequest request) {
+        try {
+            String usuarioCognito = jwtService.extractSubFromRequest(request);
+            List<SolicitudJuradoDto> solicitudes = juradoService.listarMisSolicitudesJurado(usuarioCognito);
+            return ResponseEntity.ok(solicitudes);
         } catch (RuntimeException e) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
         }

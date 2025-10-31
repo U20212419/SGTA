@@ -38,6 +38,7 @@ interface PropuestasTableProps {
   readonly searchQuery?: string;
   readonly cicloId?: number;
   readonly subareaIds?: number[];
+  readonly onDataLoaded?: (temas: Tema[]) => void;
 }
 
 export function TemasTableCoordinador({
@@ -48,6 +49,7 @@ export function TemasTableCoordinador({
   searchQuery = "",
   cicloId,
   subareaIds = [],
+  onDataLoaded,
 }: PropuestasTableProps) {
   const [temas, setTemas] = useState<Tema[]>([]);
   const [loading, setLoading] = useState(true);
@@ -111,7 +113,11 @@ export function TemasTableCoordinador({
       tema.subareas?.some(subarea => subareaIds.includes(subarea.id))
     );
   }
-
+  useEffect(() => {
+    if (onDataLoaded) {
+      onDataLoaded(filtrados);
+    }
+  }, [filtrados, onDataLoaded]);
   let tableContent;
   if (loading) {
     tableContent = (

@@ -78,7 +78,7 @@ export function PropuestasTable({
         }
 
         const res = await axiosInstance.get(
-          `/temas/listarTemasLibres`
+          "/temas/listarTemasLibres"
         );
 
         if (!res.data) throw new Error("Error al obtener temas libres");
@@ -283,7 +283,7 @@ export function PropuestasTable({
                                   return;
                                 }
                                 const res = await axiosInstance.get(
-                                  `/temas/verificarTemasComprometidosTesista`
+                                  "/temas/verificarTemasComprometidosTesista"
                                 );
                                 if (!res.data) throw new Error("Error verificando temas comprometidos");
                                 const data = res.data;
@@ -371,11 +371,9 @@ export function PropuestasTable({
                       return;
                     }
 
-                    const res = await axiosInstance.post(
+                    await axiosInstance.post(
                       `/temas/postularTemaLibre?temaId=${selected.id}&comentario=${comentario}`
                     );
-
-                    if (!res.data) throw new Error("Error al postular al tema");
 
                     toast.success("Postulación enviada exitosamente", {
                       position: "bottom-right",

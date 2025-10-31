@@ -31,7 +31,7 @@ public class EmailServiceImpl implements EmailService {
     @Value("${app.name:SGTA}")
     private String nombreApp;
     
-    @Value("${app.url:https://dev.app.sgta.lat}")
+    @Value("${app.url:http://localhost:3000}")
     private String urlApp;
     
     @PostConstruct
@@ -473,4 +473,208 @@ public class EmailServiceImpl implements EmailService {
         }
     }
 
-} 
+    /**
+     * Envía una notificación al asesor cuando recibe una propuesta directa.
+     */
+    @Override
+    public void enviarNotificacionPropuestaDirecta(String emailAsesor, String nombreAsesor, String tituloPropuesta, String listaAlumnos, String resumen) {
+        try {
+            if (!esEmailValido(emailAsesor)) {
+                log.warn("Correo electrónico inválido: {}", emailAsesor);
+                return;
+            }
+
+            // Asunto del correo
+            String asunto = String.format("🔔 Nueva propuesta de tema de tesis recibida: \"%s\"", tituloPropuesta);
+
+            // Construir el cuerpo HTML
+            String contenidoHtml = construirHtmlPropuestaDIrecta(nombreAsesor, tituloPropuesta, listaAlumnos, resumen);
+
+            // Enviar el correo
+            enviarCorreoHtml(emailAsesor, asunto, contenidoHtml);
+
+            log.info("Notificación de propuesta directa enviada exitosamente a {} para el tema: {}", 
+                     emailAsesor, tituloPropuesta);
+        } catch (Exception e) {
+            log.error("Error al enviar notificación de propuesta directa a {}: {}", emailAsesor, e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Construye el HTML para la notificación de propuesta directa.
+     */
+    private String construirHtmlPropuestaDIrecta(String nombreAsesor, String tituloPropuesta, String listaAlumnos, String resumen) {
+        // Bloque para el resumen
+        String bloqueResumen = "";
+        if (resumen != null && !resumen.trim().isEmpty()) {
+            bloqueResumen = String.format(
+                "<div class=\"propuesta-info\">" +
+                "<strong>Resumen:</strong>" +
+                "<p style=\"margin-top: 5px; margin-bottom: 0;\">%s</p>" +
+                "</div>", 
+                escapeHtml(resumen)
+            );
+        }
+
+        return String.format(
+            "<!DOCTYPE html>" +
+            "<html>" +
+            "<head>" +
+            "<meta charset=\"UTF-8\">" +
+            "<title>Nueva Propuesta de Tema</title>" +
+            "<style>" +
+            "body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f5f5f5; }" +
+            ".container { max-width: 600px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }" +
+            ".header { text-align: center; margin-bottom: 30px; }" +
+            ".logo { color: #007bff; font-size: 24px; font-weight: bold; }" +
+            ".propuesta-info { background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }" +
+            ".footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6; text-align: center; color: #6c757d; font-size: 12px; }" +
+            ".btn { display: inline-block; padding: 10px 20px; background-color: #007bff; color: white; text-decoration: none; border-radius: 5px; margin: 10px 0; }" +
+            "</style>" +
+            "</head>" +
+            "<body>" +
+            "<div class=\"container\">" +
+            "<div class=\"header\">" +
+            "<div class=\"logo\">🔔 %s</div>" +
+            "<h2>Nueva Propuesta de Tema de Tesis</h2>" +
+            "</div>" +
+            "<p>Hola <strong>%s</strong>,</p>" +
+            "<p>Has recibido una nueva propuesta de tema de tesis de parte de los siguientes alumnos:</p>" +
+            "<p><strong>Alumnos:</strong> %s</p>" +
+            
+            "<div class=\"propuesta-info\" style=\"background-color: #e6f7ff;\">" +
+            "<strong>Tema Propuesto:</strong>" +
+            "<h3 style=\"margin-top: 10px; margin-bottom: 0;\">%s</h3>" +
+            "</div>" +
+
+            "%s" + // Placeholder para bloqueResumen
+
+            "<p>Por favor, ingresa al sistema para revisar los detalles completos de la propuesta y decidir si la aceptas o rechazas.</p>" +
+            
+            "<div style=\"text-align: center;\">" +
+            "<a href=\"%s\" class=\"btn\">Ir al Sistema</a>" +
+            "</div>" +
+            "<div class=\"footer\">" +
+            "<p>Este es un mensaje automático del Sistema de Gestión de Tesis y Asesorías (SGTA)</p>" +
+            "<p>Por favor no respondas a este correo.</p>" +
+            "</div>" +
+            "</div>" +
+            "</body>" +
+            "</html>", 
+            nombreApp, 
+            nombreAsesor, 
+            escapeHtml(listaAlumnos),
+            escapeHtml(tituloPropuesta), 
+            bloqueResumen,
+            urlApp
+        );
+    }
+
+    /**
+     * Método de utilidad para escapar caracteres HTML en el texto
+     * y prevenir XSS simple en los correos.
+     */
+    private String escapeHtml(String text) {
+        if (text == null) return "";
+        return text.replace("&", "&amp;")
+                   .replace("<", "&lt;")
+                   .replace(">", "&gt;")
+                   .replace("\"", "&quot;")
+                   .replace("'", "&#39;");
+    }
+
+    /**
+     * Enviar un correo al asesor cuando un alumno corrige una observación
+     */
+    @Override
+    public void enviarNotificacionCorreccionObservación(String emailAsesor, String nombreAsesor, String listaAlumnos, String nombreEntregable, String nombreDocumento) {
+        try {
+            if (!esEmailValido(emailAsesor)) {
+                log.warn("Correo electrónico inválido para asesor: {}", emailAsesor);
+                return;
+            }
+            
+            // Asunto del correo
+            String asunto = String.format("✅ Observación Corregida en: \"%s\"", nombreDocumento);
+            
+            // Construir el cuerpo HTML
+            String contenidoHtml = construirHtmlCorreccionObservacion(
+                nombreAsesor,
+                listaAlumnos,
+                nombreEntregable,
+                nombreDocumento
+            );
+            
+            // Enviar el correo
+            enviarCorreoHtml(emailAsesor, asunto, contenidoHtml);
+            
+            log.info("Notificación de observación corregida enviada a {} para el documento: {}", 
+                     emailAsesor, nombreDocumento);
+                     
+        } catch (Exception e) {
+            log.error("Error al enviar notificación de observación corregida a {}: {}", 
+                      emailAsesor, e.getMessage(), e);
+        }
+    }
+
+    private String construirHtmlCorreccionObservacion(String nombreAsesor, String listaAlumnos, 
+                                                     String nombreEntregable, String nombreDocumento) {
+        
+        // Determina si es "El alumno" o "Los alumnos"
+        String sujeto = (listaAlumnos != null && listaAlumnos.contains(",")) ? "Los alumnos" : "El alumno";
+        String han = (listaAlumnos != null && listaAlumnos.contains(",")) ? "han" : "ha";
+
+        return String.format(
+            "<!DOCTYPE html>" +
+            "<html>" +
+            "<head>" +
+            "<meta charset=\"UTF-8\">" +
+            "<title>Observación Corregida</title>" +
+            "<style>" +
+            "body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f5f5f5; }" +
+            ".container { max-width: 600px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }" +
+            ".header { text-align: center; margin-bottom: 30px; }" +
+            ".logo { color: #28a745; font-size: 24px; font-weight: bold; }" + 
+            ".info-box { background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }" +
+            ".info-box p { margin: 5px 0; }" +
+            ".footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6; text-align: center; color: #6c757d; font-size: 12px; }" +
+            ".btn { display: inline-block; padding: 10px 20px; background-color: #007bff; color: white; text-decoration: none; border-radius: 5px; margin: 10px 0; }" +
+            "</style>" +
+            "</head>" +
+            "<body>" +
+            "<div class=\"container\">" +
+            "<div class=\"header\">" +
+            "<div class=\"logo\">✅ %s</div>" + 
+            "<h2>Notificación de Corrección</h2>" +
+            "</div>" +
+            "<p>Hola <strong>%s</strong>,</p>" +
+            "<p>%s <strong>(%s)</strong> %s marcado una de tus observaciones como <strong>corregida</strong> en el siguiente documento:</p>" +
+
+            "<div class=\"info-box\">" +
+            "<p><strong>Documento:</strong> %s</p>" +
+            "<p><strong>Entregable:</strong> %s</p>" +
+            "</div>" +
+            
+            "<p>Por favor, ingresa al sistema para revisar la corrección y validarla.</p>" +
+            
+            "<div style=\"text-align: center;\">" +
+            "<a href=\"%s\" class=\"btn\">Ir al Sistema</a>" +
+            "</div>" +
+            "<div class=\"footer\">" +
+            "<p>Este es un mensaje automático del Sistema de Gestión de Tesis y Asesorías (SGTA)</p>" +
+            "<p>Por favor no respondas a este correo.</p>" +
+            "</div>" +
+            "</div>" +
+            "</body>" +
+            "</html>", 
+            escapeHtml(nombreApp), 
+            escapeHtml(nombreAsesor),
+            sujeto,
+            escapeHtml(listaAlumnos),
+            han,
+            escapeHtml(nombreDocumento),
+            escapeHtml(nombreEntregable),
+            urlApp
+        );
+    }
+}

@@ -2,6 +2,7 @@
 
 import NuevoTemaDialog from "@/components/asesor/tema-nuevo-modal";
 import { TemasTable } from "@/components/asesor/temas-table";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -10,7 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -21,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PaginatedList from "@/features/temas/components/asesor/paginacion";
+import { getBadgeClass, getTooltipText } from "@/features/temas/components/temas-utils";
 import {
   pageTexts,
   tableTexts,
@@ -37,7 +39,8 @@ import { buscarUsuarioPorToken } from "@/features/temas/types/propuestas/data";
 import { fetchUsuariosFindById } from "@/features/temas/types/temas/data";
 import { Tema, Usuario } from "@/features/temas/types/temas/entidades";
 import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
-import { Plus } from "lucide-react";
+import { titleCase } from "@/lib/utils";
+import { Info, Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 /**
@@ -294,8 +297,46 @@ const Page = () => {
             <TabsContent key={key} value={key}>
               <Card>
                 <CardHeader>
-                  <CardTitle>{value.title}</CardTitle>
-                  <CardDescription>{value.description}</CardDescription>
+                  <div className="flex justify-between items-center">
+                    <div className="block">
+                    <CardTitle> {value.title} </CardTitle>
+                    <CardDescription>{value.description}</CardDescription>
+                    </div>
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button variant="outline" title="Información sobre los estados de los temas">
+                          <Info/>
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogTitle>Estados del tema</DialogTitle>
+                        {
+                          [
+                            EstadoTemaNombre.PREINSCRITO,
+                            EstadoTemaNombre.INSCRITO,
+                            EstadoTemaNombre.REGISTRADO,
+                            EstadoTemaNombre.EN_PROGRESO,
+                            EstadoTemaNombre.OBSERVADO,
+                            EstadoTemaNombre.RECHAZADO,
+                            EstadoTemaNombre.FINALIZADO,
+                          ].map((estado) => (
+                            <div key={estado} className="flex gap-2 flex-col">
+                              <Badge 
+                                variant="outline" 
+                                className={getBadgeClass(estado)}
+                                title={getTooltipText(estado)}
+                              >
+                                {titleCase((estado ?? "").replace(/_/g, " "))}
+                              </Badge>
+                              <p className="text-sm text-gray-600" >
+                                {getTooltipText(estado)}
+                              </p>
+                            </div>
+                          ))
+                        }
+                      </DialogContent>
+                    </Dialog>
+                  </div>
                 </CardHeader>
                 <CardContent>
                   <div className="mb-6 flex flex-col md:flex-row gap-4">

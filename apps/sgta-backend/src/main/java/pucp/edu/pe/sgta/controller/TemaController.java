@@ -6,23 +6,32 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import pucp.edu.pe.sgta.dto.*;
 import pucp.edu.pe.sgta.dto.asesores.InfoTemaPerfilDto;
+import pucp.edu.pe.sgta.dto.asesores.PerfilUsuarioDto;
 import pucp.edu.pe.sgta.dto.asesores.TemaConAsesorDto;
 import pucp.edu.pe.sgta.dto.exposiciones.ExposicionTemaMiembrosDto;
 import pucp.edu.pe.sgta.dto.temas.TemasComprometidosDto;
 import pucp.edu.pe.sgta.model.UsuarioXCarrera;
+import pucp.edu.pe.sgta.repository.UsuarioRepository;
 import pucp.edu.pe.sgta.service.imp.TemaServiceImpl;
 import pucp.edu.pe.sgta.service.inter.AuditoriaPropuestasService;
+import pucp.edu.pe.sgta.service.inter.EmailService;
 import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.SimilarityService;
 import pucp.edu.pe.sgta.service.inter.TemaService;
+import pucp.edu.pe.sgta.service.inter.UsuarioService;
 import pucp.edu.pe.sgta.service.inter.UsuarioXCarreraService;
+import pucp.edu.pe.sgta.dto.temas.AsignarJuradosRequest;
+import pucp.edu.pe.sgta.dto.temas.AsignarJuradosResponse;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -30,9 +39,10 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
+@Slf4j
 @RestController
-
 @RequestMapping("/api/temas")
 public class TemaController {
 	// Constants for response keys
@@ -42,6 +52,15 @@ public class TemaController {
 
 	@Autowired
 	TemaService temaService;
+
+	@Autowired
+	UsuarioService usuarioService;
+
+	@Autowired
+	UsuarioRepository usuarioRepository;
+
+	@Autowired
+	EmailService emailService;
 
 	@Autowired
 	JwtService jwtService;
@@ -71,6 +90,7 @@ public class TemaController {
 	}
 
 	@PostMapping("/createPropuesta")
+	@Transactional
 	public Integer createTema(@RequestBody TemaDto dto,
 			@RequestParam(name = "tipoPropuesta", defaultValue = "0") Integer tipoPropuesta,
 			HttpServletRequest request) {
@@ -99,7 +119,10 @@ public class TemaController {
 			return temaId;
 		} catch (RuntimeException e) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
-		}
+		} catch (Exception e) {
+             log.error("Error inesperado en createTema: {}", e.getMessage(), e);
+             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error inesperado al crear la propuesta.");
+        }
 	}
 
 	@PostMapping("/createInscripcion") // Inscripcion de tema oficial por asesor
@@ -193,22 +216,19 @@ public class TemaController {
 	}
 
 	@PostMapping("/enlazarTesistasATemaPropuestDirecta")
-	public void enlazarTesistasATemaPropuestDirecta(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+    public void enlazarTesistasATemaPropuestDirecta(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        try {
+            String profesorId = jwtService.extractSubFromRequest(request);
+            List<Integer> usuariosIdList = (List<Integer>) body.get("usuariosId");
+            Integer[] usuariosId = usuariosIdList.toArray(new Integer[0]);
+            Integer temaId = (Integer) body.get("temaId");
+            String comentario = (String) body.getOrDefault("comentario", ""); // por defecto vacío
 
-		try {
-			String profesorId = jwtService.extractSubFromRequest(request);
-			List<Integer> usuariosIdList = (List<Integer>) body.get("usuariosId");
-			Integer[] usuariosId = usuariosIdList.toArray(new Integer[0]);
-			Integer temaId = (Integer) body.get("temaId");
-			String comentario = (String) body.getOrDefault("comentario", ""); // por defecto vacío
-
-			temaService.enlazarTesistasATemaPropuestDirecta(usuariosId, temaId, profesorId, comentario);
-
-		} catch (RuntimeException e) {
-			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
-		}
-
-	}
+            temaService.enlazarTesistasATemaPropuestDirecta(usuariosId, temaId, profesorId, comentario);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+    }
 
 	@GetMapping("/listarTemasPorUsuarioRolEstado")
 	public List<TemaDto> listarTemasPorUsuarioRolEstado(
@@ -1069,8 +1089,19 @@ public class TemaController {
 						"Ocurrió un error: " + e.getMessage());
 		}
 	}
+	@PostMapping("/asignar-jurados-automatico")
+	@PreAuthorize("hasAnyRole('COORDINADOR','COMITE')")
+	public ResponseEntity<AsignarJuradosResponse> asignarJuradosAutomatico(@RequestBody AsignarJuradosRequest req) {
+		var resp = temaService.asignarJuradosAutomatico(req.getTemaIds());
+		return ResponseEntity.ok(resp);
+	}
 
-
+	@GetMapping("/listDeletedTopics")
+	public List<TemaEliminadoDto> listDeletedTopics(
+			@RequestParam(name = "limit", defaultValue = "10") Integer limit,
+			@RequestParam(name = "offset", defaultValue = "0") Integer offset) {
+		return temaService.listDeletedTopics(limit, offset);
+	}
 }
 
 
