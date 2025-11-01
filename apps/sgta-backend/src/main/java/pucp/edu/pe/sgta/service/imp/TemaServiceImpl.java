@@ -11,6 +11,7 @@ import jakarta.persistence.PersistenceException;
 import jakarta.persistence.Query;
 import jakarta.transaction.Transactional;
 import pucp.edu.pe.sgta.util.EstadoTemaEnum;
+import pucp.edu.pe.sgta.util.EtapaFormativaTema;
 import pucp.edu.pe.sgta.util.RolEnum;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -2858,44 +2859,90 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 	}
 
 	@Override
-	public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId) {
+public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId) {
 
-		List<Object[]> result = temaRepository.listarTemasPorAsociarPorCarrera(carreraId);
-		List<TemaPorAsociarDto> temas = new ArrayList<>();
+    System.out.println("\n--- [listarTemasPorAsociarPorCarrera] -> INICIO DEL MÉTODO ---");
+    System.out.println("[listarTemasPorAsociarPorCarrera] -> Carrera ID recibida: " + carreraId);
 
-		for (Object[] row : result) {
-			TemaPorAsociarDto dto = new TemaPorAsociarDto();
-			dto.setId((Integer) row[0]); // tema_id
-			dto.setCodigo((String) row[1]); // tema_codigo
-			dto.setTitulo((String) row[2]); // tema_titulo
-			dto.setEstadoTemaNombre((String) row[3]); // estado_tema_nombre
-			CarreraLiteDto carrera = new CarreraLiteDto();
-			carrera.setId(((Integer) row[4])); // carrera_id
-			carrera.setNombre((String) row[5]); // carrera_nombre
-			dto.setCarrera(carrera); // Set carrera
-			dto.setTesistas(new ArrayList<>());
-			temas.add(dto);
-		}
+    // Asumimos que estás llamando a la versión V2 que incluye etapa_proyecto
+    List<Object[]> result = temaRepository.listarTemasPorAsociarV2(carreraId);
+    
+    System.out.println("[listarTemasPorAsociarPorCarrera] -> La consulta a la BD devolvió " + result.size() + " resultados.");
 
-		// por cada tema cargo coasesores, tesistas y subáreas
-		for (TemaPorAsociarDto tema : temas) {
-			List<UsuarioDto> tesistas = listarUsuariosPorTemaYRol(tema.getId(), RolEnum.Tesista.name());
-			List<TesistaLiteDto> tesistasLite = tesistas.stream()
-					.map(tesista -> {
-						TesistaLiteDto lite = new TesistaLiteDto();
-						lite.setId(tesista.getId());
-						lite.setCodigoPucp(tesista.getCodigoPucp());
-						lite.setNombres(tesista.getNombres());
-						lite.setPrimerApellido(tesista.getPrimerApellido());
-						lite.setSegundoApellido(tesista.getSegundoApellido());
-						return lite;
-					})
-					.collect(Collectors.toList());
-			tema.setTesistas(tesistasLite);
-		}
+    List<TemaPorAsociarDto> temas = new ArrayList<>();
+    int contadorFilas = 0;
 
-		return temas;
-	}
+    for (Object[] row : result) {
+        contadorFilas++;
+        System.out.println("\n----------------------------------------------------");
+        System.out.println("[listarTemasPorAsociarPorCarrera] -> Procesando Fila #" + contadorFilas);
+        
+        // Imprimir el contenido completo del array de la fila
+        System.out.println("[listarTemasPorAsociarPorCarrera] -> Contenido crudo de la fila: " + java.util.Arrays.toString(row));
+
+        TemaPorAsociarDto dto = new TemaPorAsociarDto();
+        dto.setId((Integer) row[0]);
+        dto.setCodigo((String) row[1]);
+        dto.setTitulo((String) row[2]);
+        dto.setEstadoTemaNombre((String) row[3]);
+
+        // --- DEPURACIÓN DEL CAMPO `etapaProyecto` ---
+        System.out.println("[listarTemasPorAsociarPorCarrera] -> Valor crudo de etapa_proyecto (índice 6): " + row[6]);
+        
+        if (row[6] != null) {
+            String etapaDesdeDB = (String) row[6];
+            System.out.println("[listarTemasPorAsociarPorCarrera] -> String de etapaProyecto leído: '" + etapaDesdeDB + "'");
+            
+            try {
+                // Intenta convertir el String al Enum
+                EtapaFormativaTema etapaEnum = EtapaFormativaTema.valueOf(etapaDesdeDB);
+                dto.setEtapaProyecto(etapaEnum);
+                System.out.println("[listarTemasPorAsociarPorCarrera] -> CONVERSIÓN A ENUM EXITOSA. Valor asignado al DTO: " + etapaEnum.name());
+            } catch (IllegalArgumentException e) {
+                System.out.println("¡¡¡ERROR DE CONVERSIÓN!!! El valor '" + etapaDesdeDB + "' no es un miembro válido del Enum EtapaFormativaTema.");
+                // Opcionalmente, puedes asignar null o un valor por defecto si la conversión falla.
+                // dto.setEtapaProyecto(null); 
+            }
+        } else {
+            System.out.println("[listarTemasPorAsociarPorCarrera] -> El valor de etapa_proyecto es NULL en la base de datos.");
+            dto.setEtapaProyecto(null);
+        }
+        // --- FIN DE LA DEPURACIÓN ---
+
+        CarreraLiteDto carrera = new CarreraLiteDto();
+        carrera.setId(((Integer) row[4]));
+        carrera.setNombre((String) row[5]);
+        dto.setCarrera(carrera);
+        dto.setTesistas(new ArrayList<>());
+        temas.add(dto);
+        
+        System.out.println("[listarTemasPorAsociarPorCarrera] -> DTO parcialmente construido para tema ID " + dto.getId() + ". Etapa asignada: " + dto.getEtapaProyecto());
+    }
+
+    System.out.println("\n[listarTemasPorAsociarPorCarrera] -> Mapeo inicial completado. Ahora cargando tesistas para " + temas.size() + " temas.");
+
+    // por cada tema cargo tesistas
+    for (TemaPorAsociarDto tema : temas) {
+        List<UsuarioDto> tesistas = listarUsuariosPorTemaYRol(tema.getId(), RolEnum.Tesista.name());
+        List<TesistaLiteDto> tesistasLite = tesistas.stream()
+                .map(tesista -> {
+                    TesistaLiteDto lite = new TesistaLiteDto();
+                    lite.setId(tesista.getId());
+                    lite.setCodigoPucp(tesista.getCodigoPucp());
+                    lite.setNombres(tesista.getNombres());
+                    lite.setPrimerApellido(tesista.getPrimerApellido());
+                    lite.setSegundoApellido(tesista.getSegundoApellido());
+                    return lite;
+                })
+                .collect(Collectors.toList());
+        tema.setTesistas(tesistasLite);
+    }
+    
+    System.out.println("[listarTemasPorAsociarPorCarrera] -> Carga de tesistas completada.");
+    System.out.println("--- [listarTemasPorAsociarPorCarrera] -> FIN DEL MÉTODO. Devolviendo " + temas.size() + " temas. ---\n");
+
+    return temas;
+}
 
 	public void asociarTemaACurso(Integer cursoId, Integer temaId, String cognitoId) {
 		temaRepository.asociarTemaACurso(cursoId, temaId);

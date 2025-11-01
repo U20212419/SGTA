@@ -24,6 +24,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
 
     Optional<Usuario> findByIdCognito(String idCognito);
 
+    List<Usuario> findByMatriculadoTrue();
+
     @Query(value = "SELECT * FROM obtener_usuarios_con_temass()", nativeQuery = true)
     List<Object[]> findUsuarioTemaInfo();
 

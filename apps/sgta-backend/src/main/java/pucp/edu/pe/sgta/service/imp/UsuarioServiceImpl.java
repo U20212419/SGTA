@@ -1996,4 +1996,27 @@ public class UsuarioServiceImpl implements UsuarioService {
                 return nombreRolDB;
         }
     }
+
+
+    @Override
+    public List<UsuarioMatriculadoDto> findMatriculados() {
+        // 1. Llama al repositorio para obtener las entidades de la BD
+        List<Usuario> usuariosMatriculados = usuarioRepository.findByMatriculadoTrue();
+        
+        // 2. Convierte la lista de entidades a una lista de DTOs
+        return usuariosMatriculados.stream()
+                .map(this::convertirAUsuarioMatriculadoDto)
+                .collect(Collectors.toList());
+    }
+
+    // Método de ayuda privado para la conversión
+    private UsuarioMatriculadoDto convertirAUsuarioMatriculadoDto(Usuario usuario) {
+        return new UsuarioMatriculadoDto(
+                usuario.getId(),
+                usuario.getNombres(),
+                usuario.getPrimerApellido(),
+                usuario.getCodigoPucp(),
+                usuario.getCorreoElectronico()
+        );
+    }
 }

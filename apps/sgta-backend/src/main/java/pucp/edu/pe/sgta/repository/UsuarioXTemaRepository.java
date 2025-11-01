@@ -17,6 +17,9 @@ import java.util.Optional;
 
 @Repository
 public interface UsuarioXTemaRepository extends JpaRepository<UsuarioXTema, Integer> {
+        List<UsuarioXTema> findByUsuario_IdAndRol_IdAndActivoTrue(Integer usuarioId, Integer rolId);
+
+        
 
         List<UsuarioXTema> findByUsuarioIdAndActivoTrue(Integer usuarioId);
 
