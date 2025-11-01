@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 
 import jakarta.transaction.Transactional;
 import pucp.edu.pe.sgta.dto.TemaConLinkDTO;
+import pucp.edu.pe.sgta.dto.TemaEliminadoDto;
 import pucp.edu.pe.sgta.model.Tema;
 import pucp.edu.pe.sgta.model.TemaSimilar;
 
@@ -172,6 +173,36 @@ List<Object[]> listarTemasPorAsociarV2(@Param("carreraId") Integer carreraId);
       @Param("offset")                 Integer offset
   );
 
+  @Query(
+    value = """
+      SELECT *
+        FROM listar_solicitudes_inscripcion_temas_filtrado_completo(
+          :titulo,
+          :estadoNombre,
+          :carreraId,
+          :nombreUsuario,
+          :primerApellidoUsuario,
+          :segundoApellidoUsuario,
+          :limit,
+          :offset
+        )
+      """,
+    nativeQuery = true
+  )
+  List<Object[]> listarCompletoSolicitudInscripcionTemas(
+      @Param("titulo")                 String titulo,
+      @Param("estadoNombre")           String estadoNombre,
+      @Param("carreraId")              Integer carreraId,
+      @Param("nombreUsuario")          String nombreUsuario,
+      @Param("primerApellidoUsuario")  String primerApellidoUsuario,
+      @Param("segundoApellidoUsuario") String segundoApellidoUsuario,
+      @Param("limit")                  Integer limit,
+      @Param("offset")                 Integer offset
+  );
+
+  @Query(value = "SELECT * FROM listar_temas_activos()", nativeQuery = true)
+  List<Object[]> listarTemasActivos();
+
   @Query(value = "SELECT * FROM listar_temas_finalizados()", nativeQuery = true)
   List<Object[]> listarTemasFinalizados();
 
@@ -188,5 +219,15 @@ List<Object[]> listarTemasPorAsociarV2(@Param("carreraId") Integer carreraId);
   @Query(value = "SELECT * FROM obtener_temas_con_link(:p_exposicion_id)",nativeQuery = true)
   List<TemaConLinkDTO> obtenerTemasConLink(@Param("p_exposicion_id") Integer exposicionId);
 
-
+  @Query(
+    value = "SELECT DISTINCT ON (t.tema_id) t.tema_id, t.titulo, u.nombres, u.primer_apellido, u.segundo_apellido " +
+            "FROM tema t " +
+            "JOIN usuario_tema ut ON ut.tema_id = t.tema_id " +
+            "JOIN usuario u ON u.usuario_id = ut.usuario_id " +
+            "WHERE t.activo = false AND ut.rol_id = 4 " +
+            "ORDER BY t.tema_id, ut.usuario_id " +
+            "LIMIT :limit OFFSET :offset",
+    nativeQuery = true
+  )
+  List<TemaEliminadoDto> listDeletedTopics(@Param("limit") Integer limit, @Param("offset") Integer offset);
 }

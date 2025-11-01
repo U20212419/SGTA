@@ -1,43 +1,41 @@
 "use client";
 
-import React from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-  DialogClose,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { 
-  Loader2, 
-  CalendarDays, 
-  Clock, 
-  User, 
-  MessageSquare, 
-  AlertTriangle, 
-  Briefcase,
-  CheckCircle2,
-  XCircle,
-  HelpCircle,
-  Users as UsersIcon, // Renamed to avoid conflict with User icon
-  Hash, 
-  BookOpen,
-  FileText, // For Reason/Response
-  Info // For general info/details
-} from "lucide-react";
 import { useRequestTerminationDetail } from "@/features/asesores/queries/cessation-request";
-import { 
+import {
   ICessationRequestStatusBackend,
-  ICessationRequestDataViewDetailTransformed,
-  ICessationRequestStudentDetailBackend, // Assuming this type is available
+  ICessationRequestStudentDetailBackend
 } from "@/features/asesores/types/cessation-request";
-import { format, isValid, formatDistanceToNow } from "date-fns";
+import { format, formatDistanceToNow, isValid } from "date-fns";
 import { es } from "date-fns/locale";
+import {
+  AlertTriangle,
+  BookOpen,
+  Briefcase,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  FileText, // Renamed to avoid conflict with User icon
+  Hash,
+  HelpCircle,
+  Loader2,
+  MessageSquare,
+  User,
+  Users as UsersIcon,
+  XCircle
+} from "lucide-react";
+import React from "react";
 
 interface CessationRequestDetailModalProps {
   isOpen: boolean;

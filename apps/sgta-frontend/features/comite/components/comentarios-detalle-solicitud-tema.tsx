@@ -18,12 +18,12 @@ import {
 } from "@/components/ui/select";
 
 const texts = {
-  title: "Comentarios del Comité",
+  title: "Registro de observación",
   description:
-    "Ingrese el tipo de solicitud y un comentario para observar un tema te tesis.",
+    "Ingrese el tipo de observación y un comentario para el tema de tesis.",
   comentario: {
     title: "Comentario",
-    placeholder: "Escriba el comentario de la solicitud aquí ...",
+    placeholder: "Escriba la descripción de la observación aquí ...",
     placeholderSinSolicitud: "Registre un comentario opcional ...",
   },
 };
@@ -51,20 +51,14 @@ export const ComentariosDetalleSolicitudTema: React.FC<
   errorTipoSolicitud,
   comentarioOpcional,
 }) => (
-  <Card>
+  <div>
     {/* Header */}
-    <CardHeader>
-      <CardTitle className="flex items-center gap-2">
-        <MessageSquare className="w-5 h-5" />
-        {texts.title}
-      </CardTitle>
-      <CardDescription>{texts.description}</CardDescription>
-    </CardHeader>
+    
 
-    <CardContent>
+    
       {/* Solicitud Type */}
       <Label htmlFor="tipo-comentario" className="mb-2 block">
-        Tipo de Solicitud
+        Tipo de Observación
       </Label>
       <Select
         defaultValue={"no-enviar"}
@@ -109,7 +103,7 @@ export const ComentariosDetalleSolicitudTema: React.FC<
       {errorComentario && (
         <p className="mt-1 text-sm text-red-600">{errorComentario}</p>
       )}
-    </CardContent>
-  </Card>
+    
+  </div>
 );
 

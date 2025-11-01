@@ -13,6 +13,7 @@ import pucp.edu.pe.sgta.dto.ExposicionNombreDTO;
 import pucp.edu.pe.sgta.dto.ExposicionSinInicializarDTO;
 import pucp.edu.pe.sgta.dto.ListExposicionXCoordinadorDTO;
 import pucp.edu.pe.sgta.dto.UsuarioDto;
+import pucp.edu.pe.sgta.dto.exposiciones.ListExposicionXJuradoDTO;
 import pucp.edu.pe.sgta.service.inter.ExposicionService;
 import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.UsuarioService;
@@ -108,5 +109,13 @@ public class ExposicionController {
                 .headers(headers)
                 .body(archivo); // ✅ Ya no hay error aquí
     }
+
+    @GetMapping("/listarExposicionesPorJurado")
+    public ResponseEntity<List<ListExposicionXJuradoDTO>> listarExposicionesPorJurado(HttpServletRequest request) {
+        String cognitoId = jwtService.extractSubFromRequest(request);
+        UsuarioDto usuario = this.usuarioService.findByCognitoId(cognitoId);
+        return ResponseEntity.ok(exposicionService.listarExposicionesXJurado(usuario.getId()));
+    }
+
 
 }

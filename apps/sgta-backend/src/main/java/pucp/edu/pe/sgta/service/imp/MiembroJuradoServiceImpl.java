@@ -1994,10 +1994,10 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debe indicar la exposición asociada.");
                 }
 
-                ExposicionXTema exposicionXTema = exposicionXTemaRepository.findById(request.getExposicionId())
+                Exposicion exposicion = exposicionRepository.findById(request.getExposicionId())
                                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la exposición indicada."));
 
-                validarEstadoExposicionParaGestion(exposicionXTema);
+                
 
                 Map<String, Object> respuesta = new HashMap<>();
 
@@ -2011,7 +2011,7 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                                                         "No se encontró la disponibilidad indicada."));
 
-                        validarPuedeModificarDisponibilidad(exposicionXTema, disponibilidad);
+                       
 
                         disponibilidad.setActivo(false);
                         disponibilidad.setEstado(DisponibilidadJuradoEstado.INVALIDA);
@@ -2030,8 +2030,8 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                 LocalTime horaFin = request.getHoraFin();
 
                 Optional<DisponibilidadJurado> duplicada = disponibilidadJuradoRepository
-                                .findByJurado_IdAndExposicionXTema_IdAndFechaAndHoraInicioAndHoraFinAndActivoTrue(
-                                                juradoDto.getId(), exposicionXTema.getId(), fecha, horaInicio, horaFin);
+                                .findByJurado_IdAndExposicion_IdAndFechaAndHoraInicioAndHoraFinAndActivoTrue(
+                                                juradoDto.getId(), exposicion.getId(), fecha, horaInicio, horaFin);
 
                 if (request.getDisponibilidadId() != null) {
                         DisponibilidadJurado disponibilidad = disponibilidadJuradoRepository
@@ -2039,9 +2039,9 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                                                         "No se encontró la disponibilidad indicada."));
 
-                        validarPuedeModificarDisponibilidad(exposicionXTema, disponibilidad);
+                        //validarPuedeModificarDisponibilidad(exposicionXTema, disponibilidad);
 
-                        if (!disponibilidad.getExposicionXTema().getId().equals(exposicionXTema.getId())) {
+                        if (!disponibilidad.getExposicion().getId().equals(exposicion.getId())) {
                                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                                                 "La disponibilidad no pertenece a la exposición indicada.");
                         }
@@ -2079,7 +2079,7 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
 
                 DisponibilidadJurado nuevaDisponibilidad = new DisponibilidadJurado();
                 nuevaDisponibilidad.setJurado(jurado);
-                nuevaDisponibilidad.setExposicionXTema(exposicionXTema);
+                nuevaDisponibilidad.setExposicion(exposicion);
                 nuevaDisponibilidad.setFecha(fecha);
                 nuevaDisponibilidad.setHoraInicio(horaInicio);
                 nuevaDisponibilidad.setHoraFin(horaFin);
@@ -2115,6 +2115,23 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                 .toList();
         }
 
+        @Transactional
+        public List<DisponibilidadJuradoDto> listarDisponibilidadesPorJuradoId(Integer usuarioId, Integer exposicionId) {
+                
+
+                List<DisponibilidadJurado> disponibilidades = disponibilidadJuradoRepository
+                                .findByJurado_IdAndExposicion_Id(usuarioId, exposicionId);
+
+                actualizarDisponibilidadesVencidas(disponibilidades);
+
+                Comparator<DisponibilidadJurado> comparator = obtenerComparadorDisponibilidades();
+
+                return disponibilidades.stream()
+                                .sorted(comparator)
+                                .map(DisponibilidadJuradoMapper::toDto)
+                                .toList();
+        }
+
         @Override
         @Transactional
         public List<DisponibilidadJuradoDto> listarDisponibilidadesPorExposicion(String usuarioCognito, Integer exposicionId,
@@ -2130,12 +2147,12 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                                         "Solo los coordinadores pueden consultar las disponibilidades de los jurados.");
                 }
 
-                ExposicionXTema exposicionXTema = exposicionXTemaRepository.findById(exposicionId)
+                Exposicion exposicion = exposicionRepository.findById(exposicionId)
                                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                                                 "No se encontró la exposición indicada."));
 
                 List<DisponibilidadJurado> disponibilidades = disponibilidadJuradoRepository
-                                .findByExposicionXTema_Id(exposicionXTema.getId());
+                                .findByExposicion_Id(exposicion.getId());
 
                 actualizarDisponibilidadesVencidas(disponibilidades);
 

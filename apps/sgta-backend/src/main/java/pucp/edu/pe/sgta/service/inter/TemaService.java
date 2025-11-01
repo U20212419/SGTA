@@ -6,11 +6,13 @@ import pucp.edu.pe.sgta.dto.asesores.TemaConAsesorDto;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 
 import pucp.edu.pe.sgta.dto.exposiciones.ExposicionTemaMiembrosDto;
+import pucp.edu.pe.sgta.dto.temas.SolicitudTemaDto;
 import pucp.edu.pe.sgta.dto.temas.AsignarJuradosResponse;
 import pucp.edu.pe.sgta.dto.temas.TemasComprometidosDto;
 import pucp.edu.pe.sgta.model.Tema;
@@ -128,6 +130,16 @@ public interface TemaService {
 											String comentario,
 											Integer temaId);
 
+	void registrarRevisionComite(String usuarioComiteId,
+									Integer solicitudId,
+									String comentario,
+									OffsetDateTime fechaHoraRegistro);
+
+	List<RevisionComiteDto>listarRevisionesComitePorSolicitud(String usuarioComiteId,
+																Integer solicitudId,
+																Integer limit,
+																Integer offset);
+
 	List<TemaDto> listarTemasLibres(String titulo, Integer limit, Integer offset, String usuarioId, Boolean myOwn);
 
 	void postularTemaLibre(Integer temaId, String tesistaId, String comentario);
@@ -171,6 +183,17 @@ public interface TemaService {
             Integer offset
     ) ;
 
+	List<SolicitudInscripcionTemaDto> listarCompletoSolicitudInscripcionTemas(
+			String titulo,
+            String estadoNombre,
+            Integer carreraId,
+            String nombreUsuario,
+            String primerApellidoUsuario,
+            String segundoApellidoUsuario,
+            Integer limit,
+            Integer offset
+    ) ;
+
 	Integer contarPostuladosAlumnosTemaLibreAsesor(
 			String busqueda,
 			String estado,
@@ -185,6 +208,13 @@ public interface TemaService {
 	List<TemaDto> listarTemasSimilares(Integer temaId);
 
     /**
+     * Lists all active temas by calling the stored procedure listar_temas_activos()
+     *
+     * @return List of TemaDto representing active temas
+     */
+    List<TemaDto> listarTemasActivos();
+
+	/**
      * Lists all finalized temas by calling the stored procedure listar_temas_finalizados()
      *
      * @return List of TemaDto representing finalized temas
@@ -216,6 +246,10 @@ public interface TemaService {
 	String listarSolicitudesConUsuarios(Integer temaId, int offset, int limit);
 
 	String listarSolicitudesPendientesPorUsuario(String usuarioId, int offset, int limit);
+
+	String listAllSolicitudesCambioTemaByUsuario(String usuarioId, int offset, int limit);
+
+	String listarObservacionesAlumnoPendientes(String usuarioId, int temaId);
 
 	/**
 	 * Creates a new tema from OAI record data with FINALIZADO state
@@ -249,4 +283,6 @@ public interface TemaService {
 	List<UsuarioDto> listarProfesoresPorSubareasConMatch(List<Integer> subareaIds);
 	
 	AsignarJuradosResponse asignarJuradosAutomatico(List<Integer> temaIds);
+
+	List<TemaEliminadoDto> listDeletedTopics(Integer limit, Integer offset);
 }

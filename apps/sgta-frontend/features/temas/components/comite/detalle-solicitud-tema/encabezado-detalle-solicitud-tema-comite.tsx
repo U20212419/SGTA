@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { joinUsers } from "@/lib/temas/lib";
 import clsx from "clsx";
-import { ArrowLeft, Calendar, Clock, User } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, MessageSquare, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SolicitudPendiente } from "../../../types/solicitudes/entities";
@@ -18,13 +18,13 @@ const texts = {
 
 interface EncabezadoDetalleSolicitudTemaProps {
   solicitud: SolicitudPendiente;
+  revisionQuantity: string;
 }
 
-export const EncabezadoDetalleSolicitudTema: React.FC<
+export const EncabezadoDetalleSolicitudTemaComite: React.FC<
   EncabezadoDetalleSolicitudTemaProps
-> = ({ solicitud }) => {
+> = ({ solicitud, revisionQuantity }) => {
   const router = useRouter();
-
   return (
     <Card>
       <CardHeader>
@@ -39,7 +39,7 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
         <div className="space-y-4">
           <div>
             <CardTitle className="text-2xl font-bold text-[#042354] mb-1.5">
-              {solicitud.tema.titulo}
+              {solicitud.tipo}
             </CardTitle>
             {/* Badges */}
             <div className="flex gap-1.5">
@@ -57,6 +57,12 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
                 # {solicitud.tema.id}
               </Badge>
             </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+            <span className="flex items-center gap-1">
+                <MessageSquare className="size-4" />
+                {`${revisionQuantity} revisiones`}
+              </span>
           </div>
           <div className="grid md:grid-cols-3 gap-4 text-sm">
             {/* Students */}

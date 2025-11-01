@@ -1,7 +1,7 @@
 import { Carrera, Tema } from "@/features/temas/types/temas/entidades";
 import axiosInstance from "@/lib/axios/axios-instance";
 import { EstadoTemaNombre } from "../temas/enums";
-import { TemaSimilar } from "./entities";
+import { SolicitudDetalle, SolicitudInscripcionTema, SolicitudTema, TemaSimilar } from "./entities";
 
 /**
  * 1) Obtener las carreras (y el ID implícito del usuario) de un miembro del comité
@@ -60,6 +60,33 @@ export async function listarTemasPorCarrera(
   return data;
 }
 
+export async function listarSolicitudesInscripcionTemasPorCarrera(
+  carreraId: number,
+  estado: EstadoTemaNombre,
+  limit: number = 100,
+  offset: number = 0,
+  titulo?: string,
+  user?: {
+    nombreUsuario?: string;
+    primerApellidoUsuario?: string;
+    segundoApellidoUsuario?: string;
+  },
+): Promise<SolicitudInscripcionTema[]> {
+  const { data } = await axiosInstance.get<SolicitudInscripcionTema[]>("/temas/filtradoCompletoSolicitudInscripcionTemas", {
+    params: {
+      titulo: titulo ?? "",
+      estadoNombre: estado,
+      carreraId,
+      nombreUsuario: user?.nombreUsuario ?? "",
+      primerApellidoUsuario: user?.primerApellidoUsuario ?? "",
+      segundoApellidoUsuario: user?.segundoApellidoUsuario ?? "",
+      limit,
+      offset,
+    },
+  });
+  return data;
+}
+
 // Get tamaño
 export async function lenTemasPorCarrera(
   carreraId: number,
@@ -67,6 +94,15 @@ export async function lenTemasPorCarrera(
 ): Promise<number> {
   const temas = await listarTemasPorCarrera(carreraId, estado, 2000, 0); // TODO: Debe traer un number
   return temas.length;
+}
+
+// Get tamaño
+export async function lenSolicitudesInscripcionTemasPorCarrera(
+  carreraId: number,
+  estado: EstadoTemaNombre,
+): Promise<number> {
+  const solicitudesInscripcionTema = await listarSolicitudesInscripcionTemasPorCarrera(carreraId, estado, 2000, 0);
+  return solicitudesInscripcionTema.length;
 }
 
 /**
@@ -167,6 +203,38 @@ export async function crearSolicitudCambioTitulo(
   });
 }
 
+/**
+ * 8) Crear registro de revision
+ *    POST /temas/revisionComite/{solicitudId}
+ *    body: { revisionComite: { comentario: string } }
+ */
+export async function registrarComentarionComite(
+  solicitudId: number,
+  comentario: string,
+): Promise<void> {
+  const fechaHoraRegistro = new Date().toISOString(); 
+  await axiosInstance.post(`/temas/revisionComite/${solicitudId}`, {
+    revisionComite: {
+      comentario,
+      fechaHoraRegistro
+    },
+  });
+}
+
+/**
+ * Obtener revisiones de una solicitud
+ * GET /temas/{temaId}/similares
+ */
+export async function fetchRevisionesSolicitud(
+  solicitudId: number,
+): Promise<TemaSimilar[]> {
+  const { data } = await axiosInstance.get<TemaSimilar[]>(
+    `/temas/listaRevisionesComitePorSolicitud/${solicitudId}`,
+  );
+  return data;
+}
+
+
 export async function fetchSolicitudesDeTema(
   temaId: number,
   offset: number = 0,
@@ -183,13 +251,49 @@ export async function fetchSolicitudesDeTema(
   }
 }
 
+export async function fetchSolicitudInscripcionByTema(
+  temaId: number
+): Promise<SolicitudTema | null> {
+  try {
+    const data = await axiosInstance.get(`/solicitudes/solicitudInscripcionByTema/${temaId}`);
+    const dataArray =  data?.data?.changeRequests;
+    if (dataArray?.length) {
+      return dataArray[0];
+    }
+    else{
+      return null;
+    }
+  } catch (error) {
+    console.error("Error al obtener la solicitud de inscripcion:", error);
+    throw error;
+  }
+}
+
+export async function fetchInformationSolicitudTema(
+  solicitudId: number
+): Promise<SolicitudDetalle | null> {
+  try {
+    const data = await axiosInstance.get(`/solicitudes/consultarInformacionSolicitudTemaPorSolicitud//${solicitudId}`);
+    const dataArray =  data?.data?.changeRequests;
+    if (dataArray?.length) {
+      return dataArray[0];
+    }
+    else{
+      return null;
+    }
+  } catch (error) {
+    console.error("Error al obtener la solicitud de inscripcion:", error);
+    throw error;
+  }
+}
+
 export async function fetchTodasSolicitudesPendientes(
   offset: number = 0,
   limit: number = 100,
 ) {
   try {
     const { data } = await axiosInstance.get(
-      "/temas/TodasSolicitudesPendientes",
+      "/temas/listSolicitudesCambioTema",
       {
         params: { offset, limit },
       },

@@ -1,36 +1,34 @@
 // src/features/asesores/components/cessation-request/list-approved-rejected-requests.tsx
 // (Assuming this is the correct path based on Page.tsx)
 
-import React from "react";
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell,
-} from "@/components/ui/table";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
-  ICessationRequestHistoryTableProps,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
   ICessationRequestDataTransformed,
+  ICessationRequestHistoryTableProps,
   ICessationRequestStatusBackend, // For status badge config
 } from "@/features/asesores/types/cessation-request";
-import { format, isValid, formatDistanceToNow } from "date-fns"; // Updated import
-import { es } from "date-fns/locale";
-import { 
-    Eye, 
-    UserCircle2, 
-    Users, 
-    CalendarDays, 
-    Clock, 
-    CheckCircle2, 
-    XCircle, 
-    HelpCircle 
-} from "lucide-react";
 import { cn } from "@/lib/utils"; // For conditional class names
+import { format, formatDistanceToNow, isValid } from "date-fns"; // Updated import
+import { es } from "date-fns/locale";
+import {
+  CheckCircle2,
+  Clock,
+  Eye,
+  HelpCircle,
+  Users,
+  XCircle
+} from "lucide-react";
+import React from "react";
 
 // Helper to get relative time
 const getRelativeTime = (date: Date | null | undefined): string | null => {

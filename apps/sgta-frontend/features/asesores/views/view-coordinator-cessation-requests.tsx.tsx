@@ -20,6 +20,7 @@ import { Loader2 } from "lucide-react";
 import ApproveCessationModal from "@/features/asesores/components/cessation-request/modals/ApproveCessationModal"; // NUEVO - Ajusta la ruta
 import CessationRequestDetailModal from "@/features/asesores/components/cessation-request/modals/CessationRequestDetailModal"; // Ajusta la ruta
 import RejectCessationModal from "@/features/asesores/components/cessation-request/modals/RejectCessationModal"; // Ajusta la ruta
+import { usePathname, useRouter } from "next/navigation";
 import ReassignAdvisorModal from "../components/cessation-request/modals/ReassignAdvisorModal";
 // import ReassignAdvisorModal from "@/features/asesores/components/cessation-request/modals/ReassignAdvisorModal"; // NUEVO (comentado por ahora)
 
@@ -45,6 +46,9 @@ const Page = () => {
     setStatusTabFilter,
     setFullNameEmailPage,
   } = useCessationRequestSearchCriteriaStore();
+  
+  const router = useRouter();
+  const pathname = usePathname();
 
   const initialModalState: ModalState = {
     id: null,
@@ -158,14 +162,16 @@ const Page = () => {
                 requests={cessationListData.requestTermmination}
                 onApprove={(requestId) => setModalController({ id: requestId, option: "accept", openModal: true, requestData: undefined })}
                 onReject={(requestId) => setModalController({ id: requestId, option: "denny", openModal: true, requestData: undefined })}
-                onViewDetails={(requestId) => setModalController({ id: requestId, option: "detail", openModal: true, requestData: undefined })}
+                //onViewDetails={(requestId) => setModalController({ id: requestId, option: "detail", openModal: true, requestData: undefined })}
+                onViewDetails={(requestId) => { router.push(`${pathname}/${requestId}`); }}
               />
             );
           } else { // status === "history"
             return (
               <CessationRequestHistoryTable
                 requests={cessationListData.requestTermmination}
-                onViewDetails={(requestId) => setModalController({ id: requestId, option: "detail", openModal: true, requestData: undefined })}
+                //onViewDetails={(requestId) => setModalController({ id: requestId, option: "detail", openModal: true, requestData: undefined })}
+                onViewDetails={(requestId) => { router.push(`${pathname}/${requestId}`); }}
               />
             );
           }

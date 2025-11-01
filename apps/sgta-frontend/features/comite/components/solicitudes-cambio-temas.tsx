@@ -10,12 +10,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Search } from "lucide-react";
-import { useState } from "react";
-import { SolicitudesTableGeneral } from "../components/coordinador/table-solicitudes-general";
+import { useEffect, useState } from "react";
+import { SolicitudesTableGeneral } from "../../temas/components/coordinador/table-solicitudes-general";
 import {
   SolicitudGeneral,
   SolicitudState,
-} from "../types/solicitudes/entities";
+} from "../../temas/types/solicitudes/entities";
+import { fetchTodasSolicitudesPendientes } from "@/features/temas/types/solicitudes/data";
 
 const viewTexts = {
   searchbar: {
@@ -25,35 +26,57 @@ const viewTexts = {
 
 const stateTexts = {
   PENDIENTE: {
-    title: "Pendientes",
-    description: "Pendientes",
+    title: "Solicitudes Pendientes",
+    description: "Solicitudes de cambio en tema que requieren aprobación",
     label: "Pendientes",
-  },
-  RECHAZADA: {
-    title: "Rechazados",
-    description: "Rechazados",
-    label: "Rechazados",
   },
   ACEPTADA: {
     title: "Aceptados",
-    description: "Aceptados",
+    description: "Solicitudes de cambios en tema que fueron aprobadas",
     label: "Aceptados",
   },
+  RECHAZADA: {
+    title: "Solicitudes rechazadas",
+    description: "Solicitudes de cambios en tema que fueron rechazadas",
+    label: "Rechazados",
+  },
+  
 };
 
+type RolSolicitud = "coordinador" | "comite";
 interface SolicitudesPendientesProps {
-  readonly solicitudes: SolicitudGeneral[];
-  readonly state: SolicitudState;
-  readonly setState: React.Dispatch<React.SetStateAction<SolicitudState>>;
+  readonly roleName: RolSolicitud;
 }
 
-export default function SolicitudesPendientesGeneral({
-  solicitudes,
-  state,
-  setState,
+export default function SolicitudesCambioTemas({
+  
+  roleName,
 }: SolicitudesPendientesProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(false);
+  const [solicitudesGenerales, setSolicitudesGenerales] = useState<SolicitudGeneral[]>([]);
+  // General Solicitudes
+  const [state, setState] = useState<SolicitudState>("PENDIENTE");
+
+  useEffect(() => {
+    async function fetchSolicitudesGenerales(
+        offset: number = 0,
+        limit: number = 100,
+      ) {
+        try {
+          setLoading(true);
+          const data = await fetchTodasSolicitudesPendientes(offset, limit);
+          setSolicitudesGenerales(data);
+        } catch (error) {
+          console.error("Error al obtener las solicitudes:", error);
+          throw error;
+        } finally{
+          setLoading(false);
+        }
+    }
+    fetchSolicitudesGenerales();
+  }, [state]);
+
 
   // Get Texts
   return (
@@ -103,11 +126,12 @@ export default function SolicitudesPendientesGeneral({
         {/* Body */}
         <CardContent>
           <SolicitudesTableGeneral
-            solicitudes={solicitudes.filter(
+            solicitudes={solicitudesGenerales.filter(
               (s) => s.estado_solicitud === state,
             )}
             loading={loading}
             searchQuery={searchQuery}
+            roleName={roleName}
           />
         </CardContent>
       </Card>

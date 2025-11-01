@@ -35,7 +35,7 @@ import {
 import { useToast } from "@/components/ui/use-toast";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { listarDisponibilidadesJurado, registrarDisponibilidadJurado } from "@/features/jurado/services/disponibilidad-service";
-import { getExposicionesJurado } from "@/features/jurado/services/jurado-service";
+import { listarExposicionesPorJurado ,ExposicionPorJurado } from "@/features/jurado/services/disponibilidad-service";
 import { DisponibilidadJurado } from "@/features/jurado/types/disponibilidad.types";
 import { ExposicionJurado } from "@/features/jurado/types/jurado.types";
 
@@ -54,7 +54,7 @@ const formSchema = z
 type FormValues = z.infer<typeof formSchema>;
 
 const DisponibilidadJuradoPage = () => {
-  const [exposiciones, setExposiciones] = useState<ExposicionJurado[]>([]);
+  const [exposiciones, setExposiciones] = useState<ExposicionPorJurado[]>([]);
   const [disponibilidades, setDisponibilidades] = useState<
     DisponibilidadJurado[]
   >([]);
@@ -89,7 +89,7 @@ const DisponibilidadJuradoPage = () => {
       setIsLoading(true);
       try {
         const [exposicionesData] = await Promise.all([
-          idToken ? getExposicionesJurado(idToken) : Promise.resolve([]),
+          idToken ? listarExposicionesPorJurado(idToken) : Promise.resolve([]),
         ]);
 
         setExposiciones(exposicionesData);
@@ -143,15 +143,13 @@ const DisponibilidadJuradoPage = () => {
   };
 
   const exposicionesOrdenadas = useMemo(() => {
-    return [...exposiciones].sort(
-      (a, b) => a.fechahora.getTime() - b.fechahora.getTime(),
-    );
+  return [...exposiciones].sort((a, b) => a.nombre.localeCompare(b.nombre));
   }, [exposiciones]);
 
   const exposicionPorId = useMemo(() => {
-    const map = new Map<number, ExposicionJurado>();
+    const map = new Map<number, ExposicionPorJurado>();
     exposiciones.forEach((expo) => {
-      map.set(expo.id_exposicion, expo);
+      map.set(expo.exposicionId, expo);
     });
     return map;
   }, [exposiciones]);
@@ -210,10 +208,10 @@ const DisponibilidadJuradoPage = () => {
                     <SelectContent>
                       {exposicionesOrdenadas.map((expo) => (
                         <SelectItem
-                          key={expo.id_exposicion}
-                          value={String(expo.id_exposicion)}
+                          key={expo.exposicionId}
+                          value={String(expo.exposicionId)}
                         >
-                          {expo.nombre_exposicion || expo.titulo}
+                          {expo.nombre || expo.cicloNombre}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -330,7 +328,7 @@ const DisponibilidadJuradoPage = () => {
                   return (
                     <TableRow key={disponibilidad.id}>
                       <TableCell>
-                        {expo?.nombre_exposicion || expo?.titulo || "-"}
+                        {expo?.nombre || "-"}
                       </TableCell>
                       <TableCell>{formatFecha(disponibilidad.fecha)}</TableCell>
                       <TableCell>{formatHora(disponibilidad.horaInicio)}</TableCell>

@@ -12,14 +12,13 @@ import {
 import CessationRequestPagination from "@/features/asesores/components/cessation-request/pagination-cessation-request";
 import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
-import { SolicitudesTable } from "../components/coordinador/table-solicitudes-pagination";
-import { pageTemasTexts } from "../types/solicitudes/constants";
-import { PagesList } from "../types/solicitudes/entities";
-import { getSolicitudFromTema } from "../types/solicitudes/lib";
-import { Tema } from "../types/temas/entidades";
-import { EstadoTemaNombre } from "../types/temas/enums";
+import { pageSolicitudesInscripcionTemaTexts } from "../../temas/types/solicitudes/constants";
+import { SolicitudInscripcionTema, SolicitudInscripcionTemasPagesList } from "../../temas/types/solicitudes/entities";
+import { EstadoTemaNombre } from "../../temas/types/temas/enums";
+import { SolicitudesInscripcionTemaTable } from "./table-solicitudes-pagination";
+import { rolSolicitudTema } from "../dtos/RolSolicitudTemaDto";
 
-interface SolicitudesPendientesProps {
+interface SolicitudesInscripcionTemasProps {
   readonly fetchAllPagesState: (
     state: EstadoTemaNombre,
     current?: number,
@@ -28,38 +27,40 @@ interface SolicitudesPendientesProps {
   readonly estadoTema: EstadoTemaNombre;
   readonly handleTabChange: (state: EstadoTemaNombre) => void;
   readonly loading: boolean;
-  readonly getPage: (pagesList: PagesList, state: EstadoTemaNombre) => Tema[];
-  readonly temas: PagesList;
+  readonly getPage: (pagesList: SolicitudInscripcionTemasPagesList, state: EstadoTemaNombre) => SolicitudInscripcionTema[];
+  readonly solicitudesInscripcionTema: SolicitudInscripcionTemasPagesList;
   readonly getTotalPages: (
-    pagesList: PagesList,
+    pagesList: SolicitudInscripcionTemasPagesList,
     state: EstadoTemaNombre,
   ) => number;
   readonly handlePageChange: (page: number) => void;
   readonly limit: number;
+  readonly rolename: rolSolicitudTema;
 }
 
-export default function SolicitudesPendientes({
+export default function SolicitudesInscripcionTemas({
   fetchAllPagesState,
   estadoTema,
   handleTabChange,
   loading,
   getPage,
-  temas,
+  solicitudesInscripcionTema,
   getTotalPages,
   handlePageChange,
   limit,
-}: SolicitudesPendientesProps) {
+  rolename
+}: SolicitudesInscripcionTemasProps) {
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
-    if (!temas[estadoTema] || temas[estadoTema].totalCounts === 0) {
+    if (!solicitudesInscripcionTema[estadoTema] || solicitudesInscripcionTema[estadoTema].totalCounts === 0) {
       fetchAllPagesState(estadoTema);
     }
-  }, []);
+  }, [estadoTema, fetchAllPagesState, solicitudesInscripcionTema]);
 
   // Get Texts
   const { title, description } =
-    pageTemasTexts.states[estadoTema as keyof typeof pageTemasTexts.states];
+    pageSolicitudesInscripcionTemaTexts.states[estadoTema as keyof typeof pageSolicitudesInscripcionTemaTexts.states];
   return (
     <div className="space-y-8 mt-4 flex flex-col overflow-auto">
       <div className="flex flex-col md:flex-row gap-4 items-start md:items-center">
@@ -72,7 +73,7 @@ export default function SolicitudesPendientes({
             <SelectValue placeholder="Selecciona estado" />
           </SelectTrigger>
           <SelectContent>
-            {Object.entries(pageTemasTexts.states).map(([key, estado]) => (
+            {Object.entries(pageSolicitudesInscripcionTemaTexts.states).map(([key, estado]) => (
               <SelectItem key={key} value={key}>
                 {estado.label}
               </SelectItem>
@@ -84,7 +85,7 @@ export default function SolicitudesPendientes({
         <div className="relative w-full md:flex-1">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder={pageTemasTexts.searhbar.placeholder}
+            placeholder={pageSolicitudesInscripcionTemaTexts.searhbar.placeholder}
             className="pl-8 w-full"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -102,28 +103,24 @@ export default function SolicitudesPendientes({
           </div>
           {/* Pagination */}
           <div>
-            {temas[estadoTema] && (
+            {solicitudesInscripcionTema[estadoTema] && (
               <CessationRequestPagination
-                currentPage={temas[estadoTema].current}
-                totalPages={getTotalPages(temas, estadoTema)}
+                currentPage={solicitudesInscripcionTema[estadoTema].current}
+                totalPages={getTotalPages(solicitudesInscripcionTema, estadoTema)}
                 onPageChange={handlePageChange}
               />
             )}
           </div>
         </CardHeader>
-
+        
+        
         {/* Solicitudes */}
         <CardContent>
-          <SolicitudesTable
-            solicitudes={Object.values(temas[estadoTema]?.pages || [])
-              .flat()
-              .map((p) => getSolicitudFromTema(p, p.id))}
-            page={getPage(temas, estadoTema).map((p) =>
-              getSolicitudFromTema(p, p.id),
-            )}
+          <SolicitudesInscripcionTemaTable
+            solicitudes={getPage(solicitudesInscripcionTema, estadoTema)}
             isLoading={loading}
             searchQuery={searchQuery}
-            limit={limit}
+            rolename={rolename}
           />
         </CardContent>
       </Card>

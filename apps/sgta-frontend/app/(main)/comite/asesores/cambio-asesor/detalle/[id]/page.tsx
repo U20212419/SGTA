@@ -7,7 +7,7 @@ const Page: React.FC = () => {
   const params = useParams();
   const id = params?.id ? Number(params.id) : null;
 
-  return <SolicitudDetalle rol="coordinador" idSolicitud={id} />;
+  return <SolicitudDetalle rol="comite" idSolicitud={id} />;
 };
 
 export default Page;

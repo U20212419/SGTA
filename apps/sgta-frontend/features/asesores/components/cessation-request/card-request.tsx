@@ -1,28 +1,25 @@
 // src/features/asesores/components/cessation-request/card-request.tsx
 "use client";
 
-import React, { useState } from "react";
-import { format, isValid, formatDistanceToNow } from "date-fns"; // Updated imports
+import { format, formatDistanceToNow, isValid } from "date-fns"; // Updated imports
 import { es } from "date-fns/locale";
 import {
-  Check,
-  X,
   CalendarDays,
-  // Clock, // Replaced by relative time, or can be used for resolution time if needed
-  User as UserIcon, // Renamed to avoid conflict if User component is imported
-  Users as UsersGroupIcon, // For multiple students
-  Briefcase,
-  Eye,
-  MessageSquare, // For reason
+  Check, // For reason
   ChevronDown, // For "Show More"
-  ChevronUp,   // For "Show Less"
+  ChevronUp,
+  Eye,
+  MessageSquare, // Renamed to avoid conflict if User component is imported
+  Users as UsersGroupIcon,
+  X
 } from "lucide-react";
+import React, { useState } from "react";
 
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card";
-import { ICessationRequestCardProps, ICessationRequestStatusBackend, ICessationRequestEstudianteBackend } from "@/features/asesores/types/cessation-request"; // Ensure ICessationRequestEstudianteBackend is available or adjust as needed
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { ICessationRequestCardProps, ICessationRequestStatusBackend } from "@/features/asesores/types/cessation-request"; // Ensure ICessationRequestEstudianteBackend is available or adjust as needed
 import { cn } from "@/lib/utils"; // For conditional class names
 
 // Helper to get relative time
@@ -172,21 +169,28 @@ const CessationRequestCard: React.FC<ICessationRequestCardProps> = ({
                 Detalles
               </Button>
             )}
-            <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={onReject} 
-                className="w-full sm:w-auto text-red-600 border-red-300 hover:bg-red-50 hover:border-red-400 hover:text-red-700"
-            >
-              <X size={16} className="mr-1.5" /> Rechazar
-            </Button>
-            <Button 
-                size="sm" 
-                onClick={onApprove} 
-                className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white"
-            >
-              <Check size={16} className="mr-1.5" /> Aprobar
-            </Button>
+            {
+              !!request.coordinator && (
+                <>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={onReject} 
+                    className="w-full sm:w-auto text-red-600 border-red-300 hover:bg-red-50 hover:border-red-400 hover:text-red-700"
+                  >
+                    <X size={16} className="mr-1.5" /> Rechazar
+                  </Button>
+                  <Button 
+                      size="sm" 
+                      onClick={onApprove} 
+                      className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white"
+                  >
+                    <Check size={16} className="mr-1.5" /> Aprobar
+                  </Button>
+                </>
+              )
+            }
+            
           </>
         )}
         

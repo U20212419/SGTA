@@ -31,19 +31,22 @@ interface SolicitudApiResponse {
   usuarios: UsuarioSolicitud[];
 }
 
-export function ObservacionesAlumnoView() {
+interface ObservacionesAlumnoViewInteface{
+  temaId: number;
+}
+
+export function ObservacionesAlumnoView({ temaId }: ObservacionesAlumnoViewInteface) {
   const router = useRouter();
   const { idToken } = useAuthStore();
   const [observaciones, setObservaciones] = useState<ObservacionV2[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const temaId = 1; 
 
   useEffect(() => {
     const fetchObservaciones = async () => {
       try {
         const res = await axiosInstance.get(
-          `/temas/TodasSolicitudesPendientes?offset=0&limit=100`
+          "/temas/TodasSolicitudesPendientes?offset=0&limit=100"
         );
         const data: SolicitudApiResponse[] = res.data;
         const observaciones = data

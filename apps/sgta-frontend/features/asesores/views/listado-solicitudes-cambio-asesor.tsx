@@ -17,7 +17,7 @@ import { SolicitudCambioAsesorResumen } from "../types/cambio-asesor/entidades";
 import { formatFecha } from "../utils/date-functions";
 
 interface ListadoSolicitudesCambioAsesorProps {
-  rol: "asesor" | "coordinador" | "alumno";
+  rol: "asesor" | "coordinador" | "alumno" | "comite";
 }
 
 export default function ListadoSolicitudesCambioAsesor(
@@ -41,6 +41,8 @@ export default function ListadoSolicitudesCambioAsesor(
       case "alumno":
         return "REMITENTE";
       case "coordinador":
+        return "DESTINATARIO";
+      case "comite":
         return "DESTINATARIO";
       case "asesor":
         return "ASESOR_ENTRADA";
@@ -94,7 +96,7 @@ export default function ListadoSolicitudesCambioAsesor(
           );
           setSolicitudes(data);
         }
-        if (rol === "coordinador") {
+        if (["coordinador", "comite"].includes(rol)) {
           const data = await getResumenesSolicitudCambioAsesorCoordinador();
           setSolicitudes(data);
         }
@@ -125,6 +127,8 @@ export default function ListadoSolicitudesCambioAsesor(
         return "/alumno/solicitudes-academicas/cambio-asesor/mis-solicitudes/detalle/";
       case "coordinador":
         return "/coordinador/asesores/cambio-asesor/detalle/";
+      case "comite":
+        return "/comite/asesores/cambio-asesor/detalle/";
       case "asesor":
         return "/asesor/asesores/cambio-asesor/detalle/";
       default:

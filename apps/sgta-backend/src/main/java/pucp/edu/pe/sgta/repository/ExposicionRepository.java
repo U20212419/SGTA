@@ -68,4 +68,8 @@ public interface ExposicionRepository extends JpaRepository<Exposicion, Integer>
     @Query(value = "SELECT asociar_temas_a_exposicion(:exposicionId, :etapaFormativaXCicloId)", nativeQuery = true)
     void asociarTemasAExposicion(@Param("exposicionId") Integer exposicionId,
             @Param("etapaFormativaXCicloId") Integer etapaFormativaXCicloId);
+
+    @Query(value = "SELECT * FROM listar_exposiciones_por_jurado(:usuarioId)", nativeQuery = true)
+    List<Object[]> listarExposicionesXJurado(@Param("usuarioId") Integer usuarioId);
+
 }

@@ -25,11 +25,11 @@ export const tableTexts = {
   [EstadoTemaNombre.PROPUESTO_GENERAL]: {
     title: "Temas de interés",
     description: "Temas de tesis que has marcado como interesantes",
-    tabLabel: "Interesante",
+    tabLabel: "Interesado",
     show: true,
   },
   [EstadoTemaNombre.PAUSADO]: {
-    title: "Temas de interés",
+    title: "Temas pausados",
     description: "Temas de tesis que has marcado como pausado",
     tabLabel: "Pausado",
     show: true,
