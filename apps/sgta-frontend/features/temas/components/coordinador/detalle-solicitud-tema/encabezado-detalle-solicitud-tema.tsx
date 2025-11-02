@@ -1,14 +1,14 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { joinUsersSolicitudesDetalle } from "@/lib/temas/lib";
+import { joinUsersSolicitudesDetalle } from "@/features/comite/lib/lib";
 import clsx from "clsx";
 import { ArrowLeft, Calendar, Clock, User } from "lucide-react";
 import Link from "next/link";
 
 import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
 import { SolicitudDetalle } from "../../../types/solicitudes/entities";
-import { mapEstadoSolToClassName } from "../../../types/solicitudes/lib";
+import { mapStyleEstadoInscripcionTemaSolicitud } from "../../../types/solicitudes/lib";
 
 const texts = {
   backButton: "Volver a solicitudes",
@@ -46,7 +46,7 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
                 variant="outline"
                 className={clsx(
                   "flex items-center gap-1",
-                  mapEstadoSolToClassName(solicitud.estadoTema as EstadoTemaNombre),
+                  mapStyleEstadoInscripcionTemaSolicitud(solicitud.estadoTema as EstadoTemaNombre),
                 )}
               >
                 <Clock className="w-4 h-4" />

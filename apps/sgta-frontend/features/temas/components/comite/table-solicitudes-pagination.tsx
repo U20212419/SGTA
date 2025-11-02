@@ -23,6 +23,7 @@ import { Eye, SquarePen } from "lucide-react";
 import Link from "next/link";
 import { SolicitudPendiente } from "../../types/solicitudes/entities";
 import { EstadoTemaNombre } from "../../types/temas/enums";
+import { mapStyleEstadoInscripcionTemaSolicitud } from "../../types/solicitudes/lib";
 
 export interface SolicitudesTableProps {
   readonly solicitudes: readonly SolicitudPendiente[];
@@ -108,7 +109,7 @@ export function SolicitudesTable({
         <TableCell>
           <Badge
             variant="outline"
-            className={mapEstadoSolToClassName(sol.estado)}
+            className={mapStyleEstadoInscripcionTemaSolicitud(sol.estado)}
           >
             {titleCase(sol.estado)}
           </Badge>

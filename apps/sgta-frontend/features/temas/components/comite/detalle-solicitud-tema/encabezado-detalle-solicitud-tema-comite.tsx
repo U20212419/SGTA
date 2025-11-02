@@ -7,7 +7,7 @@ import { ArrowLeft, Calendar, Clock, MessageSquare, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SolicitudPendiente } from "../../../types/solicitudes/entities";
-import { mapEstadoSolToClassName } from "../../../types/solicitudes/lib";
+import { mapStyleEstadoInscripcionTemaSolicitud } from "../../../types/solicitudes/lib";
 
 const texts = {
   backButton: "Volver a solicitudes",
@@ -47,7 +47,7 @@ export const EncabezadoDetalleSolicitudTemaComite: React.FC<
                 variant="outline"
                 className={clsx(
                   "flex items-center gap-1",
-                  mapEstadoSolToClassName(solicitud.estado),
+                  mapStyleEstadoInscripcionTemaSolicitud(solicitud.estado),
                 )}
               >
                 <Clock className="w-4 h-4" />

@@ -284,6 +284,7 @@ export default function DetalleSolicitudesComitePage({
               revissions={revisions}
               setUpdateRevissions={setUpdateRevissions}
               canRegisterComment={solicitud.estado.includes("PENDIENTE")}
+              loadingRevissions={loadingRevissions}
             />
           </div>
 

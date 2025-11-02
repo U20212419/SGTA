@@ -108,7 +108,7 @@ export default function SolicitudDetalle({
           setUpdateRevissions(false);
         }
   }
-    loadRevissions(idSolicitud, 0, 100);
+    loadRevissions(idSolicitud!, 0, 100);
   }, [setLoadingRevissions, idSolicitud, updateRevissions, setUpdateRevissions]);
 
   const loadUsuarioId = async () => {
@@ -799,10 +799,11 @@ export default function SolicitudDetalle({
           onEnviarRecordatorio={handleEnviarRecordatorio}
         />
         <RevisionesComiteSolicitud
-          solicitudId={idSolicitud}
+          solicitudId={idSolicitud!}
           revissions={revisions}
           setUpdateRevissions={setUpdateRevissions}
           canRegisterComment={solicitudData?.estadoGlobal.includes("PENDIENTE") ?? false}
+          loadingRevissions={loadingRevissions}
         />
       </div>
     </div>
