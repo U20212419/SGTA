@@ -87,7 +87,7 @@ export function mapNameEstadoTemaToEstadoSolicitudInscripcionTema(estadoTema: st
 }
 
 
-export function mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(estadoTema: EstadoTemaNombre,  estadoSolicitud: SolicitudStatus, wasObservationCommentRegistered: boolean): EstadoSolicitudInscripcionTema {
+export function mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(estadoSolicitud: SolicitudStatus, wasObservationCommentRegistered: boolean): EstadoSolicitudInscripcionTema {
   switch (estadoSolicitud) {
     case SolicitudStatus.ACEPTADA:
       return EstadoSolicitudInscripcionTema.ACEPTADA;
@@ -106,7 +106,20 @@ export function mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema
   }
 }
 
-export function mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(estadoTema: EstadoTemaNombre, estadoSolicitud: SolicitudStatus, wasObservationCommentRegistered: boolean): string {
+export function mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudCambioTema(estadoSolicitud: SolicitudStatus): EstadoSolicitudInscripcionTema {
+  switch (estadoSolicitud) {
+    case SolicitudStatus.ACEPTADA:
+      return EstadoSolicitudInscripcionTema.ACEPTADA;
+    case SolicitudStatus.RECHAZADA:
+      return EstadoSolicitudInscripcionTema.RECHAZADA;
+    case SolicitudStatus.PENDIENTE:
+        return EstadoSolicitudInscripcionTema.PENDIENTE;
+    default:
+      return EstadoSolicitudInscripcionTema.PENDIENTE;
+  }
+}
+
+export function mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(estadoSolicitud: SolicitudStatus, wasObservationCommentRegistered: boolean): string {
   const stylePendienteStatus: string = "bg-purple-100 text-purple-800 hover:bg-purple-100";
   const styleObservadoStatus: string = "bg-yellow-100 text-yellow-800 hover:bg-yellow-100";
   const styleAceptadoStatus: string = "bg-green-100 text-green-800 hover:bg-green-100";
@@ -125,6 +138,22 @@ export function mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTem
     case SolicitudStatus.PENDIENTE:
       return stylePendienteStatus;
 
+    default:
+      return stylePendienteStatus;
+  }
+}
+
+export function mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudCambioTema(estadoSolicitud: SolicitudStatus): string {
+  const stylePendienteStatus: string = "bg-purple-100 text-purple-800 hover:bg-purple-100";
+  const styleAceptadoStatus: string = "bg-green-100 text-green-800 hover:bg-green-100";
+  const styleRechazadoStatus: string = "bg-red-100 text-red-800 hover:bg-red-100";
+  switch (estadoSolicitud) {
+    case SolicitudStatus.ACEPTADA:
+      return styleAceptadoStatus;
+    case SolicitudStatus.RECHAZADA:
+      return styleRechazadoStatus;
+    case SolicitudStatus.PENDIENTE:
+      return stylePendienteStatus;
     default:
       return stylePendienteStatus;
   }

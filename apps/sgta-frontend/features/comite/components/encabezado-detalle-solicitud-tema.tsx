@@ -7,7 +7,7 @@ import Link from "next/link";
 
 import { joinUsersSolicitudesDetalle } from "@/features/comite/lib/lib";
 import { SolicitudDetalle, SolicitudStatus, SolicitudType } from "@/features/temas/types/solicitudes/entities";
-import { mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema, mapNameSolicitudTemaDetalleHeader, mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema } from "@/features/temas/types/solicitudes/lib";
+import { mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudCambioTema, mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema, mapNameSolicitudTemaDetalleHeader, mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudCambioTema, mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema } from "@/features/temas/types/solicitudes/lib";
 import { titleCase } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
@@ -52,11 +52,17 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
                 variant="outline"
                 className={clsx(
                   "flex items-center gap-1",
-                  mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(solicitud.estadoTema, solicitud.estadoSolicitud, (solicitud.observacionSolicitud?.trim() || "") !== "")
+                  solicitud.tipoSolicitud === SolicitudType.APROBACION_TEMA ?
+                  mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(solicitud.estadoSolicitud, (solicitud.observacionSolicitud?.trim() || "") !== "")
+                  :mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudCambioTema(solicitud.estadoSolicitud)
                 )}
               >
                 <Clock className="w-4 h-4" />
-                {titleCase(mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(solicitud.estadoTema, solicitud.estadoSolicitud, (solicitud.observacionSolicitud?.trim() || "") !== ""))}
+                {titleCase(
+                  solicitud.tipoSolicitud === SolicitudType.APROBACION_TEMA ?
+                  mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(solicitud.estadoSolicitud, (solicitud.observacionSolicitud?.trim() || "") !== "")
+                  :mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudCambioTema(solicitud.estadoSolicitud)
+                  )}
               </Badge>
               <Badge variant="secondary" className="text-sm">
                 # {solicitud.solicitudId}
@@ -66,6 +72,7 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
           <Separator className="mb-3 mt-3" />
           <h4 className="font-semibold mb-2 flex items-center gap-2">Información de Solicitante(s)</h4>
           <div className="grid grid-cols-2 gap-2 text-sm">
+            
             {/* Students */}
             <div className="flex items-center gap-2">
               <User className="w-4 h-4 text-gray-500" />
@@ -104,20 +111,25 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
               </div>
             </div>
           </div>
+
           {/* Informacion de cambio en tema */}
           {solicitud.tipoSolicitud !== SolicitudType.APROBACION_TEMA &&
             <>
               <Separator className="mb-3 mt-3" />
               <h4 className="font-semibold mb-2 flex items-center gap-2">Cambio Solicitado</h4>
-              {solicitud.tipoSolicitud === SolicitudType.CAMBIO_AREAS && solicitud.cambio.includes("|@|")?
-                solicitud.cambio.split("|@|").map((area, ) => {
-                  if (area.trim() !== ""){
-                    return <p key={area}>{area.trim()}</p>;
-                  }
-                })
-              :
+              {solicitud.tipoSolicitud === SolicitudType.CAMBIO_AREAS && solicitud.cambio.includes("|@|") ? (
+                <ul style={{ listStyleType: "disc", paddingLeft: "1.5rem" }}>
+                  {solicitud.cambio.split("|@|").map((area, index) => {
+                    const trimmed = area.trim();
+                    if (trimmed !== "") {
+                      return <li key={index}>{trimmed}</li>;
+                    }
+                    return null;
+                  })}
+                </ul>
+              ) : (
                 <p>{solicitud.cambio}</p>
-              }
+              )}
               
               <h4 className="font-semibold mb-2 flex items-center gap-2">Justificación</h4>
               <p>{solicitud.justificacion}</p>
@@ -179,12 +191,12 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
                   {
                     solicitud.observacionSolicitud.includes("|@|") ? 
                     <>
-                      <h4 className="font-semibold mb-2 flex items-center gap-2">Observacion realizada ( {solicitud.observacionSolicitud?.split("|@|")[0] || ""} )</h4>
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">Observación realizada ( {solicitud.observacionSolicitud?.split("|@|")[0] || ""} )</h4>
                       <p>{solicitud.observacionSolicitud?.split("|@|")[1] || ""}</p>
                     </>
                     :
                     <>
-                      <h4 className="font-semibold mb-2 flex items-center gap-2">Observacion realizada</h4>
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">Observación realizada</h4>
                       <p>{solicitud.observacionSolicitud}</p>
                     </>
                   }

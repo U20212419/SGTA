@@ -2442,7 +2442,7 @@ public class TemaServiceImpl implements TemaService {
 				usuarioId,
 				nuevoEstadoNombre,
 				comentario);
-			if (EstadoTemaEnum.OBSERVADO.name().equalsIgnoreCase(nuevoEstadoNombre) && (tipoSolicitudNombre.equalsIgnoreCase("resumen") || tipoSolicitudNombre.equalsIgnoreCase("titulo"))){
+			if (EstadoTemaEnum.OBSERVADO.name().equalsIgnoreCase(nuevoEstadoNombre) && (tipoSolicitudNombre.equalsIgnoreCase("resumen") || tipoSolicitudNombre.equalsIgnoreCase("titulo") || tipoSolicitudNombre.equalsIgnoreCase("titulo y resumen"))){
 				String updateCommentForRequestObservation = "Solicitud de cambio de " + tipoSolicitudNombre.toLowerCase() + "|@|" + comentario;
 				actualizarSolicitud(solicitud, nuevoEstadoNombre, updateCommentForRequestObservation);
 			}
@@ -3948,7 +3948,26 @@ public class TemaServiceImpl implements TemaService {
                         "SELECT listar_solicitudes_pendientes_por_usuario_comite(:uid, :off, :lim)")
                 .setParameter("uid", uid)
                 .setParameter("off", offset)
-                .setParameter("lim", 1)
+                .setParameter("lim", limit)
+                .getSingleResult();
+        return result != null ? result.toString() : "[]";
+    }
+
+	    @Override
+    @Transactional()
+    public String listarObservacionesPendientesPorTema(String usuarioId, int temaId) {
+        // Si tu función espera un INTEGER para p_usuario_id, convierte o parsea según tu modelo:
+
+        UsuarioDto usuDto = usuarioService.findByCognitoId(usuarioId);
+        if (usuDto == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + usuarioId);
+        }
+        // Solo una observacion de comite puede estar activa
+		Object result = entityManager.createNativeQuery(
+                        "SELECT listar_observaciones_pendientes_por_tema(:tid)")
+                .setParameter("tid", temaId)
                 .getSingleResult();
         return result != null ? result.toString() : "[]";
     }
@@ -3969,6 +3988,27 @@ public class TemaServiceImpl implements TemaService {
                         "SELECT listar_solicitudes_cambio_tema_por_usuario_comite(:uid, :off, :lim)")
                 .setParameter("uid", uid)
                 .setParameter("off", offset)
+                .setParameter("lim", limit)
+                .getSingleResult();
+        return result != null ? result.toString() : "[]";
+    }
+
+	@Override
+    @Transactional()
+    public String listSolicitudesCambioTemaByUsuarioEstadoSolicitud(String usuarioId, String solicitudState, String tituloTemaTipoSolicitudNombreCompletoRemitente, int offset, int limit) {
+        UsuarioDto usuDto = usuarioService.findByCognitoId(usuarioId);
+        if (usuDto == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + usuarioId);
+        }
+        Integer uid = usuDto.getId();
+        Object result = entityManager.createNativeQuery(
+                        "SELECT listar_solicitudes_cambio_tema_usuario_estado(:uid, :solicitudState, :stringCriteria, :off, :lim)")
+                .setParameter("uid", uid)
+                .setParameter("solicitudState", solicitudState)
+				.setParameter("stringCriteria", tituloTemaTipoSolicitudNombreCompletoRemitente)
+				.setParameter("off", offset)
                 .setParameter("lim", limit)
                 .getSingleResult();
         return result != null ? result.toString() : "[]";
@@ -4223,6 +4263,42 @@ public class TemaServiceImpl implements TemaService {
 			throw new RuntimeException("Error al procesar la solicitud", e);
 		}
 	}
+
+	@Transactional
+	@Override
+	public void rejectSolicitudesCoordinador(String usuarioId, Integer solicitudId,String respuesta) {
+
+		Usuario coordinador = usuarioRepository.findByIdCognito(usuarioId)
+				.orElseThrow(() -> new ResourceNotFoundException("Coordinador/responsable de comite no encontrado con CognitoSub: " + usuarioId));
+
+		Solicitud solicitud = solicitudRepository.findWithTipoSolicitudById(solicitudId)
+				.orElseThrow(() -> new RuntimeException("Solicitud no encontrada con ID: " + solicitudId));
+
+		TipoSolicitud tipo = solicitud.getTipoSolicitud();
+
+		try {
+			String query = "SELECT rechazar_solicitud_cambio_tema(:solicitudId,:coordinadorId,:respuesta)";
+
+            Query nativeQuery = entityManager.createNativeQuery(query)
+					.setParameter("solicitudId", solicitudId)
+					.setParameter("coordinadorId", coordinador.getId())
+					.setParameter("respuesta", respuesta);
+
+            Number result = (Number) nativeQuery.getSingleResult();
+
+			Tema temaAux = temaRepository.findById(solicitud.getTema().getId())
+					.orElseThrow(() -> new RuntimeException("Tema no encontrado con ID: " + solicitud.getTema().getId()));
+
+			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), "Solicitud de " + tipo.getNombre() + " rechazada" );
+			historialAccionService.registrarAccion(usuarioId, "Se rechazó la solicitud del tipo " + tipo.getNombre()  + " del tema con ID: " + solicitud.getTema().getId());
+
+		} catch (Exception e) {
+			Logger.getLogger(TemaServiceImpl.class.getName())
+					.severe("Error procesando solicitud tipo " + solicitudId + ": " + e.getMessage());
+			throw new RuntimeException("Error al procesar la solicitud", e);
+		}
+	}
+
 
 	@Override
 	public List<UsuarioDto> listarProfesoresPorSubareasConMatch(List<Integer> subareaIds) {

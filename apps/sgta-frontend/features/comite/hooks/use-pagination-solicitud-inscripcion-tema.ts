@@ -22,17 +22,17 @@ export function usePaginationSolicitudInscripcionTemas(initialPagesList: Solicit
     }));
   }
 
-  // Let Add a new Page to a State
+  // Seteado de pagina
   function addNewPage(state: EstadoTemaNombre, page: number, newPage: SolicitudInscripcionTema[]) {
     setPagination((prev) => {
-      // Get Prev State or Define a new page
+      // Obtener nueva pagina
       const prevState = prev[state] ?? {
         pages: {},
         current: page,
         totalCounts: newPage.length,
       };
 
-      // Update State
+      // Actualizar estado de pagina
       return {
         ...prev,
         [state]: {
@@ -50,7 +50,6 @@ export function usePaginationSolicitudInscripcionTemas(initialPagesList: Solicit
 
   // Obtener la página actual de un estado
   function getPage(pagesList: SolicitudInscripcionTemasPagesList, state: EstadoTemaNombre): SolicitudInscripcionTema[] {
-    console.log(pagesList[state]?.pages[pagesList[state].current]);
     return pagesList[state]?.pages[pagesList[state].current] || [];
   }
 
