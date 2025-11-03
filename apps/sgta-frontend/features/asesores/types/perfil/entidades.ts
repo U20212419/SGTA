@@ -84,4 +84,16 @@ export interface AsesorPerfil {
   estado: boolean | null;
   foto?: string | null;
   alumno?: boolean;
+  privacidad?: PerfilPrivacidadDto;
+}
+
+/**
+ * Define la configuración de visibilidad del perfil de un asesor.
+ */
+export interface PerfilPrivacidadDto {
+  mostrarExperiencia: boolean;
+  mostrarEnlaces: boolean;
+  mostrarOrcid: boolean;
+  mostrarEmail: boolean;
+  mostrarEstadisticas: boolean;
 }
