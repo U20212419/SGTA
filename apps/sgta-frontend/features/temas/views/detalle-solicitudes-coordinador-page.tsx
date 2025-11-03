@@ -1,35 +1,33 @@
 "use client";
 
-import { Dispatch, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useRouter } from "next/navigation";
 import { toast, Toaster } from "sonner";
-import { AccionesDetalleSoliTema } from "../components/coordinador/detalle-solicitud-tema/acciones-detalle-soli-tema";
-import { AnalisisSimilitudTema } from "../components/coordinador/detalle-solicitud-tema/analisis-similitud-tema";
-import { ComentariosDetalleSolicitudTema } from "../components/coordinador/detalle-solicitud-tema/comentarios-detalle-solicitud-tema";
-import { DialogSolicitudes } from "../components/coordinador/detalle-solicitud-tema/dialog-solicitudes";
-import { EncabezadoDetalleSolicitudTema } from "../components/coordinador/detalle-solicitud-tema/encabezado-detalle-solicitud-tema";
-import { InfoDetalleSolicitudTema } from "../components/coordinador/detalle-solicitud-tema/info-detalle-solicitud-tema";
+import { AccionesDetalleSoliTema } from "../../comite/components/acciones-detalle-soli-tema";
+import { AnalisisSimilitudTema } from "../../comite/components/analisis-similitud-tema";
+import { InfoDetalleSolicitudTema } from "../../comite/components/info-detalle-solicitud-tema";
 import {
-  buscarTemaPorId,
   cambiarEstadoTemaPorCoordinador,
   crearSolicitudCambioResumen,
   crearSolicitudCambioTitulo,
   eliminarTemaPorCoordinador,
   fetchTemasSimilares,
-  fetchTodasSolicitudesPendientes,
-  rechazarSolicitudEliminacionTema,
 } from "../types/solicitudes/data";
 import {
+  RequestRevission,
   SolicitudAction,
-  SolicitudGeneral,
-  SolicitudPendiente,
+  SolicitudCambioTemaAction,
+  SolicitudDetalle,
+  SolicitudStatus,
   SolicitudType,
   TemaSimilar,
   TypeSolicitud,
 } from "../types/solicitudes/entities";
-import { Tema } from "../types/temas/entidades";
 import { EstadoTemaNombre } from "../types/temas/enums";
+import RevisionesComiteSolicitud from "../components/comite/detalle-solicitud-tema/solicitud-comite-revisiones";
+import axiosInstance from "@/lib/axios/axios-instance";
+import { EncabezadoDetalleSolicitudTema } from "@/features/comite/components/encabezado-detalle-solicitud-tema";
 
 const actionToStateMap: Record<SolicitudAction, EstadoTemaNombre> = {
   Aprobada: EstadoTemaNombre.REGISTRADO,
@@ -39,29 +37,11 @@ const actionToStateMap: Record<SolicitudAction, EstadoTemaNombre> = {
 };
 
 interface Props {
-  solicitud: SolicitudPendiente;
-  setTema: Dispatch<Tema>;
+  solicitud: SolicitudDetalle;
 }
-
-// MOCK de historial
-const historialMock = [
-  {
-    fecha: "2024-01-15",
-    accion: "Solicitud creada",
-    responsable: "Sistema",
-    comentario: "Solicitud enviada por el estudiante",
-  },
-  {
-    fecha: "2024-01-16",
-    accion: "Asignada para evaluación",
-    responsable: "Dr. Ana Pérez",
-    comentario: "Asignada al comité de evaluación",
-  },
-];
 
 export default function DetalleSolicitudesCoordinadorPage({
   solicitud,
-  setTema,
 }: Readonly<Props>) {
   const router = useRouter();
   const [comentario, setComentario] = useState("");
@@ -74,10 +54,9 @@ export default function DetalleSolicitudesCoordinadorPage({
   const [errorTipoSolicitud, setErrorTipoSolicitud] = useState("");
   const [loading, setLoading] = useState(false);
   const [similares, setSimilares] = useState<TemaSimilar[] | []>([]);
-  const [solicitudes, setSolicitudes] = useState<SolicitudGeneral[] | []>([]);
-  const [listoSolicitudes, setListoSolicitudes] = useState(
-    solicitud.estado !== EstadoTemaNombre.OBSERVADO,
-  );
+  const [revisions, setRevissions] = useState<RequestRevission[] | []>([]);
+  const [loadingRevissions, setLoadingRevissions] = useState(false);
+  const [updateRevissions, setUpdateRevissions] = useState(true);
 
   const errorTexts = {
     tipoSolicitud: "Ingresar el tipo de solicitud.",
@@ -85,52 +64,48 @@ export default function DetalleSolicitudesCoordinadorPage({
   };
 
   /*
-    Ejecuta lógica de crear solicitudes.
+    Ejecuta lógica de crear solicitudes de inscripcion de tema.
     Cambia el estado en caso el tema está en estado INSCRITO
   */
-  const handleAccion = async (accion: SolicitudAction) => {
+  const handleAccionSolicitudInscripcion = async (accion: SolicitudAction) => {
     try {
       setLoading(true);
       if (accion === "Eliminada") {
-        await eliminarTemaPorCoordinador(solicitud.tema.id);
+        await eliminarTemaPorCoordinador(solicitud.solicitudId);
         router.push("/coordinador/aprobaciones");
       } else {
-        // Actualizar Estado del tema
         if (
-          [EstadoTemaNombre.INSCRITO].includes(solicitud.estado) ||
-          (solicitud.estado === EstadoTemaNombre.OBSERVADO &&
-            accion !== "Observada")
+          [EstadoTemaNombre.INSCRITO].includes(solicitud.estadoTema) ||
+          (solicitud.estadoTema === EstadoTemaNombre.OBSERVADO && accion !== "Observada")
         ) {
           const payload = {
             tema: {
-              id: solicitud.tema.id,
+              id: solicitud.temaId,
               estadoTemaNombre: actionToStateMap[accion],
             },
             usuarioSolicitud: {
               comentario,
+              tipoSolicitudNombre: tipoSolicitud
             },
           };
-
           await cambiarEstadoTemaPorCoordinador(payload);
-
-          setTema(await buscarTemaPorId(solicitud.tema.id)); // Visualizar cambios
         }
 
-        if ([EstadoTemaNombre.PENDIENTE_ELIMINACION].includes(solicitud.estado) && accion === "Rechazada") {
-          const payload = {
-            tema: {
-              id: solicitud.tema.id,
-              estadoTemaNombre: EstadoTemaNombre.EN_PROGRESO,
-            },
-            usuarioSolicitud: {
-              comentario
-            },
-          };
-          await rechazarSolicitudEliminacionTema(payload);
-          setTema(await buscarTemaPorId(solicitud.tema.id)); // Visualizar cambios
-        }
-
-
+        // Implementacion a futuro para las solicitudes de eliminacion de tema
+        // if ([EstadoTemaNombre.PENDIENTE_ELIMINACION].includes(solicitud.estadoTema) && accion === "Rechazada") {
+        //   const payload = {
+        //     tema: {
+        //       id: solicitud.temaId,
+        //       estadoTemaNombre: EstadoTemaNombre.EN_PROGRESO,
+        //     },
+        //     usuarioSolicitud: {
+        //       comentario
+        //     },
+        //   };
+        //   console.log(payload);
+        //   await rechazarSolicitudEliminacionTema(payload);
+        // }
+                
         // Crear solicitud
         if (
           tipoSolicitud &&
@@ -138,19 +113,14 @@ export default function DetalleSolicitudesCoordinadorPage({
           accion === "Observada"
         ) {
           if (tipoSolicitud === "resumen") {
-            await crearSolicitudCambioResumen(solicitud.tema.id, comentario);
+            await crearSolicitudCambioResumen(solicitud.temaId, comentario);
           } else {
-            await crearSolicitudCambioTitulo(solicitud.tema.id, comentario);
+            await crearSolicitudCambioTitulo(solicitud.temaId, comentario);
           }
         }
-
-        // Lists Updated Solicitudes
-        getSolicitudes();
       }
-
       // Show Succes Message
       toast.success(`Solicitud ${accion.toLowerCase()} exitosamente.`);
-
       // Reestablecer campos
       setDialogAbierto("");
       setComentario("");
@@ -163,26 +133,89 @@ export default function DetalleSolicitudesCoordinadorPage({
     }
   };
 
-  const validateComment = () => {
-    if (!comentario.trim() && tipoSolicitud !== "no-enviar") {
-      setErrorComentario(errorTexts.comentario);
-    } else {
-      setErrorComentario("");
-    }
-  };
-
-  const validateTipoSolicitud = () => {
-    if (!tipoSolicitud?.trim()) {
-      setErrorTipoSolicitud(errorTexts.tipoSolicitud);
-    } else {
-      setErrorTipoSolicitud("");
+  /*
+    Ejecuta lógica de crear solicitudes de cambio de tema.
+    Realiza modificaciones sobre los temas.
+  */
+  const handleAccionSolicitudCambio = async (accion: SolicitudCambioTemaAction) => {
+    try {
+      setLoading(true);
+      
+      // Show Succes Message
+      toast.success(`Solicitud ${accion.toLowerCase()} exitosamente.`);
+      await axiosInstance.post(
+      `/temas/updatesolicitudesCoordinador?solicitudId=${solicitud.solicitudId}&respuesta=${encodeURIComponent(accion)}`,
+      );
+    
+      // Reestablecer campos
+      setDialogAbierto("");
+      setComentario("");
+      setTipoSolicitud("no-enviar");
+    } catch (error) {
+      console.error("Error al procesar la solicitud:", error);
+      toast.error("Ocurrió un error. Por favor, intente nuevamente.");
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
+    const validateComment = () => {
+      if (!comentario.trim() && tipoSolicitud !== "no-enviar") {
+        setErrorComentario(errorTexts.comentario);
+      } else {
+        setErrorComentario("");
+      }
+    };
+
+    const validateTipoSolicitud = () => {
+      if (!tipoSolicitud?.trim()) {
+        setErrorTipoSolicitud(errorTexts.tipoSolicitud);
+      } else {
+        setErrorTipoSolicitud("");
+      }
+    };
+
     validateComment();
     validateTipoSolicitud();
-  }, [tipoSolicitud, comentario]);
+  }, [tipoSolicitud, comentario, errorTexts]);
+
+  useEffect(() => {
+    obtenerTemasSimilares(solicitud.temaId, setSimilares);
+  }, [solicitud.temaId]);
+
+  useEffect(() => {
+      async function loadRevissions(
+        solicitudId: number,
+        offset: number,
+        limit: number
+      ) {
+          if (!updateRevissions) return;
+          try {
+            setLoadingRevissions(true);
+            const { data } = await axiosInstance.post(`/temas/revisionComite/listaRevisionesPorSolicitud/${solicitudId}`,
+              {
+                offset: offset,
+                limit: limit
+              }
+            );
+            if (data?.length) {
+              setRevissions(data);
+            }
+            else{
+              return null;
+            }
+          } catch (error) {
+            console.error("Error al obtener la solicitud de inscripcion:", error);
+            setRevissions([]);
+            throw error;
+          } finally {
+            setLoadingRevissions(false);
+            setUpdateRevissions(false);
+          }
+    }
+      loadRevissions(solicitud.solicitudId, 0, 100);
+    }, [setLoadingRevissions, solicitud.solicitudId, updateRevissions, setUpdateRevissions]);
 
   async function obtenerTemasSimilares(
     temaId: number,
@@ -197,89 +230,39 @@ export default function DetalleSolicitudesCoordinadorPage({
     }
   }
 
-  useEffect(() => {
-    obtenerTemasSimilares(solicitud.tema.id, setSimilares);
-  }, [solicitud.tema.id]);
 
-  async function getSolicitudes() {
-    try {
-      const data: SolicitudGeneral[] | [] =
-        await fetchTodasSolicitudesPendientes();
-
-      setSolicitudes(data.filter((sol) => sol.tema_id === solicitud.tema.id));
-      
-      setListoSolicitudes(
-        data.reduce(
-          (acc, curr) => acc && curr.estado_solicitud !== "PENDIENTE",
-          true,
-        ),
-      );
-    } catch (error) {
-      console.error("Error al obtener las solicitudes del tema:", error);
-      setSolicitudes([]);
-    }
-  }
-
-  useEffect(() => {
-    getSolicitudes();
-  }, []);
-
-  const temaPorAprobar = [
-    EstadoTemaNombre.INSCRITO,
-    EstadoTemaNombre.OBSERVADO,
-  ].includes(solicitud.estado);
-
-  const temaPorEliminar = [
-    EstadoTemaNombre.PENDIENTE_ELIMINACION,
-  ].includes(solicitud.estado);
-
-  const temaInscritoConSolicitudAprobacion =
-    EstadoTemaNombre.INSCRITO === solicitud.estado &&
-    solicitudes.some(
-      (sol) => sol.tipo_solicitud === SolicitudType.APROBACION_TEMA,
-    ); // Evitar error al observar
-
-  const temaPorObservar =
-    EstadoTemaNombre.OBSERVADO === solicitud.estado ||
-    temaInscritoConSolicitudAprobacion;
-
-  // Config Actions
-  const accionesConfig = {
+  // Config Aprobar Tema Actions
+  const accionesAprobarTemaConfig = {
     observar: {
-      show: temaPorObservar,
-      disabled:
-        tipoSolicitud === "no-enviar" ||
-        !comentario.trim().length ||
-        !tipoSolicitud?.trim().length ||
-        loading,
+      show: solicitud.tipoSolicitud === SolicitudType.APROBACION_TEMA,
+      disabled: loading
     },
     aprobar: {
-      show: temaPorAprobar,
-      disabled:
-        // (!listoSolicitudes &&
-        //   solicitud.estado === EstadoTemaNombre.OBSERVADO) ||
-        tipoSolicitud !== "no-enviar" || loading,
+      show: solicitud.tipoSolicitud === SolicitudType.APROBACION_TEMA,
+      disabled: loading
     },
     rechazar: {
-      show: temaPorAprobar || temaPorEliminar,
-      disabled: tipoSolicitud !== "no-enviar" || loading,
+      show: solicitud.tipoSolicitud === SolicitudType.APROBACION_TEMA,
+      disabled: loading
     },
-    eliminar: { show: true, disabled: loading },
+    eliminar: {
+      show: false,
+      disabled: loading
+    },
   };
+
+    // Config Aprobar Tema Actions
+  const accionesAprobarSolicitudCambioConfig = {
+    aprobar: { show: solicitud.tipoSolicitud !== SolicitudType.APROBACION_TEMA && solicitud.estadoSolicitud === SolicitudStatus.PENDIENTE, disabled: false },
+    rechazar: { show: solicitud.tipoSolicitud !== SolicitudType.APROBACION_TEMA && solicitud.estadoSolicitud === SolicitudStatus.PENDIENTE, disabled: false },
+  };
+
 
   const moduloAnalisisSimilitud = (
     <AnalisisSimilitudTema similares={similares} />
   );
-
-  const moduloSolicitudes = (
-    <DialogSolicitudes
-      solicitudes={solicitudes}
-      estadoTema={solicitud.estado}
-      listoSolicitudes={listoSolicitudes} // Solicitudes ok
-      setListoSolicitudes={setListoSolicitudes}
-    />
-  );
-
+  
+  
   return (
     <>
       <Toaster position="top-right" richColors />
@@ -289,39 +272,41 @@ export default function DetalleSolicitudesCoordinadorPage({
           <div className="flex flex-col gap-4 md:w-3/5">
             <EncabezadoDetalleSolicitudTema solicitud={solicitud} />
             <InfoDetalleSolicitudTema solicitud={solicitud} />
-            {temaPorAprobar && moduloAnalisisSimilitud}
-            {/* <HistorialDetalleSolicitudTema historial={historialMock} /> */}
+            {moduloAnalisisSimilitud}
           </div>
 
           {/* # 2 Acciones */}
           <div className="flex flex-col gap-4 md:w-2/5">
-            {/* Similitudes */}
-            {moduloSolicitudes}
-
-            {/* Comentarios del Comité y selección del tipo de solicitud */}
-            {temaPorObservar && (
-              <ComentariosDetalleSolicitudTema
-                tipoSolicitud={tipoSolicitud}
-                setTipoSolicitud={setTipoSolicitud}
-                comentario={comentario}
-                setComentario={setComentario}
-                errorComentario={errorComentario}
-                errorTipoSolicitud={errorTipoSolicitud}
-                comentarioOpcional={tipoSolicitud === "no-enviar"}
-              />
-            )}
-
-            {/* Similitud */}
-            {!temaPorAprobar && moduloAnalisisSimilitud}
-
             {/* Actions */}
+            {solicitud.realizaAprobaciones && (solicitud.estadoSolicitud.includes("PENDIENTE") || solicitud.estadoTema.includes(EstadoTemaNombre.INSCRITO))  &&
+            
             <AccionesDetalleSoliTema
-              accionesConfig={accionesConfig}
               dialogAbierto={dialogAbierto}
-              handleAccion={handleAccion}
               setDialogAbierto={setDialogAbierto}
+              handleAccionSolicitudInscripcion={handleAccionSolicitudInscripcion}
+              handleAccionSolicitudCambio={handleAccionSolicitudCambio}
+              accionesConfig={accionesAprobarTemaConfig}
+              accionesAprobarSolicitudConfig={accionesAprobarSolicitudCambioConfig}
+              comentario={comentario}
+              setComentario={setComentario}
+              errorComentario={errorComentario}
+              setErrorComentario={setErrorComentario}
+              tipoSolicitud={tipoSolicitud}
+              setTipoSolicitud={setTipoSolicitud}
+              errorTipoSolicitud={errorTipoSolicitud}
+              setErrorTipoSolicitud={setErrorTipoSolicitud}
               loading={loading}
             />
+            }
+
+            <RevisionesComiteSolicitud
+              solicitudId={solicitud.solicitudId}
+              revissions={revisions}
+              loadingRevissions={loadingRevissions}
+              setUpdateRevissions={setUpdateRevissions}
+              canRegisterComment={solicitud.estadoSolicitud.includes("PENDIENTE")}
+            />
+
           </div>
         </div>
       </form>

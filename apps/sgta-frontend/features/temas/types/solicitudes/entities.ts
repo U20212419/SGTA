@@ -1,6 +1,6 @@
 import { Tema } from "../temas/entidades";
 import { EstadoTemaNombre } from "../temas/enums";
-import { TipoSolicitud } from "./enums";
+import { EstadoSolicitud as EstadoSolicitudNombre, TipoSolicitud } from "./enums";
 
 export interface SolicitudPendiente {
   id: number;
@@ -11,6 +11,63 @@ export interface SolicitudPendiente {
   fechaSolicitud: string; // formato ISO
   estado: EstadoTemaNombre;
 }
+
+
+export interface SolicitudDetalleAsesor{
+  id: number,
+  nombres: string,
+  primerApellido: string,
+  segundoApellido: string,
+  correoElectronico: string,
+  codigoPucp: string,
+  rol: string,
+  asignado: boolean
+}
+
+export interface SolicitudDetalleTesista{      
+  id: number,
+  nombres: string,
+  primerApellido: string,
+  segundoApellido: string,
+  correoElectronico: string,
+  codigoPucp: string,
+  asignado: boolean
+}
+
+
+export interface SolicitudDetalle{
+    solicitudId: number,
+    temaId: number,
+    codigo: string,
+    titulo: string,
+    resumen: string,
+    metodologia: string,
+    objetivos: string,
+    fechaLimite: string,
+    fechaCreacion: string,
+    fechaModificacion: string,
+    requisitos: string,
+    carreraId: number,
+    cambio: string,
+    justificacion: string,
+    estadoSolicitud: SolicitudStatus,
+    observacionSolicitud: string,
+    estadoTema: EstadoTemaNombre,
+    tipoSolicitud: SolicitudType,
+    respuestaSolicitud: string,
+    nombreApellidoRevisorSolicitud: string,
+    fechaHoraRespuestaSolicitud: string,
+    subareas: [
+        {
+            id: number,
+            nombre: string
+        }
+    ],
+    asesores: SolicitudDetalleAsesor[],
+    tesistas: SolicitudDetalleTesista[],
+    realizaAprobaciones: boolean
+}
+
 
 export interface Solicitante {
   id: number;
@@ -28,6 +85,46 @@ export interface TemasPages {
   totalCounts: number;
 }
 
+export interface SolicitudInscripcionTemaAsesores{
+      id: number,
+      nombres: string,
+      primerApellido: string,
+      segundoApellido: string,
+      correoElectronico: string,
+      codigoPucp: string,
+      rol: string,
+      asignado: boolean
+}
+
+export interface SolicitudInscripcionTemaTesistas{
+      id: number,
+      nombres: string,
+      primerApellido: string,
+      segundoApellido: string,
+      correoElectronico: string,
+      codigoPucp: string,
+      asignado: boolean
+}
+
+
+export interface SolicitudInscripcionTema {
+  id: number,
+  titulo: string,
+  fechaCreacion: string,
+  estadoTemaNombre: EstadoTemaNombre,
+  estadoSolicitudNombre: SolicitudStatus,
+  observacionSolicitud: string,
+  asesores: SolicitudInscripcionTemaAsesores[],
+  tesistas: SolicitudInscripcionTemaTesistas[]
+}
+export interface SolicitudInscripcionTemaPages {
+  pages: Record<number, SolicitudInscripcionTema[]>;
+  current: number;
+  totalCounts: number;
+}
+
+export type SolicitudInscripcionTemasPagesList = Partial<Record<EstadoTemaNombre, SolicitudInscripcionTemaPages>>;
+
 export type PagesList = Partial<Record<EstadoTemaNombre, TemasPages>>;
 
 export type SolicitudAction =
@@ -35,6 +132,10 @@ export type SolicitudAction =
   | "Rechazada"
   | "Observada"
   | "Eliminada";
+
+export type SolicitudCambioTemaAction =
+  | "Aprobada"
+  | "Rechazada"
 
 export type TypeSolicitud = "titulo" | "resumen" | "no-enviar";
 
@@ -78,8 +179,21 @@ export enum SolicitudType {
   APROBACION_TEMA = "Aprobación de tema (por coordinador)",
   CAMBIO_TITULO = "Solicitud de cambio de título",
   CAMBIO_RESUMEN = "Solicitud de cambio de resumen",
+  CAMBIO_OBJETIVOS = "Solicitud de cambio de objetivos",
+  CAMBIO_AREAS = "Solicitud de cambio de área",
+  CAMBIO_SUBAREAS = "Solicitud de cambio de subárea",
   CESE_ASESORIA = "Cese de asesoria (por alumno)",
 }
+
+export enum SolicitudStatus {
+  PENDIENTE = "PENDIENTE",
+  ACEPTADA = "ACEPTADA",
+  RECHAZADA = "RECHAZADA",
+  PENDIENTE_ACEPTACION_ASESOR = "PENDIENTE_ACEPTACION_ASESOR",
+  ACEPTACION_AUTOMATICA = "ACEPTACION_AUTOMATICA",
+  PREACEPTADA = "PREACEPTADA",
+}
+
 
 export interface User {
   usuario_solicitud_id: number;
@@ -95,6 +209,7 @@ export interface User {
 
 export interface SolicitudGeneral {
   solicitud_id: number;
+  titulo: string;
   descripcion: string;
   tipo_solicitud: SolicitudType;
   estado_solicitud: SolicitudState;
@@ -111,3 +226,10 @@ export interface SolicitudTema {
   usuarios: User[];
 }
 
+export interface RequestRevission{
+  id: number,
+  photoUrl: string | null,
+  name: string,
+  registerDateTime: string,
+  comment: string
+}

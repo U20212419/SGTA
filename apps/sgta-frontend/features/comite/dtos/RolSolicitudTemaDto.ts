@@ -1,0 +1,1 @@
+export type rolSolicitudTema = "coordinador" | "comite";

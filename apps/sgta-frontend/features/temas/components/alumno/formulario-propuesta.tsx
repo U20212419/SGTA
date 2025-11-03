@@ -53,8 +53,9 @@ export interface Estudiante {
 export interface FormData {
   titulo: string;
   descripcion: string;
-  areaGeneral: number; // <-- nuevo campo para área general
+  areaGeneral: number; 
   area: number;
+  etapaProyecto: string; // <--- CAMBIO: Nuevo campo agregado
   objetivos: string;
   tipo: "general" | "directa";
   asesor: string;
@@ -110,8 +111,9 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
   const [formData, setFormData] = useState<FormData>({
     titulo: "",
     descripcion: "",
-    areaGeneral: 0, // <-- inicializa área general
+    areaGeneral: 0, 
     area: 0,
+    etapaProyecto: "", // <--- CAMBIO: Estado inicial para el nuevo campo
     objetivos: "",
     tipo: "general",
     asesor: "",
@@ -120,7 +122,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
   const [cotesistas, setCotesistas] = useState<Estudiante[]>([]);
   const [codigoCotesista, setCodigoCotesista] = useState("");
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
-  const [subareaSearch, setSubareaSearch] = useState(""); // Nuevo estado para búsqueda
+  const [subareaSearch, setSubareaSearch] = useState(""); 
   const [subareasSeleccionadas, setSubareasSeleccionadas] = useState<{ id: number, nombre: string }[]>([]);
   const [subareaSeleccionada, setSubareaSeleccionada] = useState<string>("");
 
@@ -135,6 +137,8 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
         areaPlaceholder: "Seleccione un área de investigación",
         subareaLabel: "Subáreas de Investigación",
         subareaPlaceholder: "Seleccione un subárea de investigación",
+        etapaProyectoLabel: "Etapa del Proyecto", // <--- CAMBIO: Nueva etiqueta
+        etapaProyectoPlaceholder: "Seleccione una etapa del proyecto", // <--- CAMBIO: Nuevo placeholder
         descriptionLabel: "Descripción",
         descriptionPlaceholder: "Ejm: Esta tesis estudia el uso de inteligencia artificial para automatizar procesos empresariales repetitivos y mejorar la eficiencia operativa...",
         objectivesLabel: "Objetivos Preliminares",
@@ -152,7 +156,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
       result = result?.[k];
       if (result === undefined) {
         console.warn(`La clave "${key}" no se encontró.`);
-        return key; // opcional: retornar la key si no se encuentra
+        return key; 
       }
     }
 
@@ -182,7 +186,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
     fetchAreasGenerales();
   }, []);
 
-  // Cargar subáreas cuando cambia área general
+  
   useEffect(() => {
     async function fetchAreas() {
       try {
@@ -213,12 +217,12 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
     }
   }, [formData.areaGeneral]);
 
-  // Cargar asesores cuando el tipo es directa y hay subáreas seleccionadas
+  
   useEffect(() => {
     const fetchAsesores = async () => {
       if (formData.tipo !== "directa" || subareasSeleccionadas.length === 0) {
         setAsesores([]);
-        setFormData((f) => ({ ...f, asesor: "" })); // Borra asesor si no cumple condiciones
+        setFormData((f) => ({ ...f, asesor: "" })); 
         return;
       }
       try {
@@ -260,15 +264,15 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
       setFormData((f) => ({
         ...f,
         [field]: areaId,
-        area: 0, // limpiar subárea al cambiar área general
-        asesor: "", // limpiar asesor también
+        area: 0, 
+        asesor: "",
       }));
 
-      setSubareasSeleccionadas([]); // <-- limpiar subáreas seleccionadas
+      setSubareasSeleccionadas([]); 
       setErrors((e) => ({
         ...e,
         [field]: undefined,
-        area: undefined, // limpiar error de subárea
+        area: undefined, 
         asesor: undefined,
       }));
     };
@@ -350,6 +354,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
       e.objetivos = "Objetivos obligatorios y deben contener letras.";
     if (!formData.areaGeneral) e.areaGeneral = "Debe seleccionar un área de investigación.";
     if (!subareasSeleccionadas.length) e.area = "Debe seleccionar al menos una subárea de interés.";
+    if (!formData.etapaProyecto) e.etapaProyecto = "Debe seleccionar una etapa del proyecto."; // <--- CAMBIO: Regla de validación
     if (formData.tipo === "directa" && !formData.asesor)
       e.asesor = "Debe seleccionar un asesor.";
     if (formData.titulo.length > 255) e.titulo = "Máximo 255 caracteres.";
@@ -388,7 +393,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
         setOpenSimilarDialog(true);
       } else {
         console.log("Subáreas seleccionadas:", subareasSeleccionadas);
-        await onSubmit(formData, cotesistas, undefined, false, subareasSeleccionadas); // <-- agrega esto
+        await onSubmit(formData, cotesistas, undefined, false, subareasSeleccionadas);
       }
     } catch (err) {
       toast.error("Error al verificar similitud o guardar propuesta");
@@ -442,7 +447,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
             )}
           </div>
           
-          {/* ÁREA DE INVESTIGACIÓN (NUEVO COMBOBOX) */}
+          {/* ÁREA DE INVESTIGACIÓN */}
           <div>
             <Label className="mb-2">{t("form.areaLabel")}</Label>
             <Select
@@ -465,7 +470,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
             )}
           </div>
 
-          {/* SUBÁREAS DE INVESTIGACIÓN (NUEVO COMPONENTE) */}
+          {/* SUBÁREAS DE INVESTIGACIÓN */}
           <div>
             <Label className="mb-2">{t("form.subareaLabel")}</Label>
             <div className="flex gap-2 items-center">
@@ -526,7 +531,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
                     className="ml-2"
                     onClick={() => {
                       setSubareasSeleccionadas(subareasSeleccionadas.filter(s => s.id !== sub.id));
-                      setFormData(f => ({ ...f, asesor: "" })); // Borra asesor
+                      setFormData(f => ({ ...f, asesor: "" }));
                     }}
                   >
                     ×
@@ -538,6 +543,34 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
               <p className="text-sm text-red-500">{errors.area}</p>
             )}
           </div>
+
+          {/* ----- INICIO DEL NUEVO CÓDIGO AGREGADO ----- */}
+          <div>
+            <Label htmlFor="etapa-proyecto" className="mb-2">{t("form.etapaProyectoLabel")}</Label>
+            <Select
+              value={formData.etapaProyecto}
+              onValueChange={handleSelectStr("etapaProyecto")}
+            >
+              <SelectTrigger id="etapa-proyecto" className={errors.etapaProyecto ? "border-red-500" : ""}>
+                <SelectValue placeholder={t("form.etapaProyectoPlaceholder")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="FORMULACION_DE_PROYECTO_DE_FIN_DE_CARRERA">
+                  FORMULACIÓN DE PROYECTO DE FIN DE CARRERA
+                </SelectItem>
+                <SelectItem value="PROYECTO_DE_FIN_DE_CARRERA_1">
+                  PROYECTO DE FIN DE CARRERA 1
+                </SelectItem>
+                <SelectItem value="PROYECTO_DE_FIN_DE_CARRERA_2">
+                  PROYECTO DE FIN DE CARRERA 2
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            {errors.etapaProyecto && (
+              <p className="text-sm text-red-500">{errors.etapaProyecto}</p>
+            )}
+          </div>
+          {/* ----- FIN DEL NUEVO CÓDIGO AGREGADO ----- */}
 
           {/* DESCRIPCIÓN */}
           <div>

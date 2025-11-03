@@ -19,6 +19,13 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -46,7 +53,26 @@ const ESTADOS = [
   { value: "PAUSADO", label: "Pausado" },
 ];
 
+// --- INICIO DE LA MODIFICACIÓN ---
+// Ahora los 'value' coinciden exactamente con los de la base de datos
+const ETAPAS_FORMATIVAS = [
+  { value: "TODAS", label: "Todas las etapas" }, 
+  { value: "FORMULACION_DE_PROYECTO_DE_FIN_DE_CARRERA", label: "Formulación de PFC" },
+  { value: "PROYECTO_DE_FIN_CARRERA_1", label: "Proyecto de Fin de Carrera 1" },
+  { value: "PROYECTO_DE_FIN_CARRERA_2", label: "Proyecto de Fin de Carrera 2" },
+];
+
+// Actualizamos las etiquetas para mostrar nombres más cortos en la tabla si es necesario
+const ETAPA_FORMATIVA_LABELS: Record<string, string> = {
+  FORMULACION_DE_PROYECTO_DE_FIN_DE_CARRERA: "Formulación de PFC",
+  PROYECTO_DE_FIN_CARRERA_1: "PFC 1",
+  PROYECTO_DE_FIN_CARRERA_2: "PFC 2",
+};
+// --- FIN DE LA MODIFICACIÓN ---
+
 const estadoColors: Record<string, string> = {
+  REGISTRADO: "bg-blue-100 text-blue-800",
+  PAUSADO: "bg-gray-100 text-gray-800",
   pendiente: "bg-yellow-100 text-yellow-800",
   aprobado: "bg-green-100 text-green-800",
   rechazado: "bg-red-100 text-red-800",
@@ -66,6 +92,7 @@ const AsociacionTemaCursoPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [filtroCodigo, setFiltroCodigo] = useState("");
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [filtroEtapa, setFiltroEtapa] = useState<string>("TODAS");
 
   useEffect(() => {
     const fetchCursos = async () => {
@@ -99,16 +126,14 @@ const AsociacionTemaCursoPage: React.FC = () => {
       }
     };
     fetchTemas();
-  }, []); // Solo una vez al montar
+  }, []);
 
-  // Selección de curso (solo uno)
   const handleSelectCurso = (curso: Curso) => {
     setCursoSeleccionado(
       cursoSeleccionado && cursoSeleccionado.id === curso.id ? null : curso,
     );
   };
 
-  // Selección múltiple de temas (para el checkbox del header)
   const handleSelectAllTemas = (checked: boolean) => {
     if (checked) {
       setTemasSeleccionados(temasFiltrados);
@@ -117,7 +142,6 @@ const AsociacionTemaCursoPage: React.FC = () => {
     }
   };
 
-  // Selección individual de temas (para el checkbox de cada fila)
   const handleTemaCheckbox = (tema: TemaPorAsociar, checked: boolean) => {
     setTemasSeleccionados((prev) =>
       checked ? [...prev, tema] : prev.filter((t) => t.id !== tema.id),
@@ -168,28 +192,30 @@ const AsociacionTemaCursoPage: React.FC = () => {
   };
 
   const temasFiltrados = temas.filter((tema) => {
-    // Filtrado por estado
     const estadoOk =
       tabEstado === "" ? true : tema.estadoTemaNombre === tabEstado;
 
-    // Filtrado por códigos separados por coma
-    if (filtroCodigo.trim() === "") return estadoOk;
+    const etapaOk = filtroEtapa === "TODAS" ? true : tema.etapaProyecto === filtroEtapa;
+    
+    if (!estadoOk || !etapaOk) return false;
 
-    // Procesar los códigos ingresados
+    if (filtroCodigo.trim() === "") {
+        return true;
+    }
+
     const codigos = filtroCodigo
       .split(",")
       .map((c) => c.trim().toLowerCase())
       .filter((c) => c.length > 0);
 
-    // Si no hay códigos válidos, no filtrar por código
-    if (codigos.length === 0) return estadoOk;
+    if (codigos.length === 0) {
+        return true;
+    }
 
-    // Verifica si el código del tema está en la lista
-    return estadoOk && codigos.includes((tema.codigo ?? "").toLowerCase());
+    return codigos.includes((tema.codigo ?? "").toLowerCase());
   });
 
   useEffect(() => {
-    // Busca el input interno del Checkbox de shadcn/ui
     const checkboxButton = document.getElementById("select-all-checkbox");
     if (checkboxButton && temasSeleccionados !== null) {
       const input = checkboxButton.querySelector("input[type='checkbox']");
@@ -203,7 +229,7 @@ const AsociacionTemaCursoPage: React.FC = () => {
 
   useEffect(() => {
     setTemasSeleccionados([]);
-  }, [tabEstado]);
+  }, [tabEstado, filtroEtapa]);
 
   if (loadingEtapas || loadingTemas) {
     return <AppLoading />;
@@ -237,12 +263,10 @@ const AsociacionTemaCursoPage: React.FC = () => {
         </Button>
       </div>
 
-      {/* Label Selecciona un curso */}
       <div className="mb-2">
         <span className="font-medium">Selecciona un curso:</span>
       </div>
 
-      {/* Card con tabla de cursos y checkbox para seleccionar uno */}
       <Card className="mb-6">
         <CardContent>
           <div className="w-full overflow-x-auto">
@@ -294,12 +318,10 @@ const AsociacionTemaCursoPage: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Label Selecciona los temas a asociar */}
       <div className="mb-2">
         <span className="font-medium">Selecciona los temas a asociar:</span>
       </div>
 
-      {/* Tabs para filtrar temas */}
       <Tabs value={tabEstado} onValueChange={setTabEstado} className="mb-4">
         <TabsList>
           {ESTADOS.map((estado) => (
@@ -310,27 +332,42 @@ const AsociacionTemaCursoPage: React.FC = () => {
         </TabsList>
       </Tabs>
 
-      <div className="mb-2 flex items-center gap-2">
-        <span className="font-medium">Buscar temas por código:</span>
-        <Input
-          placeholder="Ingrese el código de los temas separados por comas"
-          value={filtroCodigo}
-          onChange={(e) => setFiltroCodigo(e.target.value)}
-          className="max-w-md"
-        />
+      <div className="mb-4 flex flex-wrap items-center gap-4">
+        <div className="flex items-center gap-2">
+            <span className="font-medium">Buscar temas por código:</span>
+            <Input
+            placeholder="Ingrese el código de los temas separados por comas"
+            value={filtroCodigo}
+            onChange={(e) => setFiltroCodigo(e.target.value)}
+            className="max-w-md"
+            />
+        </div>
+        <div className="flex items-center gap-2">
+            <span className="font-medium">Filtrar por Etapa Formativa:</span>
+            <Select value={filtroEtapa} onValueChange={setFiltroEtapa}>
+                <SelectTrigger className="w-[280px]">
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    {ETAPAS_FORMATIVAS.map((etapa) => (
+                        <SelectItem key={etapa.value} value={etapa.value}>
+                            {etapa.label}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </div>
       </div>
-
-      {/* Card con tabla de temas y checkbox para seleccionar todos */}
+      
       <Card>
         <CardContent>
           <div className="w-full overflow-x-auto">
-            <Table className="min-w-[700px] w-full table-fixed">
+            <Table className="min-w-[800px] w-full table-fixed">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-1/16">
+                  <TableHead className="w-[5%]">
                     <Checkbox
                       checked={
-                        temasSeleccionados !== null &&
                         temasSeleccionados.length === temasFiltrados.length &&
                         temasFiltrados.length > 0
                       }
@@ -339,20 +376,21 @@ const AsociacionTemaCursoPage: React.FC = () => {
                       id="select-all-checkbox"
                     />
                   </TableHead>
-                  <TableHead className="w-1/8">Código</TableHead>
-                  <TableHead className="w-5/8">Título</TableHead>
-                  <TableHead className="w-1/8 text-left">Tesista</TableHead>
-                  <TableHead className="w-1/16 text-left">Estado</TableHead>
+                  <TableHead className="w-[15%]">Código</TableHead>
+                  <TableHead className="w-[35%]">Título</TableHead>
+                  <TableHead className="w-[15%] text-left">Etapa Formativa</TableHead>
+                  <TableHead className="w-[15%] text-left">Tesista</TableHead>
+                  <TableHead className="w-[15%] text-left">Estado</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {temasFiltrados.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={5}
+                      colSpan={6}
                       className="text-center text-muted-foreground py-8"
                     >
-                      No hay temas para mostrar.
+                      No hay temas para mostrar con los filtros seleccionados.
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -382,6 +420,7 @@ const AsociacionTemaCursoPage: React.FC = () => {
                           </Tooltip>
                         </TooltipProvider>
                       </TableCell>
+                      <TableCell className="text-left">{ETAPA_FORMATIVA_LABELS[tema.etapaProyecto] || tema.etapaProyecto}</TableCell>
                       <TableCell className="text-left">
                         {tema.tesistas && tema.tesistas.length > 0 ? (
                           <div className="flex items-center gap-2">
@@ -434,7 +473,6 @@ const AsociacionTemaCursoPage: React.FC = () => {
                           </span>
                         )}
                       </TableCell>
-
                       <TableCell className="text-left">
                         <Badge
                           className={

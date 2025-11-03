@@ -11,19 +11,29 @@ import org.springframework.web.server.ResponseStatusException;
 
 
 import pucp.edu.pe.sgta.dto.SolicitudCeseDto;
+import pucp.edu.pe.sgta.dto.SolicitudTemaDetalleDto;
+import pucp.edu.pe.sgta.dto.TemaDto;
+import pucp.edu.pe.sgta.dto.UsuarioDto;
 import pucp.edu.pe.sgta.dto.asesores.*;
 import pucp.edu.pe.sgta.dto.temas.SolicitudTemaDto;
 import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.SolicitudService;
+import pucp.edu.pe.sgta.service.inter.UsuarioService;
+
 import org.springframework.http.HttpStatus;
 
+import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 
 @RequestMapping("/api/solicitudes")
 public class SolicitudController {
 
+    @Autowired
+    private UsuarioService usuarioService;
     @Autowired
     private SolicitudService solicitudService;
     @Autowired
@@ -37,15 +47,31 @@ public class SolicitudController {
         return ResponseEntity.ok(solicitudService.findAllSolicitudesByTema(id, page, size));
     }
 
+    @GetMapping("/consultarInformacionSolicitudTemaPorSolicitud/{id}")
+	public ResponseEntity<SolicitudTemaDetalleDto> getInformacionSolicitudTemaPorSolicitud(
+        @PathVariable Integer id,
+        HttpServletRequest request){    
+        String sub = jwtService.extractSubFromRequest(request);
+		UsuarioDto usuDto = usuarioService.findByCognitoId(sub);
+		return ResponseEntity.ok(solicitudService.findInformacionSolicitudTemaPorSolicitud(id, usuDto.getId()));
+	}
+
     @PostMapping("/atenderSolicitudTemaInscrito")
-    public ResponseEntity<Void> atenderSolicitudTemaInscrito(@RequestBody SolicitudTemaDto solicitudAtendida,
+    public ResponseEntity<Map<String, Object>> atenderSolicitudTemaInscrito(@RequestBody SolicitudTemaDto solicitudAtendida,
                                                              HttpServletRequest request) {
         try {
             String usuarioId = jwtService.extractSubFromRequest(request);
             solicitudService.atenderSolicitudTemaInscrito(solicitudAtendida, usuarioId);
-            return ResponseEntity.ok().build();
+            Map<String, Object> response = new HashMap<>();
+            response.put("success", true);
+            response.put("mensaje", "Solicitud atendida correctamente");
+            
+            return ResponseEntity.ok(response);
         } catch (Exception e) {
-            return ResponseEntity.badRequest().build();
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("success", false);
+            errorResponse.put("mensaje", "Error al procesar la solicitud: " + e.getMessage());
+            return ResponseEntity.badRequest().body(errorResponse);
         }
     }
 

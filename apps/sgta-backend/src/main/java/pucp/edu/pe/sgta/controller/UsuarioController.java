@@ -414,4 +414,10 @@ public class UsuarioController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
         }
     }
+
+    @GetMapping("/matriculados")
+    public ResponseEntity<List<UsuarioMatriculadoDto>> getUsuariosMatriculados() {
+        List<UsuarioMatriculadoDto> matriculados = usuarioService.findMatriculados();
+        return ResponseEntity.ok(matriculados);
+    }
 }

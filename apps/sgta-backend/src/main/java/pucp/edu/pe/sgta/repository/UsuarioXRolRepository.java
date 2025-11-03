@@ -39,5 +39,7 @@ public interface UsuarioXRolRepository extends JpaRepository<UsuarioXRol, Intege
 
     boolean existsByUsuario_IdCognitoAndRol_Nombre(String usuarioIdCognito, String rolNombre);
 
+    boolean existsByUsuario_IdAndRol_Id(Integer usuarioId, Integer rolId);
+
     Optional<UsuarioXRol> findByUsuarioIdAndRolId(Integer usuarioId, Integer rolId);
 }

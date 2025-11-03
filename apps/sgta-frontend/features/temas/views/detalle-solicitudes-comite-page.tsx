@@ -5,21 +5,20 @@ import { Dispatch, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast, Toaster } from "sonner";
 import { AccionesDetalleSoliTema } from "../components/comite/detalle-solicitud-tema/acciones-detalle-soli-tema";
-import { AnalisisSimilitudTema } from "../components/comite/detalle-solicitud-tema/analisis-similitud-tema";
 import { ComentariosDetalleSolicitudTema } from "../components/comite/detalle-solicitud-tema/comentarios-detalle-solicitud-tema";
 import { DialogSolicitudes } from "../components/comite/detalle-solicitud-tema/dialog-solicitudes";
-import { EncabezadoDetalleSolicitudTema } from "../components/comite/detalle-solicitud-tema/encabezado-detalle-solicitud-tema";
-import { InfoDetalleSolicitudTema } from "../components/comite/detalle-solicitud-tema/info-detalle-solicitud-tema";
 import {
   buscarTemaPorId,
   cambiarEstadoTemaPorCoordinador,
   crearSolicitudCambioResumen,
   crearSolicitudCambioTitulo,
   eliminarTemaPorCoordinador,
+  fetchSolicitudInscripcionByTema,
   fetchTemasSimilares,
   fetchTodasSolicitudesPendientes,
 } from "../types/solicitudes/data";
 import {
+  RequestRevission,
   SolicitudAction,
   SolicitudGeneral,
   SolicitudPendiente,
@@ -29,6 +28,11 @@ import {
 } from "../types/solicitudes/entities";
 import { Tema } from "../types/temas/entidades";
 import { EstadoTemaNombre } from "../types/temas/enums";
+import { EncabezadoDetalleSolicitudTemaComite } from "../components/comite/detalle-solicitud-tema/encabezado-detalle-solicitud-tema-comite";
+import { InfoDetalleSolicitudTemaComite } from "../components/comite/detalle-solicitud-tema/info-detalle-solicitud-tema-comite";
+import RevisionesComiteSolicitud from "../components/comite/detalle-solicitud-tema/solicitud-comite-revisiones";
+import axiosInstance from "@/lib/axios/axios-instance";
+import { AnalisisSimilitudTema } from "@/features/comite/components/analisis-similitud-tema";
 
 const actionToStateMap: Record<SolicitudAction, EstadoTemaNombre> = {
   Aprobada: EstadoTemaNombre.REGISTRADO,
@@ -42,23 +46,7 @@ interface Props {
   setTema: Dispatch<Tema>;
 }
 
-// MOCK de historial
-const historialMock = [
-  {
-    fecha: "2024-01-15",
-    accion: "Solicitud creada",
-    responsable: "Sistema",
-    comentario: "Solicitud enviada por el estudiante",
-  },
-  {
-    fecha: "2024-01-16",
-    accion: "Asignada para evaluación",
-    responsable: "Dr. Ana Pérez",
-    comentario: "Asignada al comité de evaluación",
-  },
-];
-
-export default function DetalleSolicitudesCoordinadorPage({
+export default function DetalleSolicitudesComitePage({
   solicitud,
   setTema,
 }: Readonly<Props>) {
@@ -67,17 +55,18 @@ export default function DetalleSolicitudesCoordinadorPage({
   const [dialogAbierto, setDialogAbierto] = useState<
     "aprobar" | "rechazar" | "observar" | "eliminar" | ""
   >("");
+  const [revisions, setRevissions] = useState<RequestRevission[] | []>([]);
   const [errorComentario, setErrorComentario] = useState("");
-  const [tipoSolicitud, setTipoSolicitud] =
-    useState<TypeSolicitud>("no-enviar");
+  const [tipoSolicitud, setTipoSolicitud] = useState<TypeSolicitud>("no-enviar");
   const [errorTipoSolicitud, setErrorTipoSolicitud] = useState("");
   const [loading, setLoading] = useState(false);
+  const [loadingRevissions, setLoadingRevissions] = useState(false);
+  const [updateRevissions, setUpdateRevissions] = useState(true);
   const [similares, setSimilares] = useState<TemaSimilar[] | []>([]);
   const [solicitudes, setSolicitudes] = useState<SolicitudGeneral[] | []>([]);
   const [listoSolicitudes, setListoSolicitudes] = useState(
     solicitud.estado !== EstadoTemaNombre.OBSERVADO,
   );
-
   const errorTexts = {
     tipoSolicitud: "Ingresar el tipo de solicitud.",
     comentario: "Debe ingresar un comentario para la solicitud.",
@@ -109,9 +98,8 @@ export default function DetalleSolicitudesCoordinadorPage({
               comentario,
             },
           };
-
           await cambiarEstadoTemaPorCoordinador(payload);
-
+          
           setTema(await buscarTemaPorId(solicitud.tema.id)); // Visualizar cambios
         }
 
@@ -203,9 +191,6 @@ export default function DetalleSolicitudesCoordinadorPage({
     }
   }
 
-  useEffect(() => {
-    getSolicitudes();
-  }, []);
 
   const temaPorAprobar = [
     EstadoTemaNombre.INSCRITO,
@@ -249,15 +234,40 @@ export default function DetalleSolicitudesCoordinadorPage({
   const moduloAnalisisSimilitud = (
     <AnalisisSimilitudTema similares={similares} />
   );
+  
 
-  const moduloSolicitudes = (
-    <DialogSolicitudes
-      solicitudes={solicitudes}
-      estadoTema={solicitud.estado}
-      listoSolicitudes={listoSolicitudes} // Solicitudes ok
-      setListoSolicitudes={setListoSolicitudes}
-    />
-  );
+  useEffect(() => {
+      async function loadRevissions(
+        solicitudId: number,
+        offset: number,
+        limit: number
+      ) {
+          if (!updateRevissions) return;
+          try {
+            setLoadingRevissions(false);
+            const { data } = await axiosInstance.post(`/temas/revisionComite/listaRevisionesPorSolicitud/${solicitudId}`,
+              {
+                offset: offset,
+                limit: limit
+              }
+            );
+            if (data?.length) {
+              setRevissions(data);
+            }
+            else{
+              return null;
+            }
+          } catch (error) {
+            console.error("Error al obtener la solicitud de inscripcion:", error);
+            setRevissions([]);
+            throw error;
+          } finally {
+            setLoadingRevissions(true);
+            setUpdateRevissions(false);
+          }
+    }
+      loadRevissions(solicitud.id, 0, 100);
+    }, [setLoadingRevissions, solicitud.id, updateRevissions, setUpdateRevissions]);
 
   return (
     <>
@@ -266,33 +276,19 @@ export default function DetalleSolicitudesCoordinadorPage({
         <div className="max-w-6xl mx-auto space-y-6 flex flex-col md:flex-row gap-6">
           {/* #1 Detalles del tema */}
           <div className="flex flex-col gap-4 md:w-3/5">
-            <EncabezadoDetalleSolicitudTema solicitud={solicitud} />
-            <InfoDetalleSolicitudTema solicitud={solicitud} />
-            {temaPorAprobar && moduloAnalisisSimilitud}
+            <EncabezadoDetalleSolicitudTemaComite solicitud={solicitud} revisionQuantity={!loadingRevissions ? "-" : (revisions.length).toString()}/>
+            
             {/* <HistorialDetalleSolicitudTema historial={historialMock} /> */}
+            <RevisionesComiteSolicitud
+              solicitudId={solicitud.id}
+              revissions={revisions}
+              setUpdateRevissions={setUpdateRevissions}
+              canRegisterComment={solicitud.estado.includes("PENDIENTE")}
+              loadingRevissions={loadingRevissions}
+            />
           </div>
 
-          {/* # 2 Acciones */}
           <div className="flex flex-col gap-4 md:w-2/5">
-            {/* Similitudes */}
-            {moduloSolicitudes}
-
-            {/* Comentarios del Comité y selección del tipo de solicitud */}
-            {temaPorObservar && (
-              <ComentariosDetalleSolicitudTema
-                tipoSolicitud={tipoSolicitud}
-                setTipoSolicitud={setTipoSolicitud}
-                comentario={comentario}
-                setComentario={setComentario}
-                errorComentario={errorComentario}
-                errorTipoSolicitud={errorTipoSolicitud}
-                comentarioOpcional={tipoSolicitud === "no-enviar"}
-              />
-            )}
-
-            {/* Similitud */}
-            {!temaPorAprobar && moduloAnalisisSimilitud}
-
             {/* Actions */}
             {!!solicitudes.length && <AccionesDetalleSoliTema
               accionesConfig={accionesConfig}
@@ -300,7 +296,16 @@ export default function DetalleSolicitudesCoordinadorPage({
               handleAccion={handleAccion}
               setDialogAbierto={setDialogAbierto}
               loading={loading}
+              
             />}
+
+            <InfoDetalleSolicitudTemaComite solicitud={solicitud} />
+
+            {/* Similitud */}
+            {!temaPorAprobar && moduloAnalisisSimilitud}
+
+            {/* Temas similares */}
+            {temaPorAprobar && moduloAnalisisSimilitud}
           </div>
         </div>
       </form>

@@ -25,6 +25,8 @@ public interface UsuarioService {
 
     List<UserDto> findAllUsers();
 
+    List<UsuarioMatriculadoDto> findMatriculados();
+
     List<UserDto> findAllUsers(String usuarioId);
 
     void updateUsuario(Integer id, UsuarioRegistroDto usuarioDto);

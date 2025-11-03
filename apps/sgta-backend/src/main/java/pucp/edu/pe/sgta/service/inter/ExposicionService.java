@@ -5,6 +5,7 @@ import pucp.edu.pe.sgta.dto.ExposicionEstudianteDTO;
 import pucp.edu.pe.sgta.dto.ExposicionNombreDTO;
 import pucp.edu.pe.sgta.dto.ExposicionSinInicializarDTO;
 import pucp.edu.pe.sgta.dto.ListExposicionXCoordinadorDTO;
+import pucp.edu.pe.sgta.dto.exposiciones.ListExposicionXJuradoDTO;
 
 import java.util.List;
 
@@ -30,5 +31,9 @@ public interface ExposicionService {
 
     List<ExposicionEstudianteDTO> findExposicionesEstudianteById(Integer usuarioId);
 
+    List<ListExposicionXJuradoDTO> listarExposicionesXJurado(Integer usuarioId);
+
     byte[] exportarExcel(Integer usuarioId);
+
+    
 }

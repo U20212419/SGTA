@@ -1,4 +1,4 @@
-import { Solicitante, User } from "@/features/temas/types/solicitudes/entities";
+import { Solicitante, SolicitudDetalleAsesor, SolicitudDetalleTesista, SolicitudInscripcionTemaAsesores, SolicitudInscripcionTemaTesistas, User } from "@/features/temas/types/solicitudes/entities";
 import { Coasesor, Tesista } from "@/features/temas/types/temas/entidades";
 
 type UserType = Coasesor | Tesista;
@@ -16,6 +16,8 @@ export function joinUsersSolicitud(users: User[]): string {
     .map((user) => `${user.nombres} ${user.primer_apellido ?? ""}`.trim())
     .join(", ");
 }
+
+
 
 export function usuarioCoincideConBusqueda(
   user: Coasesor | Tesista | Solicitante,

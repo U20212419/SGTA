@@ -279,3 +279,11 @@ export type Historial = {
   asesoresSnapshot: string;
   tesistasSnapshot: string;
 };
+
+export interface TemaEliminado {
+  id: number;
+  titulo: string;
+  nombres: string;
+  primerApellido: string;
+  segundoApellido: string;
+}

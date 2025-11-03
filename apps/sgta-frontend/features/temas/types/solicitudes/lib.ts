@@ -1,13 +1,18 @@
 import {
   Solicitante,
+  SolicitudDetalle,
+  SolicitudInscripcionTema,
+  SolicitudType,
+  SolicitudStatus,
   SolicitudPendiente,
 } from "@/features/temas/types/solicitudes/entities";
 import {
-  EstadoSolicitud,
+  EstadoSolicitud as EstadoSolicitudInscripcionTema,
   TipoSolicitud,
 } from "@/features/temas/types/solicitudes/enums";
 import { ejemploSolicitanteCooasesor } from "@/features/temas/types/solicitudes/mock";
 import { Tema } from "@/features/temas/types/temas/entidades";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { EstadoTemaNombre } from "../temas/enums";
 
 /**
@@ -48,22 +53,104 @@ export function getSolicitudFromTema(
   };
 }
 
-function mapEstadoTemaToEstadoSolicitud(estadoTema: string): EstadoSolicitud {
+export async function getSolicitudInscripcionFromTema(
+  temaId: number
+): Promise<SolicitudInscripcionTema> {
+    const { data } = await axiosInstance.get<SolicitudInscripcionTema>(
+    `/solicitudes/solicitudInscripcionByTema/${temaId}`
+  );
+  return data;
+}
+
+export async function getSolicitudTemaDetalle(
+  temaId: number
+): Promise<SolicitudDetalle> {
+    const { data } = await axiosInstance.get<SolicitudDetalle>(
+    `/solicitudes/consultarInformacionSolicitudTemaPorSolicitud/${temaId}`
+  );
+  return data;
+}
+
+export function mapNameEstadoTemaToEstadoSolicitudInscripcionTema(estadoTema: string): EstadoSolicitudInscripcionTema {
   switch (estadoTema) {
     case "INSCRITO":
-      return EstadoSolicitud.PENDIENTE;
+      return EstadoSolicitudInscripcionTema.PENDIENTE;
     case "REGISTRADO":
-      return EstadoSolicitud.ACEPTADA;
+      return EstadoSolicitudInscripcionTema.ACEPTADA;
     case "RECHAZADO":
-      return EstadoSolicitud.RECHAZADA;
+      return EstadoSolicitudInscripcionTema.RECHAZADA;
     case "OBSERVADO":
-      return EstadoSolicitud.OBSEVADA;
+      return EstadoSolicitudInscripcionTema.OBSEVADA;
     default:
-      return EstadoSolicitud.PENDIENTE;
+      return EstadoSolicitudInscripcionTema.PENDIENTE;
   }
 }
 
-export function mapEstadoSolToClassName(estado: EstadoTemaNombre): string {
+
+export function mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(estadoTema: EstadoTemaNombre,  estadoSolicitud: SolicitudStatus, wasObservationCommentRegistered: boolean): EstadoSolicitudInscripcionTema {
+  switch (estadoSolicitud) {
+    case SolicitudStatus.ACEPTADA:
+      return EstadoSolicitudInscripcionTema.ACEPTADA;
+    case SolicitudStatus.RECHAZADA:
+      if (wasObservationCommentRegistered){
+        return EstadoSolicitudInscripcionTema.OBSEVADA;
+      }
+      else{
+        return EstadoSolicitudInscripcionTema.RECHAZADA;
+      }
+    case SolicitudStatus.PENDIENTE:
+        return EstadoSolicitudInscripcionTema.PENDIENTE;
+
+    default:
+      return EstadoSolicitudInscripcionTema.PENDIENTE;
+  }
+}
+
+export function mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(estadoTema: EstadoTemaNombre, estadoSolicitud: SolicitudStatus, wasObservationCommentRegistered: boolean): string {
+  const stylePendienteStatus: string = "bg-purple-100 text-purple-800 hover:bg-purple-100";
+  const styleObservadoStatus: string = "bg-yellow-100 text-yellow-800 hover:bg-yellow-100";
+  const styleAceptadoStatus: string = "bg-green-100 text-green-800 hover:bg-green-100";
+  const styleRechazadoStatus: string = "bg-red-100 text-red-800 hover:bg-red-100";
+  
+  switch (estadoSolicitud) {
+    case SolicitudStatus.ACEPTADA:
+      return styleAceptadoStatus;
+    case SolicitudStatus.RECHAZADA:
+      if (wasObservationCommentRegistered){
+        return styleObservadoStatus;
+      }
+      else{
+        return styleRechazadoStatus;
+      }
+    case SolicitudStatus.PENDIENTE:
+      return stylePendienteStatus;
+
+    default:
+      return stylePendienteStatus;
+  }
+}
+
+
+export function mapNameSolicitudTemaDetalleHeader(solicitudType: SolicitudType): string {
+  switch(solicitudType){
+    case SolicitudType.APROBACION_TEMA:
+      return "Solicitud de Aprobación de Tema";
+    case SolicitudType.CAMBIO_TITULO:
+      return "Solicitud de Cambio de Título";
+    case SolicitudType.CAMBIO_RESUMEN:
+      return "Solicitud de Cambio de Resumen";
+    case SolicitudType.CAMBIO_OBJETIVOS:
+      return "Solicitud de Cambio de Objetivos";
+    case SolicitudType.CAMBIO_AREAS:
+      return "Solicitud de Cambio de Área(s)";
+    case SolicitudType.CAMBIO_SUBAREAS:
+      return "Solicitud de Cambio de Subárea(s)";
+  }
+  return "";
+}
+
+
+export function mapStyleEstadoInscripcionTemaSolicitud(estado: EstadoTemaNombre): string {
   switch (estado) {
     case EstadoTemaNombre.INSCRITO:
       return "bg-purple-100 text-purple-800 hover:bg-purple-100";
@@ -73,18 +160,8 @@ export function mapEstadoSolToClassName(estado: EstadoTemaNombre): string {
       return "bg-yellow-100 text-yellow-800 hover:bg-yellow-100";
     case EstadoTemaNombre.RECHAZADO:
       return "bg-red-100 text-red-800 hover:bg-red-100";
-    case EstadoTemaNombre.PENDIENTE_ELIMINACION:
-      return "bg-red-100 text-red-800 hover:bg-red-100";
     default:
       return "bg-purple-100 text-purple-800 hover:bg-purple-100";
   }
 }
 
-export function mapDescripcionEstadoTema(estado: EstadoTemaNombre): string {
-  switch (estado) {
-    case EstadoTemaNombre.PENDIENTE_ELIMINACION:
-      return "PENDIENTE ELIMINACIÓN";
-    default:
-      return "";
-  }
-}

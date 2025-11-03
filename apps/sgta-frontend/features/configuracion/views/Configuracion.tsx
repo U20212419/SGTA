@@ -1,5 +1,5 @@
 "use client";
-import { BookOpen, Link as LinkIcon, Settings } from "lucide-react";
+import { BookOpen, Link as LinkIcon, Settings, Users } from "lucide-react"; // <--- Se añadió el ícono "Users"
 import Link from "next/link";
 //import { Badge } from "@/components/ui/badge"
 
@@ -70,6 +70,25 @@ export default function Configuracion() {
           </div>
         </Link>
 
+        {/* ----- INICIO DEL NUEVO APARTADO AÑADIDO ----- */}
+        <Link
+          href="configuracion/matricula-alumnos"
+          className="bg-white rounded-lg shadow p-6 flex items-start gap-4 hover:shadow-md transition-shadow"
+        >
+          <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-[#0F1A3A]">
+            <Users size={24} />
+          </div>
+          <div>
+            <h2 className="font-semibold text-lg mb-1">
+              Matrícula de Alumnos
+            </h2>
+            <p className="text-gray-500 text-sm">
+              Gestiona la matrícula masiva de alumnos a los cursos del proyecto de fin de carrera.
+            </p>
+          </div>
+        </Link>
+        {/* ----- FIN DEL NUEVO APARTADO AÑADIDO ----- */}
+
         <Link
           href="configuracion/asignar-revisor-curso"
           className="bg-white rounded-lg shadow p-6 flex items-start gap-4 hover:shadow-md transition-shadow"
@@ -105,6 +124,7 @@ export default function Configuracion() {
             </p>
           </div>
         </Link>
+
         <Link
           href="configuracion/servicios-google"
           className="bg-white rounded-lg shadow p-6 flex items-start gap-4 hover:shadow-md transition-shadow"

@@ -216,7 +216,7 @@ function TablaSolicitudesCeseTema({
 }
 
 interface ListadoSolicitudesCeseTemasProps {
-  rol: "asesor" | "coordinador" | "alumno";
+  rol: "asesor" | "coordinador" | "alumno"| "comite";
 }
 
 export default function ListadoSolicitudesCeseTema({
@@ -244,6 +244,12 @@ export default function ListadoSolicitudesCeseTema({
         case "asesor":
           rolesUsuario.push("Asesor");
           rolesUsuario.push("Coasesor");
+          break;
+        case "coordinador":
+          rolesUsuario.push("Coordinador");
+          break;
+        case "comite":
+          rolesUsuario.push("Miembro de Comité");
           break;
       }
 
@@ -275,6 +281,8 @@ export default function ListadoSolicitudesCeseTema({
         return "/alumno/solicitudes-academicas/cese-tema/mis-solicitudes/detalle/";
       case "coordinador":
         return "/coordinador/asesores/cese-tema/detalle/";
+      case "comite":
+        return "/comite/asesores/cese-tema/detalle/";
       case "asesor":
         return "/asesor/asesores/cese-tema/detalle/";
       default:

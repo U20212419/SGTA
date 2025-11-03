@@ -19,7 +19,7 @@ import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { AlertCircle, CheckCircle, ClipboardList, XCircle } from "lucide-react";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { toast, Toaster } from "sonner";
 
 type VariantColor = "red" | "green" | "neutro";
@@ -71,16 +71,6 @@ export const DialogSolicitudes: React.FC<DialogSolicitudesProps> = ({
   const [dialogAbierto, setDialogAbierto] = useState<number | null>(null); // NUEVO: id de solicitud con diálogo abierto
   const [comentario, setComentario] = useState("");
   const [loading, setLoading] = useState(false);
-
-  const handleToggleAtendida = (id: number) => {
-    setAprobadas((prev) => {
-      const nueva = { ...prev, [id]: !prev[id] };
-      const okCount = Object.values(nueva).filter(Boolean).length;
-      setListoSolicitudes(okCount >= counts.PENDIENTE);
-      return nueva;
-    });
-  };
-
   const sinSolicitudes = !solicitudes || solicitudes.length === 0;
 
   // Contar por estado
@@ -101,6 +91,16 @@ export const DialogSolicitudes: React.FC<DialogSolicitudesProps> = ({
   } else {
     variant = "neutro";
   }
+
+    // Actualiza listoSolicitudes cuando cambien las aprobadas
+  useEffect(() => {
+    const okCount = Object.values(aprobadas).filter(Boolean).length;
+    setListoSolicitudes(okCount >= counts.PENDIENTE);
+  }, [aprobadas, counts.PENDIENTE, setListoSolicitudes]);
+
+  const handleToggleAtendida = (id: number) => {
+    setAprobadas((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const actionButton = (
     <VariantCard color={variant}>
@@ -169,9 +169,9 @@ export const DialogSolicitudes: React.FC<DialogSolicitudesProps> = ({
     try {
       await fetchUpdateSolicitudCoordinador(solicitud_id, respuesta);
       // Opcional: feedback al usuario, recargar datos, etc.
-      handleToggleAtendida(solicitud_id);
       setDialogAbierto(null);
       setComentario("");
+      handleToggleAtendida(solicitud_id);
     } catch (error) {
       // Manejo de error, por ejemplo mostrar un toast o mensaje
       console.error("Error al actualizar la solicitud:", error);
