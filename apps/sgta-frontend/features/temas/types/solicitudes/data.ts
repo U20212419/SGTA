@@ -34,7 +34,7 @@ export async function listarTemasPorCarreraDeprecated(
 
 export async function listarTemasPorCarrera(
   carreraId: number,
-  estado: EstadoTemaNombre,
+  estado: EstadoTemaNombre | null,
   limit: number = 100,
   offset: number = 0,
   titulo?: string,
@@ -44,6 +44,7 @@ export async function listarTemasPorCarrera(
     primerApellidoUsuario?: string;
     segundoApellidoUsuario?: string;
   },
+  activo: boolean = true,
 ): Promise<Tema[]> {
   const { data } = await axiosInstance.get<Tema[]>("/temas/filtradoCompleto", {
     params: {
@@ -56,6 +57,7 @@ export async function listarTemasPorCarrera(
       segundoApellidoUsuario: user?.segundoApellidoUsuario ?? "",
       limit,
       offset,
+      activo
     },
   });
   return data;

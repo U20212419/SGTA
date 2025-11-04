@@ -33,6 +33,7 @@ import pucp.edu.pe.sgta.service.inter.UsuarioService;
 import pucp.edu.pe.sgta.service.inter.UsuarioXCarreraService;
 import pucp.edu.pe.sgta.dto.temas.AsignarJuradosRequest;
 import pucp.edu.pe.sgta.dto.temas.AsignarJuradosResponse;
+import pucp.edu.pe.sgta.dto.temas.DeleteTemaRequestDto;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -327,9 +328,13 @@ public class TemaController {
 	}
 
 	@PostMapping("/deleteTema") // deletes a topic
-	public void deleteTema(@RequestBody Integer idTema) {
-		temaService.delete(idTema);
-	}
+	public void deleteTema(@RequestBody DeleteTemaRequestDto request, HttpServletRequest httpServletRequest) {
+        // Obtenemos el ID del usuario que está eliminando la propuesta
+        String idUsuarioCognito = jwtService.extractSubFromRequest(httpServletRequest);
+        
+        // Pasamos el ID del tema, el motivo y el ID del usuario al servicio
+        temaService.delete(request.getTemaId(), request.getMotivo(), idUsuarioCognito);
+    }
 
 	@PostMapping("/aprobarPostulacionAPropuesta")
 	public void aprobarPostulacionAPropuestaGeneral(@RequestParam("asesorId") Integer asesorId,
@@ -693,7 +698,8 @@ public class TemaController {
 			@RequestParam(value = "primerApellidoUsuario",    required = false) String primerApellidoUsuario,
 			@RequestParam(value = "segundoApellidoUsuario",   required = false) String segundoApellidoUsuario,
 			@RequestParam(value = "limit",   defaultValue = "10") Integer limit,
-			@RequestParam(value = "offset",  defaultValue = "0")  Integer offset
+			@RequestParam(value = "offset",  defaultValue = "0")  Integer offset,
+			@RequestParam(value = "activo",  defaultValue = "true")  Boolean activo
 	) {
 		// Convertir posibles nulls a cadenas vacías (para que la función SQL los trate como "no filtro")
 		String filtroTitulo          = (titulo                  == null ? "" : titulo);
@@ -711,7 +717,8 @@ public class TemaController {
 				filtroPrimerApellido,
 				filtroSegundoApellido,
 				limit,
-				offset
+				offset,
+				activo
 		);
 	}
 
@@ -1156,12 +1163,13 @@ public class TemaController {
 		return ResponseEntity.ok(resp);
 	}
 
-	@GetMapping("/listDeletedTopics")
-	public List<TemaEliminadoDto> listDeletedTopics(
-			@RequestParam(name = "limit", defaultValue = "10") Integer limit,
-			@RequestParam(name = "offset", defaultValue = "0") Integer offset) {
-		return temaService.listDeletedTopics(limit, offset);
+	@PostMapping("/restoreTopic/{temaId}")
+	public ResponseEntity<Void> restoreTopic(@PathVariable("temaId") Integer temaId, HttpServletRequest request) {
+		String coordinadorId = jwtService.extractSubFromRequest(request);
+		temaService.restoreTemaCoordinador(temaId, coordinadorId);
+		return ResponseEntity.noContent().build();
 	}
+
 }
 
 

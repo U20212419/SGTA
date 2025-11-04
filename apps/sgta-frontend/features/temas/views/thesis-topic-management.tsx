@@ -1,16 +1,25 @@
 "use client";
 
+import { InfoTooltip } from "@/components/custom/info-tooltip";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { fetchDeletedTopics } from "@/features/temas/types/temas/data";
+import { ciclosService } from "@/features/configuracion/services/etapa-formativa-ciclo";
+import { getBadgeClass, getTooltipText } from "@/features/temas/components/temas-utils";
+import axiosInstance from "@/lib/axios/axios-instance";
+import { joinUsers } from "@/lib/temas/lib";
+import { titleCase } from "@/lib/utils";
 import { DialogContent } from "@radix-ui/react-dialog";
 import { ArchiveRestore, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { TemaEliminado } from "../types/temas/entidades";
+import { toast } from "sonner";
+import { fetchCarrerasMiembroComite, listarTemasPorCarrera } from "../types/solicitudes/data";
+import { Tema } from "../types/temas/entidades";
 
 const viewTexts = {
   searchbar: {
@@ -21,16 +30,34 @@ const viewTexts = {
 export default function ThesisTopicManagement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(false);
-  const [deletedTopics, setDeletedTopics] = useState<TemaEliminado[]>([]);
+  const [loadingRestoreTopic, setLoadingRestoreTopic] = useState(false);
+  const [temas, setTemas] = useState<Tema[]>([]);
+  const [carrerasIds, setCarrerasIds] = useState<number[]>([]);
+  const [ciclos, setCiclos] = useState<{id: number, semestre: string, anio: number, activo: boolean}[]>([]);
+  const [selectedCiclo, setSelectedCiclo] = useState<string>("todos");
+  const [loadingCiclos, setLoadingCiclos] = useState(true);
 
   async function fetchDeletedThesisTopics(
-    offset: number = 0,
     limit: number = 100,
+    offset: number = 0,
   ) {
     try {
       setLoading(true);
-      const data = await fetchDeletedTopics(offset, limit);
-      setDeletedTopics(data);
+      // Get CarrerasIds
+      const carreras = await fetchCarrerasMiembroComite();
+      const ids = (carreras || []).map((c) => c.id);
+      setCarrerasIds(ids);
+      if (ids.length > 0) {
+        // Fetch temas
+        const temasPorEstado = await Promise.all([
+          listarTemasPorCarrera(ids[0], null, limit, offset, undefined, undefined, undefined, false),
+        ]);
+        // Save temas
+        const data = temasPorEstado
+          .filter(Boolean) // Remove null or undefined
+          .flat();
+        setTemas(data);
+      }
     } catch (error) {
       console.error("Error retrieving deleted topics:", error);
       throw error; 
@@ -39,25 +66,78 @@ export default function ThesisTopicManagement() {
     }
   }
   
+  const fetchCiclos = async () => {
+    try {
+      const data = await ciclosService.getAllYears();
+      // Ordenar por año desc (más reciente primero) y tomar los últimos 5
+      const sortedCiclos = data
+        .sort((a: {id: number, semestre: string, anio: number, activo: boolean}, b: {id: number, semestre: string, anio: number, activo: boolean}) => {
+          if (b.anio !== a.anio) return b.anio - a.anio;
+          return b.semestre.localeCompare(a.semestre);
+        })
+        .slice(0, 5);
+      setCiclos(sortedCiclos);
+    } catch (error) {
+      console.error("Error al cargar ciclos:", error);
+      setCiclos([]);
+    } finally {
+      setLoadingCiclos(false);
+    }
+  };
+
   useEffect(() => {
+    fetchCiclos();
     fetchDeletedThesisTopics();
   }, []);
 
   const filtrados = useMemo(() => {
-    let f = deletedTopics;
+    let f = temas;
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       f = f.filter(
         (tema) =>
-          tema.nombres?.toLowerCase().includes(q) ||
-          tema.primerApellido?.toLowerCase().includes(q) ||
-          tema.segundoApellido?.toLowerCase().includes(q) ||
+          tema.coasesores?.[0]?.nombres?.toLowerCase().includes(q) ||
+          tema.coasesores?.[0]?.primerApellido?.toLowerCase().includes(q) ||
+          tema.coasesores?.[0]?.segundoApellido?.toLowerCase().includes(q) ||
+          tema.tesistas?.[0]?.nombres?.toLowerCase().includes(q) ||
+          tema.tesistas?.[0]?.primerApellido?.toLowerCase().includes(q) ||
+          tema.tesistas?.[0]?.segundoApellido?.toLowerCase().includes(q) ||
           tema.titulo?.toLowerCase().includes(q)
       );
     }
-  
+    
+    // Filtrar por subareas del área seleccionada (si se proporciona)
+    /*if (subareaIds.length > 0) {
+      f = f.filter((tema) =>
+        tema.subareas?.some((s) => subareaIds.includes(s.id))
+      );
+    }*/
     return f;
-  }, [deletedTopics, searchQuery]);
+  }, [temas, searchQuery, /*subareasKey*/]);
+
+  async function handleRestoreTopic (tema: Tema): Promise<void> {
+    try {
+      setLoadingRestoreTopic(true);
+      await axiosInstance.post(`/temas/restoreTopic/${tema.id}`);
+      toast.success("Tema restaurado correctamente.");
+      await fetchDeletedThesisTopics();
+    } catch (error: any) {
+      if (error?.response?.data?.message) {
+        let msg = error.response.data.message;
+        // Limpieza del mensaje
+        msg = msg
+          .replace(/^ERROR:\s*/i, "")
+          .replace(/Where:.*/s, "")
+          .trim();
+
+        toast.error(msg || "Error al restaurar el tema.");
+      } else {
+        toast.error("Error al restaurar el tema.");
+      }
+    } finally {
+      setLoadingRestoreTopic(false);
+    }
+  };
   
   const DeletedTopicsTable = () => {
 
@@ -90,38 +170,37 @@ export default function ThesisTopicManagement() {
           <TableCell className="font-medium min-w-[200px] max-w-[300px] truncate" title={tema.titulo}>
             {tema.titulo}
           </TableCell>
+          <TableCell className="min-w-[150px] max-w-[200px] truncate">{tema.subareas?.map(s => s.nombre).join(", ") || "-"}</TableCell>
+          <TableCell className="min-w-[120px] max-w-[180px] truncate">{tema.coasesores?.[0]?.nombres || "-"}</TableCell>
           <TableCell className="min-w-[150px] max-w-[250px] truncate">
-            {[tema.nombres?.trim(), tema.primerApellido?.trim(), tema.segundoApellido?.trim()].filter(Boolean).join(" ")}
+            {tema.tesistas && tema.tesistas.length > 0
+              ? joinUsers(tema.tesistas)
+              : "Sin asignar"}
+          </TableCell>
+          <TableCell>
+            <Badge
+              variant="outline" 
+              className={getBadgeClass(tema.estadoTemaNombre)}
+              title={getTooltipText(tema.estadoTemaNombre)}
+            >
+              {titleCase((tema?.estadoTemaNombre ?? "").replace(/_/g, " "))}
+            </Badge>
           </TableCell>
           <TableCell className="text-right min-w-[80px]">
             <div className="flex justify-center gap-2">
-              <Dialog>
-                <DialogTrigger asChild>
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                          <ArchiveRestore className="h-4 w-4" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Restaurar tema</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </DialogTrigger>
-                <DialogContent>
-                  <div className="p-4">
-                    <h2 className="text-lg font-semibold mb-4">Restaurar tema</h2>
-                    <p>¿Estás seguro de que deseas restaurar el tema {tema.titulo}?</p>
-                    <div className="mt-6 flex justify-end gap-2">
-                      <Button variant="outline">Cancelar</Button>
-                      <Button>Restaurar</Button>
-                    </div>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </div>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon" disabled={!tema.tesistas || tema.tesistas.length === 0 || loadingRestoreTopic} onClick={() => {handleRestoreTopic(tema);}}>
+                      <ArchiveRestore className="h-4 w-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Restaurar tema</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              </div>
           </TableCell>
         </TableRow>
       ));
@@ -133,13 +212,34 @@ export default function ThesisTopicManagement() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Tema</TableHead>
-              <TableHead>Tesista</TableHead>
+              <TableHead>Título</TableHead>
+              <TableHead className="flex items-center">
+                Área
+                <InfoTooltip content="Área de conocimiento relacionada al tema"/>
+              </TableHead>
+              <TableHead>Asesor</TableHead>
+              <TableHead>Estudiante(s)</TableHead>
+              <TableHead className="flex items-center">
+                Estado 
+                <InfoTooltip content="Estado en el que se encontraba el tema antes de ser eliminado"/>
+              </TableHead>
               <TableHead className="text-center">Acción</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>{tableBodyContent}</TableBody>
         </Table>
+        <Dialog>
+          <DialogContent>
+            <div className="p-4">
+              <h2 className="text-lg font-semibold mb-4">Restaurar tema</h2>
+              <p>¿Estás seguro de que deseas restaurar el tema {/*tema.titulo*/}?</p>
+              <div className="mt-6 flex justify-end gap-2">
+                <Button variant="outline">Cancelar</Button>
+                <Button>Restaurar</Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   };
@@ -159,7 +259,51 @@ export default function ThesisTopicManagement() {
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
+
+        <div className="flex items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                {selectedCiclo === "todos" 
+                ? "Todos los ciclos" 
+                : ciclos.find(c => c.id.toString() === selectedCiclo)
+                  ? `${ciclos.find(c => c.id.toString() === selectedCiclo)?.anio}-${ciclos.find(c => c.id.toString() === selectedCiclo)?.semestre}`
+                  : "Seleccionar ciclo"
+                }
+              </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56">
+              <DropdownMenuLabel>Filtrar por Ciclo</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup
+                value={selectedCiclo}
+                onValueChange={setSelectedCiclo}
+              >
+                <DropdownMenuRadioItem value="todos">
+                Todos los ciclos
+                </DropdownMenuRadioItem>
+                {loadingCiclos ? (
+                <DropdownMenuRadioItem value="loading" disabled>
+                  Cargando...
+                </DropdownMenuRadioItem>
+                ) : (
+                ciclos.map((ciclo) => (
+                  <DropdownMenuRadioItem 
+                  key={ciclo.id} 
+                  value={ciclo.id.toString()}
+                  >
+                  {ciclo.anio}-{ciclo.semestre}
+                  {ciclo.activo && " (Activo)"}
+                  </DropdownMenuRadioItem>
+                ))
+                )}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
+
+      
 
       {/* Table */}
       <Card className="flex flex-col flex-1">
