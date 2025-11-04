@@ -318,6 +318,7 @@ const Page = (props : PageProps) => {
             revissions={revisions}
             setUpdateRevissions={setUpdateRevissions}
             canRegisterComment={request?.status?.includes("pendiente") ?? false}
+            loadingRevissions={loadingRevissions}
           />
         </div>
       </div>

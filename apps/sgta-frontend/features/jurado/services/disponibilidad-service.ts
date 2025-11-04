@@ -60,6 +60,25 @@ export const listarDisponibilidadesJurado = async (): Promise<
   }
 };
 
+export const listarDisponibilidadesPorJuradoId = async (
+  juradoId: number,
+  exposicionId: number,
+): Promise<DisponibilidadJurado[]> => {
+  try {
+    const response = await axiosInstance.get<DisponibilidadJurado[]>(
+      `/jurado/disponibilidad/${juradoId}/exposicion/${exposicionId}`,
+    );
+
+    return mapDisponibilidades(response.data);
+  } catch (error) {
+    console.error(
+      `Error al listar disponibilidades del jurado con id ${juradoId}:`,
+      error,
+    );
+    throw error;
+  }
+};
+
 export const registrarDisponibilidadJurado = async (
   payload: RegistrarDisponibilidadJuradoPayload,
 ) => {

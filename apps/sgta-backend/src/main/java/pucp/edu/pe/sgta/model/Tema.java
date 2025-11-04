@@ -5,8 +5,11 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import pucp.edu.pe.sgta.util.EtapaFormativaTema;
 
 import java.time.OffsetDateTime;
+
+import org.hibernate.annotations.JdbcType;
 
 @Entity
 @Getter
@@ -72,5 +75,10 @@ public class Tema {
 
 	@Column(name = "fecha_modificacion", insertable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
 	private OffsetDateTime fechaModificacion;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "etapa_proyecto", length = 50) // 'etapa_proyecto' es buen nombre para la columna
+	@JdbcType(org.hibernate.dialect.PostgreSQLEnumJdbcType.class)
+	private EtapaFormativaTema etapaProyecto; // El nombre del campo puede ser diferente
 
 }

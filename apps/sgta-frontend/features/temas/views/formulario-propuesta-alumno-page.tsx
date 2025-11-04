@@ -88,6 +88,7 @@ export default function FormularioPropuestaPage() {
       titulo: data.titulo,
       resumen: data.descripcion,
       objetivos: data.objetivos,
+      etapaProyecto: data.etapaProyecto, // <--- ESTA ES LA LÍNEA QUE AÑADES
       portafolioUrl:
         "https://miuniversidad.edu/repos/" +
         data.titulo.toLowerCase().replace(/ /g, "-"),
@@ -166,7 +167,6 @@ export default function FormularioPropuestaPage() {
         <FormularioPropuesta loading={loading} onSubmit={handleSubmit} />
       </div>
 
-      {}
       <Toaster position="bottom-right" richColors />
     </>
   );

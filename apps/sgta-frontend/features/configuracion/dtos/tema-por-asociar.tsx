@@ -8,4 +8,5 @@ export interface TemaPorAsociar {
   estadoTemaNombre: string;
   carrera: Carrera;
   tesistas: Tesista[];
+  etapaProyecto: string;
 };
