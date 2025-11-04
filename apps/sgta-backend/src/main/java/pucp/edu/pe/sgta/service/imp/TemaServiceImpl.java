@@ -3322,7 +3322,8 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 			String primerApellidoUsuario,
 			String segundoApellidoUsuario,
 			Integer limit,
-			Integer offset) {
+			Integer offset,
+			Boolean activo) {
 		// 1) Normalizar parámetros para evitar nulls
 		String filtroTitulo = (titulo != null ? titulo : "");
 		String filtroEstado = (estadoNombre != null ? estadoNombre : "");
@@ -3344,7 +3345,8 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 				filtroPrimerApellido,
 				filtroSegundoApellido,
 				pagLimit,
-				pagOffset);
+				pagOffset,
+				activo);
 
 		// 3) Mapear cada Object[] a TemaDto
 		List<TemaDto> resultados = new ArrayList<>(rows.size());
@@ -4492,11 +4494,18 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 	}
 
 
-	@Override
-	@Transactional
-	public List<TemaEliminadoDto> listDeletedTopics(Integer limit, Integer offset){
-		List<TemaEliminadoDto> deletedTopics = temaRepository.listDeletedTopics(limit, offset);
-		return deletedTopics;
-	}
+	public void restoreTemaCoordinador(Integer temaId, String coordinadorCognitoSub) {
+		Usuario coordinador = usuarioRepository.findByIdCognito(coordinadorCognitoSub)
+				.orElseThrow(() -> new ResourceNotFoundException("Coordinador no encontrado con CognitoSub: " + coordinadorCognitoSub));
 
+		Tema tema = temaRepository.findById(temaId)
+				.orElseThrow(() -> new ResourceNotFoundException("Tema no encontrado con ID: " + temaId));
+
+		// Buscar si el alumno no tiene otro tema activo e inscrito
+		List<UsuarioDto> tesistas = listarUsuariosPorTemaYRol(tema.getId(), RolEnum.Tesista.name());
+		validarTesistasSinTemaAsignado(tesistas, tema.getCarrera().getId());
+
+		tema.setActivo(true);
+		temaRepository.save(tema);
+	}
 }

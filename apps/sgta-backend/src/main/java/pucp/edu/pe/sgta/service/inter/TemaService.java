@@ -180,7 +180,8 @@ public interface TemaService {
             String primerApellidoUsuario,
             String segundoApellidoUsuario,
             Integer limit,
-            Integer offset
+            Integer offset,
+			Boolean activo
     ) ;
 
 	List<SolicitudInscripcionTemaDto> listarCompletoSolicitudInscripcionTemas(
@@ -284,5 +285,5 @@ public interface TemaService {
 	
 	AsignarJuradosResponse asignarJuradosAutomatico(List<Integer> temaIds);
 
-	List<TemaEliminadoDto> listDeletedTopics(Integer limit, Integer offset);
+	void restoreTemaCoordinador(Integer temaId, String usuarioId);
 }

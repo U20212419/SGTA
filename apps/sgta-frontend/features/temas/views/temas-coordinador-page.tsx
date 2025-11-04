@@ -32,6 +32,7 @@ import { ciclosService } from "@/features/configuracion/services/etapa-formativa
 import { getExposicionesTema } from "@/features/jurado/services/jurado-service";
 import { getBadgeClass, getTooltipText } from "@/features/temas/components/temas-utils";
 import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { titleCase } from "@/lib/utils";
 import { AlertCircle, CheckCircle, Info, Loader2, Search, UserPlus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -126,17 +127,11 @@ const TemasCoordinadorPage = () => {
           console.error("No authentication token available");
           return;
         }
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/areaConocimiento/listarPorUsuarioSub`,
-          {
-            headers: {
-              "Authorization": `Bearer ${idToken}`,
-              "Content-Type": "application/json"
-            }
-          }
+        const res = await axiosInstance.get(
+          "/areaConocimiento/listarPorUsuarioSub"
         );
-        if (!res.ok) throw new Error("Error loading áreas");
-        const data: Array<{ id: number; nombre: string }> = await res.json();
+        if (!res.data) throw new Error("Error loading áreas");
+        const data: Array<{ id: number; nombre: string }> = res.data;
         setAreas(data);
       } catch (error) {
         console.error("Error al cargar áreas:", error);
@@ -158,11 +153,11 @@ const TemasCoordinadorPage = () => {
       }
 
       try {
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/subAreaConocimiento/list/${selectedArea}`
+        const res = await axiosInstance.get(
+          `/subAreaConocimiento/list/${selectedArea}`
         );
-        if (!res.ok) throw new Error("Error loading subareas");
-        const subareas: Array<{ id: number; nombre: string }> = await res.json();
+        if (!res.data) throw new Error("Error loading subareas");
+        const subareas: Array<{ id: number; nombre: string }> = res.data;
         const subareaIds = subareas.map(s => s.id);
         setSubareasForSelectedArea(subareaIds);
       } catch (error) {
