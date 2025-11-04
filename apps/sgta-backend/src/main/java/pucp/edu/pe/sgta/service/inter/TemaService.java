@@ -35,7 +35,7 @@ public interface TemaService {
 
 	void update(TemaDto dto);
 
-	void delete(Integer id);
+	void delete(Integer temaId, String motivo, String idUsuarioCognito);
 
 	Integer createInscripcionTema(TemaDto dto, String idUsuario); // Works for asesor, alumno, coordinador and revisor
 

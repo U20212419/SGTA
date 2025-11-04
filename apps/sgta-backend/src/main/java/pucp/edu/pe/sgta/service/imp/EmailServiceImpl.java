@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import pucp.edu.pe.sgta.dto.EmailNotificacionDto;
 import pucp.edu.pe.sgta.service.inter.EmailService;
@@ -476,6 +477,7 @@ public class EmailServiceImpl implements EmailService {
     /**
      * Envía una notificación al asesor cuando recibe una propuesta directa.
      */
+    @Async
     @Override
     public void enviarNotificacionPropuestaDirecta(String emailAsesor, String nombreAsesor, String tituloPropuesta, String listaAlumnos, String resumen) {
         try {
@@ -586,6 +588,7 @@ public class EmailServiceImpl implements EmailService {
     /**
      * Enviar un correo al asesor cuando un alumno corrige una observación
      */
+    @Async
     @Override
     public void enviarNotificacionCorreccionObservación(String emailAsesor, String nombreAsesor, String listaAlumnos, String nombreEntregable, String nombreDocumento) {
         try {
@@ -674,6 +677,190 @@ public class EmailServiceImpl implements EmailService {
             han,
             escapeHtml(nombreDocumento),
             escapeHtml(nombreEntregable),
+            urlApp
+        );
+    }
+
+    /**
+     * Envía una notificación al coordinador cuando un nuevo tema es inscrito.
+     */
+    @Async
+    @Override
+    public void enviarNotificacionInscripcionAprobacion(String emailCoordinador, String nombreCoordinador, String tituloTema, String nombreAsesor, String listaAlumnos) {
+        try {
+            if (!esEmailValido(emailCoordinador)) {
+                log.warn("Correo electrónico inválido para coordinador: {}", emailCoordinador);
+                return;
+            }
+            
+            // Asunto del correo
+            String asunto = String.format("🔔 Nuevo tema inscrito pendiente de aprobación: \"%s\"", tituloTema);
+            
+            // Construir el cuerpo HTML
+            String contenidoHtml = construirHtmlInscripcionAprobacion(
+                nombreCoordinador,
+                tituloTema,
+                nombreAsesor,
+                listaAlumnos
+            );
+            
+            // Enviar el correo
+            enviarCorreoHtml(emailCoordinador, asunto, contenidoHtml);
+            
+            log.info("Notificación de aprobación enviada a {} para el tema: {}", 
+                     emailCoordinador, tituloTema);
+                     
+        } catch (Exception e) {
+            log.error("Error al enviar notificación de aprobación a {}: {}", 
+                      emailCoordinador, e.getMessage(), e);
+        }
+    }
+
+    private String construirHtmlInscripcionAprobacion(String nombreCoordinador, String tituloTema, 
+                                                     String nombreAsesor, String listaAlumnos) {
+        
+        return String.format(
+            "<!DOCTYPE html>" +
+            "<html>" +
+            "<head>" +
+            "<meta charset=\"UTF-8\">" +
+            "<title>Nuevo Tema Inscrito</title>" +
+            "<style>" +
+            "body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f5f5f5; }" +
+            ".container { max-width: 600px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }" +
+            ".header { text-align: center; margin-bottom: 30px; }" +
+            
+            ".logo { color: #007bff; font-size: 24px; font-weight: bold; }" + 
+            ".info-box { background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }" +
+            ".info-box p { margin: 5px 0; }" +
+            ".footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6; text-align: center; color: #6c757d; font-size: 12px; }" +
+            ".btn { display: inline-block; padding: 10px 20px; background-color: #007bff; color: white; text-decoration: none; border-radius: 5px; margin: 10px 0; }" +
+            "</style>" +
+            "</head>" +
+            "<body>" +
+            "<div class=\"container\">" +
+            "<div class=\"header\">" +
+            "<div class=\"logo\">🔔 %s</div>" + 
+            "<h2>Nuevo Tema Inscrito Pendiente de Aprobación</h2>" +
+            "</div>" +
+            "<p>Hola <strong>%s</strong>,</p>" +
+            "<p>Se ha inscrito un nuevo tema de tesis en el sistema y requiere de tu aprobación.</p>" +
+            
+            "<div class=\"info-box\">" +
+            "<p><strong>Tema:</strong> %s</p>" +
+            "<p><strong>Asesor:</strong> %s</p>" +
+            "<p><strong>Tesista(s):</strong> %s</p>" +
+            "</div>" +
+            
+            "<p>Por favor, ingresa al sistema para revisar los detalles del tema y gestionarlo.</p>" +
+            
+            "<div style=\"text-align: center;\">" +
+            "<a href=\"%s\" class=\"btn\">Ir al Sistema</a>" +
+            "</div>" +
+            "<div class=\"footer\">" +
+            "<p>Este es un mensaje automático del Sistema de Gestión de Tesis y Asesorías (SGTA)</p>" +
+            "<p>Por favor no respondas a este correo.</p>" +
+            "</div>" +
+            "</div>" +
+            "</body>" +
+            "</html>", 
+            escapeHtml(nombreApp), 
+            escapeHtml(nombreCoordinador),
+            escapeHtml(tituloTema),
+            escapeHtml(nombreAsesor),
+            escapeHtml(listaAlumnos),
+            urlApp
+        );
+    }
+
+    /**
+     * Envía una notificación al asesor y coordinador cuando una propuesta fue eliminada por un alumno.
+     */
+    @Async
+    @Override
+    public void enviarNotificacionPropuestaEliminada(String emailDestinatario, String nombreDestinatario, String tituloTema, String nombreAlumno, String motivo) {
+        try {
+            if (!esEmailValido(emailDestinatario)) {
+                log.warn("Correo electrónico inválido para destinatario: {}", emailDestinatario);
+                return;
+            }
+            
+            String asunto = String.format("❌ Propuesta de Tema Eliminada: \"%s\"", tituloTema);
+            
+            String contenidoHtml = construirHtmlPropuestaEliminada(
+                nombreDestinatario,
+                tituloTema,
+                nombreAlumno,
+                motivo
+            );
+            
+            enviarCorreoHtml(emailDestinatario, asunto, contenidoHtml);
+            
+            log.info("Notificación de eliminación enviada a {} para el tema: {}", 
+                     emailDestinatario, tituloTema);
+                     
+        } catch (Exception e) {
+            log.error("Error al enviar notificación de eliminación a {}: {}", 
+                      emailDestinatario, e.getMessage(), e);
+        }
+    }
+
+    private String construirHtmlPropuestaEliminada(String nombreDestinatario, String tituloTema, 
+                                                   String nombreAlumno, String motivo) {
+        
+        return String.format(
+            "<!DOCTYPE html>" +
+            "<html>" +
+            "<head>" +
+            "<meta charset=\"UTF-8\">" +
+            "<title>Propuesta Eliminada</title>" +
+            "<style>" +
+            "body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f5f5f5; }" +
+            ".container { max-width: 600px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }" +
+            ".header { text-align: center; margin-bottom: 30px; }" +
+            ".logo { color: #dc3545; font-size: 24px; font-weight: bold; }" +
+            ".info-box { background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }" +
+            ".info-box p { margin: 5px 0; }" +
+            ".motivo-box { background-color: #fef2f2; border-left: 4px solid #dc3545; padding: 15px; margin: 20px 0; border-radius: 5px; }" + // Caja para el motivo
+            ".footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6; text-align: center; color: #6c757d; font-size: 12px; }" +
+            ".btn { display: inline-block; padding: 10px 20px; background-color: #6c757d; color: white; text-decoration: none; border-radius: 5px; margin: 10px 0; }" +
+            "</style>" +
+            "</head>" +
+            "<body>" +
+            "<div class=\"container\">" +
+            "<div class=\"header\">" +
+            "<div class=\"logo\">❌ %s</div>" + 
+            "<h2>Propuesta de Tema Eliminada</h2>" +
+            "</div>" +
+            "<p>Hola <strong>%s</strong>,</p>" +
+            "<p>Te informamos que el alumno <strong>%s</strong> ha eliminado la siguiente propuesta de tema del sistema:</p>" +
+            
+            "<div class=\"info-box\">" +
+            "<p><strong>Tema:</strong> %s</p>" +
+            "</div>" +
+
+            "<p>El motivo ingresado por el alumno es el siguiente:</p>" +
+            "<div class=\"motivo-box\">" +
+            "<p style=\"margin:0;\"><strong>Motivo:</strong> %s</p>" +
+            "</div>" +
+            
+            "<p>Esta acción ha sido registrada. No se requiere ninguna acción adicional de tu parte.</p>" +
+            
+            "<div style=\"text-align: center;\">" +
+            "<a href=\"%s\" class=\"btn\">Ir al Sistema</a>" +
+            "</div>" +
+            "<div class=\"footer\">" +
+            "<p>Este es un mensaje automático del Sistema de Gestión de Tesis y Asesorías (SGTA)</p>" +
+            "<p>Por favor no respondas a este correo.</p>" +
+            "</div>" +
+            "</div>" +
+            "</body>" +
+            "</html>", 
+            escapeHtml(nombreApp), 
+            escapeHtml(nombreDestinatario),
+            escapeHtml(nombreAlumno),
+            escapeHtml(tituloTema),
+            escapeHtml(motivo),
             urlApp
         );
     }

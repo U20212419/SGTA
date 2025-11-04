@@ -10,6 +10,7 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.Query;
 import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import pucp.edu.pe.sgta.util.EstadoTemaEnum;
 import pucp.edu.pe.sgta.util.EtapaFormativaTema;
 import pucp.edu.pe.sgta.util.RolEnum;
@@ -53,6 +54,7 @@ import java.util.stream.Collectors;
 import java.util.function.Function;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+@Slf4j
 @Service
 public class TemaServiceImpl implements TemaService {
 
@@ -123,6 +125,9 @@ public class TemaServiceImpl implements TemaService {
 
 	@Autowired private UsuarioXCarreraRepository usuarioXCarreraRepository; // Para validar permiso del coordinador
 	@Autowired private NotificacionService notificacionService;
+
+	@Autowired
+	private EmailService emailService;
 
 	private static final org.slf4j.Logger log = LoggerFactory.getLogger(SolicitudServiceImpl.class);
 
@@ -361,21 +366,90 @@ public class TemaServiceImpl implements TemaService {
 	}
 
 	@Override
-	public void delete(Integer id) {
-		Tema tema = temaRepository.findById(id).orElse(null);
-		if (tema != null) {
-			tema.setActivo(false);
-			temaRepository.save(tema); // Set activo to false instead of deleting
-			List<UsuarioXTema> lista = usuarioXTemaRepository
-					.findByTemaIdAndActivoTrue(id);
-
-			for (UsuarioXTema uxt : lista) {
-				uxt.setActivo(false);
-				uxt.setFechaModificacion(OffsetDateTime.now());
-			}
-			usuarioXTemaRepository.saveAll(lista);
+	@Transactional
+	public void delete(Integer temaId, String motivo, String idUsuarioCognito) {
+		// Obtener el tema
+		Optional<Tema> temaOpcional = temaRepository.findById(temaId);
+		if (temaOpcional.isEmpty()) {
+			log.warn("Se intentó eliminar un tema no existente: {}", temaId);
+            return;
 		}
 
+		// Obtener al alumno que realiza la eliminación
+		UsuarioDto alumnoQueElimina = usuarioService.findByCognitoId(idUsuarioCognito);
+		if (alumnoQueElimina == null) {
+			log.warn("Usuario {} intentó eliminar el tema {} pero no se encontró en la BD", idUsuarioCognito, temaId);
+            return;
+		}
+		Tema tema = temaOpcional.get();
+		String nombreAlumno = alumnoQueElimina.getNombres() + " " + alumnoQueElimina.getPrimerApellido() + " " + alumnoQueElimina.getSegundoApellido();
+        String tituloTema = tema.getTitulo();
+
+		// Obtener la lista de usuarios (asesores y cotesistas) antes de borrarlos
+		List<UsuarioXTema> listaUsuariosTema = usuarioXTemaRepository.findByTemaIdAndActivoTrue(temaId);
+
+		// Ejecutar el borrado lógico
+		tema.setActivo(false);
+		temaRepository.save(tema);
+
+		for (UsuarioXTema uxt : listaUsuariosTema) {
+			uxt.setActivo(false);
+			uxt.setFechaModificacion(OffsetDateTime.now());
+		}
+		usuarioXTemaRepository.saveAll(listaUsuariosTema);
+
+		log.info("Borrado lógico del tema {} completado por {}", temaId, nombreAlumno);
+
+		// Notificación por correo al asesor y coordinador
+		try {
+            // Usamos un Set para evitar enviar correos duplicados (si un asesor es coordinador)
+            Set<Usuario> destinatarios = new HashSet<>();
+
+            // Obtener los asesores/coasesores del tema
+            List<Usuario> asesores = listaUsuariosTema.stream()
+                .filter(uxt -> "ASESOR".equalsIgnoreCase(uxt.getRol().getNombre()))
+                .map(UsuarioXTema::getUsuario)
+                .collect(Collectors.toList());
+            destinatarios.addAll(asesores);
+
+            // Obtener los coordinadores de la carrera del tema
+            if (tema.getCarrera() != null) {
+                Integer carreraId = tema.getCarrera().getId();
+                List<UsuarioXCarrera> coordinadoresUxc = usuarioXCarreraRepository
+                    .findByCarreraIdAndEsCoordinadorTrueAndActivoTrue(carreraId);
+                
+                List<Usuario> coordinadores = coordinadoresUxc.stream()
+                    .map(UsuarioXCarrera::getUsuario)
+                    .collect(Collectors.toList());
+                destinatarios.addAll(coordinadores);
+            } else {
+                log.warn("El tema {} no tiene carrera, no se puede notificar a coordinadores.", temaId);
+            }
+
+            // Enviar los correos
+            if (destinatarios.isEmpty()) {
+                log.warn("No se encontraron destinatarios (asesores/coordinadores) para notificar la eliminación del tema {}", temaId);
+                return;
+            }
+
+            log.info("Notificando eliminación del tema {} a {} destinatarios...", temaId, destinatarios.size());
+            
+            for (Usuario destinatario : destinatarios) {
+                if (destinatario != null && emailService.esEmailValido(destinatario.getCorreoElectronico())) {
+                    emailService.enviarNotificacionPropuestaEliminada(
+                        destinatario.getCorreoElectronico(),
+                        destinatario.getNombreDisplay(),
+                        tituloTema,
+                        nombreAlumno,
+                        motivo
+                    );
+                }
+            }
+
+        } catch (Exception e) {
+            log.error("Error al enviar correos de notificación por eliminación del tema {}: {}", 
+                      temaId, e.getMessage(), e);
+        }
 	}
 
 	@Override
@@ -2761,6 +2835,58 @@ public class TemaServiceImpl implements TemaService {
 				"Inscripción de tema por Asesor");
 		crearSolicitudAprobacionTemaV2(tema);
 		historialAccionService.registrarAccion(idUsuario, "Se inscribió el tema preinscrito con ID: " + temaId);
+
+		// Lógica de email
+		try {
+			log.info("Inscripción de tema {} exitosa. Preparando correo para coordinador/es...", temaId);
+
+			// Obtener los coordinadores de la carrera del tema
+			if (tema.getCarrera() == null) {
+				log.error("El tema {} no tiene una carrera asociada. No se puede notificar al coordinador.", temaId);
+				return;
+			}
+			Integer carreraId = tema.getCarrera().getId();
+
+			List<UsuarioXCarrera> coordinadores = usuarioCarreraRepository
+					.findByCarreraIdAndEsCoordinadorTrueAndActivoTrue(carreraId);
+
+			if (coordinadores.isEmpty()) {
+				log.warn("No se encontraron coordinadores activos para la carrera {}. No se enviará email.", carreraId);
+				return;
+			}
+
+			// Preparar datos comunes para el email
+			String tituloTema = tema.getTitulo();
+			String nombreAsesor = usuDto.getNombres() + " " + usuDto.getPrimerApellido() + " " + usuDto.getSegundoApellido();
+			String listaAlumnos = dto.getTesistas().stream()
+					.map(alu -> alu.getNombres() + " " + alu.getPrimerApellido() + " " + alu.getSegundoApellido())
+					.collect(Collectors.joining(", "));
+
+			// Iterar y enviar correo a cada coordinador
+			for (UsuarioXCarrera uxc : coordinadores) {
+				Usuario coordinador = uxc.getUsuario();
+				
+				if (coordinador != null && emailService.esEmailValido(coordinador.getCorreoElectronico())) {
+					String emailCoordinador = coordinador.getCorreoElectronico();
+					String nombreCoordinador = coordinador.getNombreDisplay();
+
+					emailService.enviarNotificacionInscripcionAprobacion(
+						emailCoordinador,
+						nombreCoordinador,
+						tituloTema,
+						nombreAsesor,
+						listaAlumnos
+					);
+					log.info("Correo de aprobación enviado al coordinador {} ({})", nombreCoordinador, emailCoordinador);
+				
+				} else {
+					log.warn("Coordinador con ID de relación {} no tiene usuario o email válido. Omitiendo.", uxc.getId());
+				}
+			}
+		} catch (Exception e) {
+			log.error("Error al intentar enviar correo de notificación al coordinador para el tema {}: {}",
+                      temaId, e.getMessage(), e);
+        }
 	}
 
 	@Override
