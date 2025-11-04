@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import pucp.edu.pe.sgta.dto.AlumnoLibreDto;
 import pucp.edu.pe.sgta.dto.AlumnoXSalonDto;
 import pucp.edu.pe.sgta.dto.AsignacionAlumnoDto;
+import pucp.edu.pe.sgta.dto.SalonDisponibleDto;
 import pucp.edu.pe.sgta.dto.UsuarioRolRevisorDto;
 import pucp.edu.pe.sgta.repository.EtapaFormativaXCicloXUsuarioRolRepository;
 import pucp.edu.pe.sgta.repository.EtapaFormativaXCicloXUsuarioRolRepositoryCustomImpl;
@@ -108,4 +109,34 @@ public class EtapaFormativaXCicloXUsuarioRolServiceImpl implements EtapaFormativ
         historialAccionService.registrarAccion(cognitoId, 
             "Se asignaron " + asignaciones.size() + " alumnos a salones en el curso " + cursoId);
     }
+
+    @Override
+    public void cambiarAlumnoDeSalon(Integer alumnoSalonId, Integer nuevoSalonId) {
+        etapaFormativaXCicloXUsuarioRolRepository.cambiarAlumnoDeSalon(alumnoSalonId, nuevoSalonId);
+    }
+
+    @Override
+    public void eliminarAlumnoDelCurso(Integer alumnoSalonId) {
+        etapaFormativaXCicloXUsuarioRolRepository.eliminarAlumnoDelCurso(alumnoSalonId);
+    }
+
+    @Override
+    public List<SalonDisponibleDto> listarSalonesPorCurso(Integer cursoId) {
+        List<Object[]> result = etapaFormativaXCicloXUsuarioRolRepository.listarSalonesActivosPorCurso(cursoId);
+        List<SalonDisponibleDto> salones = new ArrayList<>();
+
+        for (Object[] row : result) {
+            SalonDisponibleDto dto = new SalonDisponibleDto();
+            dto.setSalonId((Integer) row[0]);
+            dto.setProfesorUsuarioId((Integer) row[1]);
+            dto.setProfesorNombres((String) row[2]);
+            dto.setProfesorApellidos((String) row[3]);
+            dto.setProfesorCorreoElectronico((String) row[4]);
+            salones.add(dto);
+        }
+
+        return salones;
+    }
 }
+
+

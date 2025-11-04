@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import pucp.edu.pe.sgta.dto.AlumnoLibreDto;
 import pucp.edu.pe.sgta.dto.AlumnoXSalonDto;
 import pucp.edu.pe.sgta.dto.AsignacionAlumnoDto;
+import pucp.edu.pe.sgta.dto.SalonDisponibleDto;
 import pucp.edu.pe.sgta.dto.UsuarioRolRevisorDto;
 import pucp.edu.pe.sgta.model.UsuarioXCarrera;
 import pucp.edu.pe.sgta.service.inter.EtapaFormativaXCicloXUsuarioRolService;
@@ -85,6 +86,16 @@ public class EtapaFormativaXCicloXUsuarioRolController {
         }
     }
 
+    @GetMapping("/salones/curso/{cursoId}")
+    public ResponseEntity<List<SalonDisponibleDto>> listarSalonesPorCurso(@PathVariable Integer cursoId) {
+        try {
+            List<SalonDisponibleDto> salones = etapaFormativaXCicloXUsuarioRolService.listarSalonesPorCurso(cursoId);
+            return ResponseEntity.ok(salones);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
+        }
+    }
+
     @PostMapping("/asignarAlumnosSalon/curso/{cursoId}")
     public ResponseEntity<String> asignarAlumnosSalon(
             @PathVariable Integer cursoId,
@@ -101,4 +112,53 @@ public class EtapaFormativaXCicloXUsuarioRolController {
         }
     }
 
+    @PostMapping("/cambiar-alumno-salon")
+    public ResponseEntity<String> cambiarAlumnoDeSalon(
+            @RequestBody CambiarSalonRequest request) {
+        try {
+            etapaFormativaXCicloXUsuarioRolService.cambiarAlumnoDeSalon(
+                request.getAlumnoSalonId(), 
+                request.getNuevoSalonId()
+            );
+            return ResponseEntity.ok("Alumno cambiado de salón correctamente.");
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error al cambiar de salón: " + e.getMessage());
+        }
+    }
+
+    @DeleteMapping("/eliminar-alumno-curso/{alumnoSalonId}")
+    public ResponseEntity<String> eliminarAlumnoDelCurso(@PathVariable Integer alumnoSalonId) {
+        try {
+            etapaFormativaXCicloXUsuarioRolService.eliminarAlumnoDelCurso(alumnoSalonId);
+            return ResponseEntity.ok("Alumno eliminado del curso correctamente.");
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error al eliminar alumno del curso: " + e.getMessage());
+        }
+    }
+
+    // Clase interna para el request
+    public static class CambiarSalonRequest {
+        private Integer alumnoSalonId;
+        private Integer nuevoSalonId;
+
+        public Integer getAlumnoSalonId() {
+            return alumnoSalonId;
+        }
+
+        public void setAlumnoSalonId(Integer alumnoSalonId) {
+            this.alumnoSalonId = alumnoSalonId;
+        }
+
+        public Integer getNuevoSalonId() {
+            return nuevoSalonId;
+        }
+
+        public void setNuevoSalonId(Integer nuevoSalonId) {
+            this.nuevoSalonId = nuevoSalonId;
+        }
+    }
+
 }
+

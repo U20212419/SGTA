@@ -46,6 +46,14 @@ interface SalonData {
   alumnos: AlumnoXSalon[];
 }
 
+interface SalonDisponible {
+  salonId: number;
+  profesorUsuarioId: number;
+  profesorNombres: string;
+  profesorApellidos: string;
+  profesorCorreoElectronico: string;
+}
+
 type OrdenCampo = 'codigo' | 'nombre';
 type OrdenDireccion = 'asc' | 'desc';
 
@@ -59,6 +67,7 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [salones, setSalones] = useState<Map<number, SalonData>>(new Map());
+  const [todosSalones, setTodosSalones] = useState<Map<number, SalonDisponible>>(new Map());
   const [cursoNombre, setCursoNombre] = useState("");
   const [cicloNombre, setCicloNombre] = useState("");
   const [filtrosPorSalon, setFiltrosPorSalon] = useState<Map<number, FiltrosSalon>>(new Map());
@@ -87,6 +96,16 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
           setCicloNombre(curso.cicloNombre);
         }
 
+        // Obtener todos los salones del curso (incluye vacíos)
+        const salonesDisponiblesResponse = await axiosInstance.get(
+          `/etapaFormativaXCicloXUsuarioRol/salones/curso/${cursoId}`
+        );
+
+        const todosSalonesMap = new Map<number, SalonDisponible>();
+        salonesDisponiblesResponse.data.forEach((salon: SalonDisponible) => {
+          todosSalonesMap.set(salon.salonId, salon);
+        });
+
         // Obtener alumnos por salón
         const alumnosResponse = await axiosInstance.get(
           `/etapaFormativaXCicloXUsuarioRol/alumnos-por-salon/curso/${cursoId}`
@@ -106,6 +125,7 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
           salonesMap.get(alumno.salonAsignado)?.alumnos.push(alumno);
         });
         
+        setTodosSalones(todosSalonesMap);
         setSalones(salonesMap);
         
       } catch (error) {
@@ -239,29 +259,33 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
       if (accionSeleccionada === 'eliminar') {
         // Llamar al endpoint para eliminar alumno del curso
         await axiosInstance.delete(
-          `/etapa-formativa-x-ciclo-x-usuario-rol/alumno/${alumnoSeleccionado.alumnoId}/curso/${cursoId}`
+          `/etapaFormativaXCicloXUsuarioRol/eliminar-alumno-curso/${alumnoSeleccionado.id}`
         );
         toast.success("Alumno eliminado del curso exitosamente");
       } else if (accionSeleccionada === 'cambiar' && nuevoSalonId) {
         // Llamar al endpoint para cambiar de salón
-        await axiosInstance.put(
-          `/etapa-formativa-x-ciclo-x-usuario-rol/alumno/${alumnoSeleccionado.alumnoId}/cambiar-salon`,
-          null,
+        await axiosInstance.post(
+          `/etapaFormativaXCicloXUsuarioRol/cambiar-alumno-salon`,
           {
-            params: {
-              nuevoSalonId: parseInt(nuevoSalonId),
-            },
+            alumnoSalonId: alumnoSeleccionado.id,
+            nuevoSalonId: parseInt(nuevoSalonId)
           }
         );
         toast.success("Alumno cambiado de salón exitosamente");
       }
 
       // Recargar los datos
-      const response = await axiosInstance.get(
-        `/etapa-formativa-x-ciclo-x-usuario-rol/alumnos-por-salon/curso/${cursoId}`
-      );
+      const [salonesDisponiblesResp, alumnosResp] = await Promise.all([
+        axiosInstance.get(`/etapaFormativaXCicloXUsuarioRol/salones/curso/${cursoId}`),
+        axiosInstance.get(`/etapaFormativaXCicloXUsuarioRol/alumnos-por-salon/curso/${cursoId}`)
+      ]);
 
-      const alumnosData: AlumnoXSalon[] = response.data;
+      const salonesDisponiblesMap = new Map<number, SalonDisponible>();
+      salonesDisponiblesResp.data.forEach((salon: SalonDisponible) => {
+        salonesDisponiblesMap.set(salon.salonId, salon);
+      });
+
+      const alumnosData: AlumnoXSalon[] = alumnosResp.data;
       const salonesMap = new Map<number, SalonData>();
 
       alumnosData.forEach((alumno) => {
@@ -276,6 +300,7 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
         salonesMap.get(alumno.salonAsignado)?.alumnos.push(alumno);
       });
 
+      setTodosSalones(salonesDisponiblesMap);
       setSalones(salonesMap);
       cerrarModalEdicion();
     } catch (error) {
@@ -287,6 +312,20 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
   if (loading) {
     return <AppLoading />;
   }
+
+  const salonesParaSeleccion: Array<[number, SalonDisponible]> =
+    todosSalones.size > 0
+      ? Array.from(todosSalones.entries())
+      : Array.from(salones.entries()).map(([id, salon]) => [
+          id,
+          {
+            salonId: id,
+            profesorUsuarioId: 0,
+            profesorNombres: salon.profesorNombres,
+            profesorApellidos: salon.profesorApellidos,
+            profesorCorreoElectronico: salon.profesorCorreo,
+          } as SalonDisponible,
+        ]);
 
   return (
     <div className="w-full px-6 py-6">
@@ -476,7 +515,7 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
                     <SelectValue placeholder="Selecciona un salón..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {Array.from(salones.entries())
+                    {salonesParaSeleccion
                       .filter(([id]) => id !== salonActualId)
                       .map(([id, salon]) => (
                         <SelectItem key={id} value={id.toString()}>
@@ -489,15 +528,25 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
             )}
 
             {accionSeleccionada === 'eliminar' && (
-              <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-md">
-                <p className="text-sm text-yellow-800">
-                  ⚠️ Esta acción eliminará al alumno del curso completamente.
-                </p>
+              <div className="p-4 bg-red-50 border-2 border-red-300 rounded-md">
+                <div className="flex items-start gap-3">
+                  <div className="flex-shrink-0 w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                    <span className="text-2xl">⚠️</span>
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-red-900 mb-1">
+                      ¡ATENCIÓN!
+                    </p>
+                    <p className="text-sm text-red-800">
+                      Esta acción eliminará al alumno del curso <strong>completamente</strong> y no se podrá deshacer.
+                    </p>
+                  </div>
+                </div>
               </div>
             )}
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-3">
             <Button variant="outline" onClick={cerrarModalEdicion}>
               Cancelar
             </Button>
@@ -505,8 +554,9 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
               variant="destructive" 
               onClick={handleGuardar}
               disabled={!accionSeleccionada}
+              className={accionSeleccionada === 'eliminar' ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-500  hover:bg-blue-700'}
             >
-              Guardar
+              {accionSeleccionada === 'eliminar' ? 'Continuar con la eliminación' : 'Guardar'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -515,26 +565,55 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
       {/* Modal de Confirmación */}
       <Dialog open={modalConfirmacionAbierto} onOpenChange={() => {}}>
         <DialogContent 
-          className="sm:max-w-[400px]" 
+          className={`sm:max-w-[450px] ${accionSeleccionada === 'eliminar' ? 'border-4 border-red-500' : ''}`}
           onInteractOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => e.preventDefault()}
           hideCloseButton
         >
           <DialogHeader>
-            <DialogTitle>Confirmar Cambio</DialogTitle>
-            <DialogDescription>
-              {accionSeleccionada === 'eliminar' 
-                ? '¿Estás seguro de que deseas eliminar a este alumno del curso?'
-                : '¿Estás seguro de que deseas cambiar a este alumno de salón?'}
-            </DialogDescription>
+            <DialogTitle className={accionSeleccionada === 'eliminar' ? 'text-red-600 text-lg font-bold' : ''}>
+              {accionSeleccionada === 'eliminar' ? '⚠️ CONFIRMAR ELIMINACIÓN PERMANENTE' : 'Confirmar Cambio'}
+            </DialogTitle>
+            {accionSeleccionada === 'eliminar' ? (
+              <div className="space-y-3 pt-2">
+                <div className="p-3 bg-red-100 border border-red-400 rounded-md">
+                  <div className="text-sm text-red-900 font-semibold mb-2">
+                    Estás a punto de eliminar permanentemente a:
+                  </div>
+                  <div className="text-sm text-red-800 font-medium">
+                    {alumnoSeleccionado?.codigoPucp} - {alumnoSeleccionado?.apellidos}, {alumnoSeleccionado?.nombres}
+                  </div>
+                </div>
+                <div className="p-3 bg-yellow-50 border border-yellow-400 rounded-md">
+                  <div className="text-sm text-yellow-900">
+                    <strong>Esta acción NO se puede deshacer.</strong> El alumno será retirado del curso.
+                  </div>
+                </div>
+                <div className="text-sm text-gray-700 font-medium">
+                  ¿Estás completamente seguro de que deseas continuar?
+                </div>
+              </div>
+            ) : (
+              <DialogDescription>
+                ¿Estás seguro de que deseas cambiar a este alumno de salón?
+              </DialogDescription>
+            )}
           </DialogHeader>
           
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setModalConfirmacionAbierto(false)}>
-              Cancelar
+          <DialogFooter className="gap-3">
+            <Button 
+              variant="outline" 
+              onClick={() => setModalConfirmacionAbierto(false)}
+              className={accionSeleccionada === 'eliminar' ? 'border-2 border-gray-400' : ''}
+            >
+              {accionSeleccionada === 'eliminar' ? 'No, cancelar' : 'Cancelar'}
             </Button>
-            <Button variant="destructive" onClick={confirmarCambio}>
-              Confirmar
+            <Button 
+              variant="destructive" 
+              onClick={confirmarCambio}
+              className={accionSeleccionada === 'eliminar' ? 'bg-red-600 hover:bg-red-700 font-bold' : 'bg-blue-500 hover:bg-blue-700 font-bold'}
+            >
+              {accionSeleccionada === 'eliminar' ? 'Sí, eliminar definitivamente' : 'Confirmar'}
             </Button>
           </DialogFooter>
         </DialogContent>

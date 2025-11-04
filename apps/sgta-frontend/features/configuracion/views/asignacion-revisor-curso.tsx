@@ -463,11 +463,15 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                       revisoresCurso.every((rev) => rev.salonActivo === true);
                     
                     return (
-                      <TableRow key={curso.id}>
+                      <TableRow 
+                        key={curso.id}
+                        className={todosSalonesActivos ? "bg-gray-50 opacity-60" : ""}
+                      >
                         <TableCell className="w-12">
                           <Checkbox
                             checked={cursoSeleccionado?.id === curso.id}
                             onCheckedChange={() => handleSelectCurso(curso)}
+                            disabled={todosSalonesActivos}
                             aria-label={`Seleccionar curso ${curso.etapaFormativaNombre} (${curso.cicloNombre})`}
                           />
                         </TableCell>
