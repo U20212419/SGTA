@@ -5,7 +5,7 @@ export type Profesor = {
   segundoApellido: string;
   correo: string;
   codigo: string;
-  rolesAsignados: ("asesor" | "jurado")[]; 
+  rolesAsignados: ("asesor" | "jurado" | "miembro de comité" | "responsable de comité")[]; 
   tesisAsesor: number;
   tesisJurado: number;
   estado: "activo"; 

@@ -1,8 +1,8 @@
-import ListaSolicitudes from "@/features/comite/views/lista-solicitudes";
+import ListaSolicitudesPage from "@/features/comite/views/lista-solicitudes";
 
 const Page: React.FC = () => {
   return (
-    <ListaSolicitudes rolename="comite"/>
+    <ListaSolicitudesPage rolename="comite"/>
   );
 };
 

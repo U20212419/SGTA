@@ -5,7 +5,6 @@ import { joinUsers } from "@/lib/temas/lib";
 import clsx from "clsx";
 import { ArrowLeft, Calendar, Clock, MessageSquare, User } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { SolicitudPendiente } from "../../../types/solicitudes/entities";
 import { mapStyleEstadoInscripcionTemaSolicitud } from "../../../types/solicitudes/lib";
 
@@ -24,7 +23,6 @@ interface EncabezadoDetalleSolicitudTemaProps {
 export const EncabezadoDetalleSolicitudTemaComite: React.FC<
   EncabezadoDetalleSolicitudTemaProps
 > = ({ solicitud, revisionQuantity }) => {
-  const router = useRouter();
   return (
     <Card>
       <CardHeader>

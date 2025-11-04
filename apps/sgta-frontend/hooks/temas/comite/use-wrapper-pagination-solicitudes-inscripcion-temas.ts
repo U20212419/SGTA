@@ -17,7 +17,7 @@ export function useWrapperPaginationSolicitudesInscripcionTemas() {
   const [loading, setLoading] = useState(false);
   const [carrerasIds, setCarrerasIds] = useState<number[]>([]);
   const {
-    pagination: solicitudesInscripcionTemas,
+    pagination,
     setPagination,
     replaceStateKey,
     addNewPage,
@@ -55,7 +55,7 @@ export function useWrapperPaginationSolicitudesInscripcionTemas() {
         const ids = carrerasIdsParam || carrerasIds;
         if (ids && ids.length > 0) {
           const data = await listarSolicitudesInscripcionTemasPorCarrera(
-            ids[0], // TODO: Validar si se debe usar solo el primero
+            ids[0],
             state,
             LIMIT,
             (page - 1) * LIMIT, // Offset
@@ -95,7 +95,7 @@ export function useWrapperPaginationSolicitudesInscripcionTemas() {
       setLoading(true);
       try {
         const estadosConPages: EstadoTemaNombre[] = Object.keys(
-          solicitudesInscripcionTemas,
+          pagination,
         ) as EstadoTemaNombre[];
 
         const temasLists = await Promise.all(
@@ -103,12 +103,10 @@ export function useWrapperPaginationSolicitudesInscripcionTemas() {
             listarSolicitudesInscripcionTemasPorCarrera(ids[0], state, 2000, 0),
           ),
         );
-
         estadosConPages.forEach((state, idx) => {
           // Set Count
           const countList = temasLists[idx].length;
           replaceStateKey(state, "totalCounts", countList);
-
           // Set First Status Page
           addNewPage(state, 1, temasLists[idx].slice(0, LIMIT));
         });
@@ -118,35 +116,35 @@ export function useWrapperPaginationSolicitudesInscripcionTemas() {
         setLoading(false);
       }
     },
-    [solicitudesInscripcionTemas, replaceStateKey, addNewPage],
+    [pagination, replaceStateKey, addNewPage],
   );
 
   // Cambiar de página
   const handlePageChange = useCallback(
     (newPage: number) => {
       replaceStateKey(estadoTema, "current", newPage);
-      const existingPage = solicitudesInscripcionTemas[estadoTema]?.pages?.[newPage];
+      const existingPage = pagination[estadoTema]?.pages?.[newPage];
       if (!existingPage?.length) {
         if (FETCH_ALL_PAGES) fetchAllPagesState(estadoTema, newPage);
         else fetchPage(estadoTema, newPage);
       }
     },
-    [estadoTema, solicitudesInscripcionTemas, fetchPage, replaceStateKey],
+    [estadoTema, pagination, fetchPage, replaceStateKey],
   );
 
   // Cambiar de tab/estado
   const handleTabChange = useCallback(
     (state: EstadoTemaNombre) => {
       setEstadoTema(state);
-      if (!solicitudesInscripcionTemas[state]) return;
-      const currentPage = solicitudesInscripcionTemas[state].current;
-      const existingPage = solicitudesInscripcionTemas[state]?.pages?.[currentPage];
+      if (!pagination[state]) return;
+      const currentPage = pagination[state].current;
+      const existingPage = pagination[state]?.pages?.[currentPage];
       if (!existingPage?.length) {
         if (FETCH_ALL_PAGES) fetchAllPagesState(state, currentPage);
         else fetchPage(state, currentPage);
       }
     },
-    [solicitudesInscripcionTemas, fetchPage],
+    [pagination, fetchPage],
   );
   
 
@@ -193,7 +191,7 @@ export function useWrapperPaginationSolicitudesInscripcionTemas() {
     setEstadoTema,
     loading,
     carrerasIds,
-    solicitudesInscripcionTemas,
+    pagination,
     getPage,
     getTotalPages,
     handlePageChange,
