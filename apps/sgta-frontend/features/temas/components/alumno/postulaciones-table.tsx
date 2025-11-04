@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoTooltip } from "@/components/custom/info-tooltip";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -277,9 +278,19 @@ export function PostulacionesTable({
           <TableHeader>
             <TableRow>
               <TableHead>Tema</TableHead>
-              <TableHead>Área</TableHead>
+              <TableHead>
+                <div className="flex items-center gap-1">
+                  Área
+                  <InfoTooltip content="Área de conocimiento relacionada al tema" />
+                </div>
+              </TableHead>
               <TableHead>Asesor</TableHead>
-              <TableHead>Estado</TableHead>
+              <TableHead>
+                <div className="flex items-center gap-1">
+                  Estado
+                  <InfoTooltip content="Estado actual de la postulación" />
+                </div>
+              </TableHead>
               <TableHead className="text-right">Acción</TableHead>
             </TableRow>
           </TableHeader>
