@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoTooltip } from "@/components/custom/info-tooltip";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -229,12 +230,32 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
           <TableHeader>
             <TableRow>
               <TableHead>Título</TableHead>
-              <TableHead>Área</TableHead>
+              <TableHead>
+                <div className="flex items-center gap-1">
+                  Área
+                  <InfoTooltip content="Área de conocimiento relacionada al tema" />
+                </div>
+              </TableHead>
               <TableHead>Cotesistas</TableHead>
               <TableHead>Asesores</TableHead>
-              <TableHead>Postulaciones</TableHead>
-              <TableHead>Fecha límite</TableHead>
-              <TableHead>Tipo</TableHead>
+              <TableHead>
+                <div className="flex items-center gap-1">
+                  Postulaciones
+                  <InfoTooltip content="Cantidad de postulaciones de asesores" />
+                </div>
+              </TableHead>
+              <TableHead>
+                <div className="flex items-center gap-1">
+                  Fecha Límite
+                  <InfoTooltip content="Fecha hasta la que se puede postular al tema" />
+                </div>
+              </TableHead>
+              <TableHead>
+                <div className="flex items-center gap-1">
+                  Estado
+                  <InfoTooltip content="Estado actual del tema" />
+                </div>
+              </TableHead>
               <TableHead className="text-center">Acción</TableHead>
             </TableRow>
           </TableHeader>

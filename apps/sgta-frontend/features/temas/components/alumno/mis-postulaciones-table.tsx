@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoTooltip } from "@/components/custom/info-tooltip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -84,7 +85,7 @@ export function PostulacionesTable() {
       try {
         const { idToken } = useAuthStore.getState();
         const res = await axiosInstance.get(
-          `/temas/listarMisPostulacionesTemaLibre`
+          "/temas/listarMisPostulacionesTemaLibre"
         );
 
         if (!res.data) throw new Error("Error al obtener postulaciones");
@@ -159,11 +160,26 @@ export function PostulacionesTable() {
         <TableHeader>
           <TableRow>
             <TableHead>Título</TableHead>
-            <TableHead>Área</TableHead>
+            <TableHead>
+              <div className="flex items-center gap-1">
+                Área
+                <InfoTooltip content="Área de conocimiento relacionada al tema" />
+              </div>
+            </TableHead>
             <TableHead>Asesor</TableHead>
             <TableHead>Coasesor(es)</TableHead>
-            <TableHead>Fecha Límite</TableHead>
-            <TableHead>Estado</TableHead>
+            <TableHead>
+              <div className="flex items-center gap-1">
+                Fecha Límite
+                <InfoTooltip content="Fecha hasta la que se puede postular al tema" />
+              </div>
+            </TableHead>
+            <TableHead>
+              <div className="flex items-center gap-1">
+                Estado
+                <InfoTooltip content="Estado actual del tema" />
+              </div>
+            </TableHead>
             <TableHead className="text-center">Acción</TableHead>
           </TableRow>
         </TableHeader>

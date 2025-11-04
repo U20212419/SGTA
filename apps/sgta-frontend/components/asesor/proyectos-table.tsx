@@ -24,6 +24,7 @@ import { SolicitarEliminarTema } from "@/features/temas/types/temas/data";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { InfoTooltip } from "../custom/info-tooltip";
 import DeleteSolicitudTemaPopUp from "./delete-solicitud-tema-pop-up";
 import { TemaDetailsDialog } from "./tema-details-modal";
 
@@ -235,10 +236,20 @@ export function ProyectosTable({
           <TableHeader>
             <TableRow>
               <TableHead>Título</TableHead>
-              <TableHead>Área</TableHead>
+              <TableHead>
+                <div className="flex items-center gap-1">
+                  Área
+                  <InfoTooltip content="Área de conocimiento relacionada al tema" />
+                </div>
+              </TableHead>
               <TableHead>Coasesor(es)</TableHead>
               <TableHead>Estudiante(s)</TableHead>
-              <TableHead>Tipo</TableHead>
+              <TableHead>
+                <div className="flex items-center gap-1">
+                  Estado
+                  <InfoTooltip content="Estado actual del tema" />
+                </div>
+              </TableHead>
               <TableHead className="text-center">Acción</TableHead>
             </TableRow>
           </TableHeader>

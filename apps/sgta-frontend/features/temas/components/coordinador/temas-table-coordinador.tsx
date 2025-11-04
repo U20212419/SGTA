@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoTooltip } from "@/components/custom/info-tooltip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
@@ -187,7 +188,7 @@ const filtrados = useMemo(() => {
         )} */}
         {/* <TableCell>{tema.ciclo || "-"}</TableCell> */}
         <TableCell className="text-right min-w-[80px]">
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-center gap-2">
             <Dialog>
               <DialogTrigger asChild>
                 <TooltipProvider>
@@ -207,22 +208,6 @@ const filtrados = useMemo(() => {
                 </TooltipProvider>
               </DialogTrigger>
             </Dialog>
-            {/* {tema.tipo === "general" && (
-              <Button variant="ghost" size="icon" className="text-pucp-blue">
-                <Send className="h-4 w-4" />
-                <span className="sr-only">Postular</span>
-              </Button>
-            )}
-            {tema.tipo === "directa" && (
-              <>
-                <Button variant="ghost" size="icon" className="text-red-500">
-                  <X className="h-4 w-4" />
-                </Button>
-                <Button variant="ghost" size="icon" className="text-green-500">
-                  <CheckCircle className="h-4 w-4" />
-                </Button>
-              </>
-            )} */}
           </div>
         </TableCell>
       </TableRow>
@@ -237,14 +222,20 @@ const filtrados = useMemo(() => {
           <TableHeader>
             <TableRow>
               <TableHead className="min-w-[200px] max-w-[300px]">Título</TableHead>
-              <TableHead className="min-w-[150px] max-w-[200px]">Área</TableHead>
+              <TableHead className="min-w-[150px] max-w-[200px] flex items-center">
+                Área
+                <InfoTooltip content="Área de conocimiento relacionada al tema"/>
+              </TableHead>
               <TableHead className="min-w-[120px] max-w-[180px]">Asesor</TableHead>
               <TableHead className="min-w-[150px] max-w-[250px]">Estudiante(s)</TableHead>
               {/* {showPostulaciones && <TableHead>Postulaciones</TableHead>} // TODO */}
-              {showEstado && <TableHead className="min-w-[100px]">Estado</TableHead>}
+              {showEstado && <TableHead className="min-w-[100px] flex items-center">
+                Estado
+                <InfoTooltip content="Estado actual del tema"/>
+              </TableHead>}
               {/* {showTipo && <TableHead>Tipo</TableHead>}
               <TableHead>Ciclo</TableHead> */}
-              <TableHead className="text-right min-w-[80px]">Acción</TableHead>
+              <TableHead className="text-center min-w-[80px]">Acción</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>{tableContent}</TableBody>
