@@ -35,7 +35,7 @@ public interface TemaService {
 
 	void update(TemaDto dto);
 
-	void delete(Integer id);
+	void delete(Integer temaId, String motivo, String idUsuarioCognito);
 
 	Integer createInscripcionTema(TemaDto dto, String idUsuario); // Works for asesor, alumno, coordinador and revisor
 
@@ -248,7 +248,11 @@ public interface TemaService {
 
 	String listarSolicitudesPendientesPorUsuario(String usuarioId, int offset, int limit);
 
+	String listarObservacionesPendientesPorTema(String usuarioId, int temaId);
+
 	String listAllSolicitudesCambioTemaByUsuario(String usuarioId, int offset, int limit);
+
+	String listSolicitudesCambioTemaByUsuarioEstadoSolicitud(String usuarioId, String solicitudState, String tituloTemaTipoSolicitudNombreCompletoRemitente, int offset, int limit);
 
 	String listarObservacionesAlumnoPendientes(String usuarioId, int temaId);
 
@@ -281,6 +285,7 @@ public interface TemaService {
 
 	String listarSolicitudesPendientesTemaAlumnos(String usuarioId, int offset, int limit);
 	void updateSolicitudesCoordinador(String usuarioId,Integer solicitudId,String respuesta);
+	void rejectSolicitudesCoordinador(String usuarioId,Integer solicitudId,String respuesta);
 	List<UsuarioDto> listarProfesoresPorSubareasConMatch(List<Integer> subareaIds);
 	
 	AsignarJuradosResponse asignarJuradosAutomatico(List<Integer> temaIds);

@@ -11,3 +11,8 @@ export enum TipoSolicitud {
   EXTENSION_PLAZO = "Extensión de Plazo",
 }
 
+export enum StatusSolicitudCambioTema {
+  PENDIENTE = "PENDIENTE",
+  ACEPTADA = "ACEPTADA",
+  RECHAZADA = "RECHAZADA",
+}

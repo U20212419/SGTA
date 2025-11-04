@@ -38,7 +38,7 @@ export default function DirectorioAsesoresCoordinadorView() {
           Directorio de Asesores
         </h1>
         <p className="text-muted-foreground">
-          Visualiza los profesores habilitados como asesores y/o jurados.
+          Visualiza los profesores habilitados como asesores, jurados, miembros de comité y/o responsables de comité.
         </p>
       </div>
 
@@ -57,7 +57,7 @@ export default function DirectorioAsesoresCoordinadorView() {
 
           <div className="flex flex-col gap-1">
             <Label htmlFor="rol">Rol Asignado</Label>
-            <Select value={rolAsignado} onValueChange={v => setRolAsignado(v as "todos" | "asesor" | "jurado")}>
+            <Select value={rolAsignado} onValueChange={v => setRolAsignado(v as "todos" | "asesor" | "jurado" | "miembro de comité" | "responsable de comité")}>
               <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Seleccionar rol" />
               </SelectTrigger>
@@ -65,6 +65,8 @@ export default function DirectorioAsesoresCoordinadorView() {
                 <SelectItem value="todos">Todos</SelectItem>
                 <SelectItem value="asesor">Asesor</SelectItem>
                 <SelectItem value="jurado">Jurado</SelectItem>
+                <SelectItem value="miembro de comité">Miembro de comité</SelectItem>
+                <SelectItem value="responsable de comité">Responsable de comité</SelectItem>
               </SelectContent>
             </Select>
           </div>

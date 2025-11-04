@@ -1,1 +1,4 @@
-export type rolSolicitudTema = "coordinador" | "comite";
+export enum RolSolicitudTemaEnum{
+    COORDINADOR = "coordinador",
+    COMITE = "comite"
+};

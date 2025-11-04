@@ -25,6 +25,7 @@ import pucp.edu.pe.sgta.service.inter.UsuarioService;
 import pucp.edu.pe.sgta.util.RolEnum;
 import pucp.edu.pe.sgta.util.TipoUsuarioEnum;
 import pucp.edu.pe.sgta.util.Utils;
+import software.amazon.awssdk.services.cloudfront.endpoints.internal.Value.Bool;
 import pucp.edu.pe.sgta.service.inter.HistorialAccionService; 
 
 import java.io.IOException;
@@ -980,6 +981,201 @@ public class UsuarioServiceImpl implements UsuarioService {
         }
     }
 
+
+    @Override
+    @Transactional
+    public void assignCommitteeMemberRoleToUser(Integer userId, String idCognito) {
+        // 1. Buscar usuario activo y validar que sea Profesor
+        Usuario user = usuarioRepository.findById(userId)
+                .orElseThrow(() -> new NoSuchElementException("Usuario no encontrado: " + userId));
+
+        if (!user.getActivo()) {
+            throw new IllegalArgumentException("El usuario está inactivo");
+        }
+
+        TipoUsuario tipoUsuario = user.getTipoUsuario();
+        if (tipoUsuario == null || !"Profesor".equalsIgnoreCase(tipoUsuario.getNombre())) {
+            throw new IllegalArgumentException("Solo los usuarios de tipo Profesor pueden ser asignados como Asesores");
+        }
+
+        // 2. Obtener rol Asesor
+        String rolNombre = "Miembro de Comité";
+        String rolNombeCognito = "comite";
+        Rol committeeMemberRole = rolRepository.findByNombre(rolNombre)
+                .orElseThrow(() -> new NoSuchElementException("Rol '" + rolNombre + "' no configurado en el sistema"));
+
+        // 3. Verificar si ya tiene el rol activo asignado (consulta nativa)
+        String countSql = "SELECT COUNT(*) FROM usuario_rol WHERE usuario_id = :usuarioId AND rol_id = :rolId AND activo = true";
+        Number count = (Number) em.createNativeQuery(countSql)
+                .setParameter("usuarioId", userId)
+                .setParameter("rolId", committeeMemberRole.getId())
+                .getSingleResult();
+
+        if (count.intValue() == 0) {
+            // 4. Insertar nuevo rol activo en la BD
+            String insertSql = "INSERT INTO usuario_rol (usuario_id, rol_id, activo, fecha_creacion, fecha_modificacion) " +
+                    "VALUES (:usuarioId, :rolId, true, NOW(), NOW())";
+            em.createNativeQuery(insertSql)
+                    .setParameter("usuarioId", userId)
+                    .setParameter("rolId", committeeMemberRole.getId())
+                    .executeUpdate();
+
+            // 5. Agregar usuario al grupo de Cognito
+            if (user.getIdCognito() != null && !user.getIdCognito().isBlank()) {
+                try {
+                    cognitoService.agregarUsuarioAGrupo(user.getIdCognito(), rolNombeCognito);
+                    System.out.println("Usuario agregado al grupo de Cognito '" + rolNombeCognito + "'.");
+                } catch (Exception e) {
+                    throw new RuntimeException("Error al agregar usuario al grupo de Cognito: " + e.getMessage(), e);
+                }
+            }
+
+            String nombreCompleto = user.getNombres() + " " + user.getPrimerApellido();
+            historialAccionService.registrarAccion(
+                idCognito,
+                String.format("Asignó el rol de Miembro de Comité al profesor '%s' (ID: %d).", nombreCompleto, userId)
+            );
+
+            System.out.println("Rol de Miembro de Comité asignado exitosamente al usuario ID: " + userId);
+        } else {
+            System.out.println("El usuario ID: " + userId + " ya tiene el rol de Miembro de Comité activo. No se realizó ninguna acción.");
+        }
+    }
+
+    @Override
+    @Transactional
+    public void removeCommitteeMemberRoleFromUser(Integer userId, String idCognito) {
+        Usuario user = usuarioRepository.findById(userId)
+                .orElseThrow(() -> new NoSuchElementException("Usuario no encontrado: " + userId));
+
+        String rolNombre = "Miembro de Comité";
+        String rolNombeCognito = "comite";
+        Rol advisorRole = rolRepository.findByNombre(rolNombre)
+                .orElseThrow(() -> new NoSuchElementException("Rol '" + rolNombre + "' no configurado en el sistema"));
+
+        String countSql = "SELECT COUNT(*) FROM usuario_rol WHERE usuario_id = :usuarioId AND rol_id = :rolId AND activo = true";
+        Number count = (Number) em.createNativeQuery(countSql)
+                .setParameter("usuarioId", userId)
+                .setParameter("rolId", advisorRole.getId())
+                .getSingleResult();
+
+        if (count.intValue() > 0) {
+            // 1. Desactivar rol en la BD
+            String updateSql = "UPDATE usuario_rol SET activo = false, fecha_modificacion = NOW() WHERE usuario_id = :usuarioId AND rol_id = :rolId AND activo = true";
+            em.createNativeQuery(updateSql)
+                    .setParameter("usuarioId", userId)
+                    .setParameter("rolId", advisorRole.getId())
+                    .executeUpdate();
+
+            // 2. Eliminar usuario del grupo de Cognito
+            if (user.getIdCognito() != null && !user.getIdCognito().isBlank()) {
+                try {
+                    cognitoService.eliminarUsuarioDeGrupo(user.getIdCognito(), rolNombeCognito.toLowerCase());
+                    System.out.println("Usuario eliminado del grupo de Cognito '" + rolNombeCognito.toLowerCase() + "'.");
+                } catch (Exception e) {
+                    throw new RuntimeException("Error al eliminar usuario del grupo de Cognito: " + e.getMessage(), e);
+                }
+            }
+
+            String nombreCompleto = user.getNombres() + " " + user.getPrimerApellido();
+            historialAccionService.registrarAccion(
+                idCognito,
+                String.format("Quitó el rol de Miembro de Comité al profesor '%s' (ID: %d).", nombreCompleto, userId)
+            );
+
+            System.out.println("Rol de Miembro de Comité quitado exitosamente al usuario ID: " + userId);
+        } else {
+            throw new IllegalArgumentException("El usuario no tiene el rol de Miembro de Comité asignado");
+        }
+    }
+
+    @Override
+    @Transactional
+    public void assignCommitteeResponsibleRoleToUser(Integer userId, String idCognito, List<Integer> carrerasIds) {
+        // 1. Buscar usuario activo y validar que sea Profesor
+        Usuario user = usuarioRepository.findById(userId)
+                .orElseThrow(() -> new NoSuchElementException("Usuario no encontrado: " + userId));
+
+        if (!user.getActivo()) {
+            throw new IllegalArgumentException("El usuario está inactivo");
+        }
+
+        TipoUsuario tipoUsuario = user.getTipoUsuario();
+        if (tipoUsuario == null || !"Profesor".equalsIgnoreCase(tipoUsuario.getNombre())) {
+            throw new IllegalArgumentException("Solo los usuarios de tipo Profesor pueden ser asignados como Asesores");
+        }
+
+        // 3. Verificar si ya tiene el rol activo asignado (consulta nativa)
+        String countSql = "SELECT COUNT(*) FROM usuario_carrera WHERE usuario_id = :usuarioId AND carrera_id IN (:carrerasIds) AND activo = true";
+        Number count = (Number) em.createNativeQuery(countSql)
+                .setParameter("usuarioId", userId)
+                .setParameter("carrerasIds", carrerasIds)
+                .getSingleResult();
+
+        if (count.intValue() == 0) {
+            // 4. Insertar nuevo rol activo en la BD
+            String insertSql = "INSERT INTO usuario_carrera (usuario_id, carrera_id, es_coordinador, refresh_token, activo, fecha_creacion, fecha_modificacion) " +
+                    "VALUES (:usuarioId, :carreraId, true, :refreshToken, true, NOW(), NOW())";
+            for (Integer carreraId : carrerasIds) {
+                em.createNativeQuery(insertSql)
+                    .setParameter("usuarioId", userId)
+                    .setParameter("carreraId", carreraId)
+                    .setParameter("refreshToken", user.getIdCognito())
+                    .executeUpdate();
+            }
+        } else {
+            String updateSql = "UPDATE usuario_carrera SET es_coordinador = true, fecha_modificacion = NOW() WHERE usuario_id = :usuarioId AND carrera_id = :carreraId AND activo = true";
+            for (Integer carreraId : carrerasIds) {
+                em.createNativeQuery(updateSql)
+                    .setParameter("usuarioId", userId)
+                    .setParameter("carreraId", carreraId)
+                    .executeUpdate();
+            }
+            
+        }
+        String nombreCompleto = user.getNombres() + " " + user.getPrimerApellido();
+        historialAccionService.registrarAccion(
+            idCognito,
+            String.format("Asignó el rol de Responsable de Comité al profesor '%s' (ID: %d).", nombreCompleto, userId)
+        );
+
+        System.out.println("Rol de Responsable de Comité asignado exitosamente al usuario ID: " + userId);
+    }
+
+    @Override
+    @Transactional
+    public void removeCommitteeResponsibleRoleFromUser(Integer userId, String idCognito, List<Integer> carrerasIds) {
+        Usuario user = usuarioRepository.findById(userId)
+                .orElseThrow(() -> new NoSuchElementException("Usuario no encontrado: " + userId));
+
+        String countSql = "SELECT COUNT(*) FROM usuario_carrera WHERE usuario_id = :usuarioId AND carrera_id IN (:carrerasIds) AND activo = true";
+        Number count = (Number) em.createNativeQuery(countSql)
+                .setParameter("usuarioId", userId)
+                .setParameter("carrerasIds", carrerasIds)
+                .getSingleResult();
+
+        if (count.intValue() > 0) {
+            // 1. Desactivar rol en la BD
+            String updateSql = "UPDATE usuario_carrera SET es_coordinador = false, fecha_modificacion = NOW() WHERE usuario_id = :usuarioId AND carrera_id = :carreraId AND activo = true";
+            for (Integer carreraId : carrerasIds) {
+                em.createNativeQuery(updateSql)
+                    .setParameter("usuarioId", userId)
+                    .setParameter("carreraId", carreraId)
+                    .executeUpdate();
+            }
+
+            String nombreCompleto = user.getNombres() + " " + user.getPrimerApellido();
+            historialAccionService.registrarAccion(
+                idCognito,
+                String.format("Quitó el rol de Miembro de Comité al profesor '%s' (ID: %d).", nombreCompleto, userId)
+            );
+
+            System.out.println("Rol de Miembro de Comité quitado exitosamente al usuario ID: " + userId);
+        } else {
+            throw new IllegalArgumentException("El usuario no tiene el rol de Miembro de Comité asignado");
+        }
+    }
+
     /**
      * HU05: Obtiene la lista de profesores con sus roles asignados.
      * REFACTORIZADO: Ahora filtra los profesores para mostrar solo aquellos
@@ -1011,7 +1207,8 @@ public class UsuarioServiceImpl implements UsuarioService {
                 COUNT(DISTINCT CASE WHEN ut.rol_id IN (1, 5) THEN ut.tema_id END) AS tesis_asesor_count,
                 COUNT(DISTINCT CASE WHEN ut.rol_id = 2 THEN ut.tema_id END) AS tesis_jurado_count,
                 tu.tipo_usuario_id,
-                tu.nombre AS tipo_usuario_nombre
+                tu.nombre AS tipo_usuario_nombre,
+                uc.es_coordinador
             FROM
                 usuario u
             JOIN
@@ -1043,8 +1240,13 @@ public class UsuarioServiceImpl implements UsuarioService {
         List<Object> params = new ArrayList<>();
         
         if (rolNombre != null && !rolNombre.equalsIgnoreCase("Todos")) {
-            sql.append(" AND r.nombre = ?").append(params.size() + 1);
-            params.add(rolNombre);
+            if (rolNombre.equalsIgnoreCase("Responsable de Comité")){
+                sql.append(" AND r.nombre = 'Miembro de Comité' AND uc.es_coordinador = TRUE");
+            }
+            else{
+                sql.append(" AND r.nombre = ?").append(params.size() + 1);
+                params.add(rolNombre);
+            }
         }
 
         if (terminoBusqueda != null && !terminoBusqueda.trim().isEmpty()) {
@@ -1073,7 +1275,7 @@ public class UsuarioServiceImpl implements UsuarioService {
             GROUP BY
                 -- >>> CAMBIO: Agrupamos por uc.carrera_id para consistencia con el filtro.
                 u.usuario_id, uc.carrera_id, u.nombres, u.primer_apellido, u.segundo_apellido,
-                u.correo_electronico, u.codigo_pucp, tu.tipo_usuario_id, tu.nombre
+                u.correo_electronico, u.codigo_pucp, tu.tipo_usuario_id, tu.nombre, uc.es_coordinador
             ORDER BY
                 u.primer_apellido, u.segundo_apellido, u.nombres
         """);
@@ -1109,6 +1311,7 @@ public class UsuarioServiceImpl implements UsuarioService {
                         .correoElectronico((String) row[4])
                         .codigoPucp((String) row[5])
                         .tipoUsuario(tipoUsuarioDto)
+                        .esCoordinador((Boolean) row[11])
                         .activo(true)
                         .build();
 

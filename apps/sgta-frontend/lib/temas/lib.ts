@@ -34,3 +34,16 @@ export function usuarioCoincideConBusqueda(
   );
 }
 
+export function usuarioSolicitudCambioTemaCoincideConBusqueda(
+  user: User,
+  searchBar: string,
+): boolean {
+  const query = searchBar.toLowerCase();
+
+  return !!(
+    user?.nombres?.toLowerCase().includes(query) ||
+    user?.primer_apellido?.toLowerCase().includes(query) ||
+    user?.segundo_apellido?.toLowerCase().includes(query)
+  );
+}
+

@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { FileText, Target } from "lucide-react";
+import { Book, Building, FileText, Target } from "lucide-react";
 import { SolicitudDetalle } from "../../temas/types/solicitudes/entities";
 
 interface InfoDetalleSolicitudTemaProps {
@@ -48,16 +48,22 @@ export const InfoDetalleSolicitudTema: React.FC<
       {/* Project Subareas */}
       <div>
         <h4 className="font-semibold mb-2 flex items-center gap-2">
-          <Target className="w-4 h-4" />
+          <Book className="w-4 h-4" />
           Subáreas del proyecto
         </h4>
-        {
-          solicitud.subareas.map((area,) => {
-          if(area.nombre.trim() !== ""){
-            return <p key={area.id}>{area.nombre.trim()}</p>;
-          }
-        })
-        }
+        {solicitud.subareas && solicitud.subareas.length > 0 ? (
+          <ul style={{ listStyleType: "disc", paddingLeft: "1.5rem" }}>
+            {solicitud.subareas.map((area) => {
+              const nombre = area.nombre?.trim();
+              if (nombre) {
+                return <li key={area.id}>{nombre}</li>;
+              }
+              return null;
+            })}
+          </ul>
+        ) : (
+          <p>No hay subáreas registradas</p>
+        )}
       </div>
       
     </CardContent>

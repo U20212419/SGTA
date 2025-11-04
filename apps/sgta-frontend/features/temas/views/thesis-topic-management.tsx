@@ -127,7 +127,7 @@ export default function ThesisTopicManagement() {
         // Limpieza del mensaje
         msg = msg
           .replace(/^ERROR:\s*/i, "")
-          .replace(/Where:.*/s, "")
+          .replace(/Where:[\s\S]*/, "")
           .trim();
 
         toast.error(msg || "Error al restaurar el tema.");

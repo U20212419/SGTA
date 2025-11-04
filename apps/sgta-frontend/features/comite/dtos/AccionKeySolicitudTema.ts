@@ -1,0 +1,1 @@
+export type AccionKeySolicitudTema = "aprobar tema" | "rechazar tema" | "observar tema" | "aprobar solicitud" | "rechazar solicitud";

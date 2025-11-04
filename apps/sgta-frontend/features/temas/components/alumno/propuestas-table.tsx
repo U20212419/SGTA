@@ -33,6 +33,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { PendientesCotesistasCard } from "@/features/temas/components/alumno/pendientes-cotesistas-card";
 import { Proyecto, SubAreaConocimiento, Usuario } from "@/features/temas/types/propuestas/entidades";
@@ -82,6 +83,9 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
   const [selectedPendiente, setSelectedPendiente] = useState<Proyecto | null>(null);
   const [openPendienteModal, setOpenPendienteModal] = useState(false);
   const [confirmAccion, setConfirmAccion] = useState<{ accion: 0 | 1; id: string } | null>(null);
+
+  const [deletePropuesta, setDeletePropuesta] = useState<Proyecto | null>(null);
+  const [motivoEliminacion, setMotivoEliminacion] = useState("");
 
   useEffect(() => {
     async function fetchPropuestas() {
@@ -477,49 +481,17 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
                     </Dialog>
 
                     {/* Botones de acción */}
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="icon" className="text-red-500">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Esta acción eliminará la propuesta permanentemente. ¿Deseas continuar?
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <AlertDialogAction
-                            className="bg-red-600 text-white hover:bg-red-700"
-                            onClick={async () => {
-                              try {
-                                await axiosInstance.post("/temas/deleteTema", 
-                                  p.id
-                                );
-
-                                toast.success("Propuesta eliminada", {
-                                  description: "Tu propuesta ha sido eliminada satisfactoriamente",
-                                  duration: 5000, // 5 segundos
-                                });
-
-                                setPropuestas((prev) => prev.filter((x) => x.id !== p.id));
-                              } catch (err) {
-                                toast.error("Error", {
-                                  description: "No se pudo eliminar la propuesta",
-                                  duration: 5000,
-                                });
-                                console.error(err);
-                              }
-                            }}
-                          >
-                            Eliminar
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-red-500"
+                      onClick={() => {
+                        setMotivoEliminacion(""); // Limpiar motivo anterior
+                        setDeletePropuesta(p); // Abre el modal de eliminación
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
 
                   </TableCell>
                 </TableRow>
@@ -656,6 +628,93 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
               }}
             >
               {confirmAccion?.accion === 0 ? "Aceptar" : "Rechazar"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* --- MODAL DE ELIMINACIÓN --- */}
+      <AlertDialog
+        open={!!deletePropuesta}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) {
+            setDeletePropuesta(null);
+            setMotivoEliminacion(""); // Limpiar al cerrar
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción eliminará la propuesta permanentemente. Por favor, ingresa el 
+              motivo de la eliminación. Este será notificado al asesor y coordinador.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          {/* --- CAMPO DE TEXTO --- */}
+          <div className="grid w-full gap-1.5 pt-2">
+            <Label htmlFor="motivo-eliminacion">Motivo (obligatorio)</Label>
+            <Textarea
+              id="motivo-eliminacion"
+              placeholder="Ingresa el motivo de la eliminación..."
+              value={motivoEliminacion}
+              onChange={(e) => setMotivoEliminacion(e.target.value)}
+              className="min-h-[100px]"
+            />
+          </div>
+          
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setDeletePropuesta(null)}>
+              Cancelar
+            </AlertDialogCancel>
+            
+            {/* --- LÓGICA DE BOTÓN --- */}
+            <AlertDialogAction
+              className="bg-red-600 text-white hover:bg-red-700"
+              onClick={async (e) => {
+                // Prevenir que el modal se cierre solo
+                e.preventDefault(); 
+                
+                // Validación
+                if (!motivoEliminacion || motivoEliminacion.trim() === "") {
+                  toast.error("Motivo obligatorio", {
+                    description: "Debes ingresar un motivo para eliminar la propuesta.",
+                    duration: 3000,
+                  });
+                  return; // No continuar y no cerrar el modal
+                }
+
+                if (!deletePropuesta) return; // Seguridad
+
+                // Intento de API
+                try {
+                  // API call con el nuevo body
+                  await axiosInstance.post("/temas/deleteTema", {
+                    temaId: deletePropuesta.id,
+                    motivo: motivoEliminacion,
+                  });
+
+                  toast.success("Propuesta eliminada", {
+                    description: "Tu propuesta ha sido eliminada satisfactoriamente",
+                    duration: 5000,
+                  });
+
+                  setPropuestas((prev) => prev.filter((x) => x.id !== deletePropuesta.id));
+                  setMotivoEliminacion(""); // Limpiar
+                  setDeletePropuesta(null); // Cerrar modal en éxito
+
+                } catch (err) {
+                  toast.error("Error", {
+                    description: "No se pudo eliminar la propuesta",
+                    duration: 5000,
+                  });
+                  console.error(err);
+                  // No cerrar el modal en caso de error
+                }
+              }}
+            >
+              Eliminar
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

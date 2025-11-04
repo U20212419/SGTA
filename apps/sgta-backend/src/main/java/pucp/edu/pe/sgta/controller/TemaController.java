@@ -33,6 +33,7 @@ import pucp.edu.pe.sgta.service.inter.UsuarioService;
 import pucp.edu.pe.sgta.service.inter.UsuarioXCarreraService;
 import pucp.edu.pe.sgta.dto.temas.AsignarJuradosRequest;
 import pucp.edu.pe.sgta.dto.temas.AsignarJuradosResponse;
+import pucp.edu.pe.sgta.dto.temas.DeleteTemaRequestDto;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -327,9 +328,13 @@ public class TemaController {
 	}
 
 	@PostMapping("/deleteTema") // deletes a topic
-	public void deleteTema(@RequestBody Integer idTema) {
-		temaService.delete(idTema);
-	}
+	public void deleteTema(@RequestBody DeleteTemaRequestDto request, HttpServletRequest httpServletRequest) {
+        // Obtenemos el ID del usuario que está eliminando la propuesta
+        String idUsuarioCognito = jwtService.extractSubFromRequest(httpServletRequest);
+        
+        // Pasamos el ID del tema, el motivo y el ID del usuario al servicio
+        temaService.delete(request.getTemaId(), request.getMotivo(), idUsuarioCognito);
+    }
 
 	@PostMapping("/aprobarPostulacionAPropuesta")
 	public void aprobarPostulacionAPropuestaGeneral(@RequestParam("asesorId") Integer asesorId,
@@ -1010,6 +1015,21 @@ public class TemaController {
         }
     }
 
+	@GetMapping("/todasObservacionesPendientes")
+    public ResponseEntity<String> listarPendientes(
+            @RequestParam(value = "temaId") int temaId,
+            HttpServletRequest request) {
+        try {
+            String usuarioId = jwtService.extractSubFromRequest(request);
+            String json = temaService.listarObservacionesPendientesPorTema(usuarioId, temaId);
+            return ResponseEntity.ok(json);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "No autorizado para listar pendientes: " + e.getMessage());
+        }
+    }
+
 	@GetMapping("/listSolicitudesCambioTema")
     public ResponseEntity<String> listSolicitudesCambioTema(
             @RequestParam(value = "offset", defaultValue = "0") int offset,
@@ -1018,6 +1038,24 @@ public class TemaController {
         try {
             String usuarioId = jwtService.extractSubFromRequest(request);
             String json = temaService.listAllSolicitudesCambioTemaByUsuario(usuarioId, offset, limit);
+            return ResponseEntity.ok(json);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "No autorizado para listar solicitudes de cambio de tema pendientes: " + e.getMessage());
+        }
+    }
+
+	@GetMapping("/listSolicitudesCambioTemaPorEstado")
+    public ResponseEntity<String> listSolicitudesCambioTemaByUsuarioEstadoSolicitud(
+    		@RequestParam(value = "estadoSolicitud", defaultValue = "PENDIENTE") String estadoSolicitud,        
+			@RequestParam(value = "tituloTemaTipoSolicitudNombreCompletoRemitente", defaultValue = "") String tituloTemaTipoSolicitudNombreCompletoRemitente,        
+			@RequestParam(value = "offset", defaultValue = "0") int offset,
+            @RequestParam(value = "limit",  defaultValue = "100") int limit,
+            HttpServletRequest request) {
+        try {
+            String usuarioId = jwtService.extractSubFromRequest(request);
+            String json = temaService.listSolicitudesCambioTemaByUsuarioEstadoSolicitud(usuarioId, estadoSolicitud, tituloTemaTipoSolicitudNombreCompletoRemitente, offset, limit);
             return ResponseEntity.ok(json);
         } catch (RuntimeException e) {
             throw new ResponseStatusException(
@@ -1067,6 +1105,23 @@ public class TemaController {
 		try {
 			String usuarioId = jwtService.extractSubFromRequest(request);
 			temaServiceImpl.updateSolicitudesCoordinador(usuarioId, solicitudId, respuesta);
+
+		} catch (RuntimeException e) {
+			throw new ResponseStatusException(
+					HttpStatus.UNAUTHORIZED,
+					"Ocurrió un error: " + e.getMessage());
+		}
+	}
+
+
+	@PostMapping("/rejectSolicitudesCambioTemaCoordinador")
+	public void rejectSolicitudesCoordinador(
+			@RequestParam("solicitudId") Integer solicitudId,
+			@RequestParam("respuesta") String respuesta,
+			HttpServletRequest request) {
+		try {
+			String usuarioId = jwtService.extractSubFromRequest(request);
+			temaServiceImpl.rejectSolicitudesCoordinador(usuarioId, solicitudId, respuesta);
 
 		} catch (RuntimeException e) {
 			throw new ResponseStatusException(
