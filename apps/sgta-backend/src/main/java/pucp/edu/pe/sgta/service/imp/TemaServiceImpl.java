@@ -3597,6 +3597,16 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 			// 24: cant_postulaciones
 			dto.setCantPostulaciones(((Number) r[24]).intValue());
 
+			// 28: ciclos_id
+			Integer[] ciclosIdsArr = (Integer[]) r[28];
+			if (ciclosIdsArr != null) {
+				List<Integer> ciclosIds = new ArrayList<>();
+				for (Integer cicloId : ciclosIdsArr) {
+					ciclosIds.add(cicloId);
+				}
+				dto.setCiclosId(ciclosIds);
+			}
+
 			resultados.add(dto);
 		}
 

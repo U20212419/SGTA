@@ -23,6 +23,7 @@ export interface Tema {
   area: AreaConocimiento[];
   cantPostulaciones: number;
   areaConocimiento: AreaConocimiento[];
+  ciclosId?: number[] | null; // Agregado para filtrar por ciclo
 }
 
 export interface Carrera {
