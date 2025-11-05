@@ -23,6 +23,8 @@ export interface DetalleSolicitudCeseTema {
   asesorActual: UsuarioSolicitud;
   coordinador: UsuarioSolicitud;
   fechaResolucion: string | Date | null;
+  canReviewAsCommitteeMember: boolean;
+  canApproveReject: boolean;
 }
 
 export interface SolicitudCeseTemaRegistro {

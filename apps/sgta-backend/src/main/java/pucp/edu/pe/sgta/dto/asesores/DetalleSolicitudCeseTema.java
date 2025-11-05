@@ -20,6 +20,8 @@ public class DetalleSolicitudCeseTema {
     AsesorSolicitudCeseDto asesorActual;
     UsuarioSolicitudCambioAsesorDto coordinador;
     String fechaResolucion;
+    boolean canReviewAsCommitteeMember = false;
+    boolean canApproveReject = false;
 
     public static DetalleSolicitudCeseTema fromQuery(Object[] query) {
         DetalleSolicitudCeseTema dto = new DetalleSolicitudCeseTema();
@@ -32,6 +34,8 @@ public class DetalleSolicitudCeseTema {
         dto.temaTitulo = (String) query[5];
         Instant fechaResolucion = (Instant) query[6];
         dto.fechaResolucion = Utils.formatearInstant(fechaResolucion);
+        dto.canReviewAsCommitteeMember = (Boolean) query[10];
+        dto.canApproveReject = (Boolean) query[11];
         return dto;
     }
 }

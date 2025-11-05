@@ -49,6 +49,8 @@ export interface DetalleSolicitudCeseTema {
   asesorActual: UsuarioSolicitud;
   coordinador: UsuarioSolicitud | null;
   fechaResolucion: string | Date | null;
+  canReviewAsCommitteeMember: boolean;
+  canApproveReject: boolean;
 }
 
 interface SolicitudCeseDetalleProps {
@@ -576,7 +578,7 @@ export default function SolicitudCeseDetalle({
         </Card>
 
         {/* Acciones Disponibles - Solo para coordinadores en estado PENDIENTE */}
-        {solicitudData?.estadoGlobal === "PENDIENTE" && (
+        {solicitudData?.estadoGlobal === "PENDIENTE" && solicitudData.canApproveReject && (
           <Card>
             <CardHeader>
               <CardTitle>Acciones Disponibles</CardTitle>

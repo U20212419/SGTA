@@ -40,8 +40,9 @@ export async function getResumenesSolicitudCeseTema(
       .join("&");
 
     const response = await axiosInstance.get(
-      `/solicitudes/listarResumenSolicitudCeseTemaUsuario?${queryString}`,
+      "/solicitudes/listarResumenSolicitudCeseTemaPorCarrerasUsuario",
     );
+    
     return response.data as SolicitudCeseTemaResumen[];
   } catch (error: unknown) {
     if (axios.isAxiosError(error)) {

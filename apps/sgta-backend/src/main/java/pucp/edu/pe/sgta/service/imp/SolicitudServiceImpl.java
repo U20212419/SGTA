@@ -1152,8 +1152,25 @@ public class SolicitudServiceImpl implements SolicitudService {
     }
 
     @Override
-    public DetalleSolicitudCeseTema listarDetalleSolicitudCeseTema(Integer idSolicitud) {
-        List<Object[]> queryRes = solicitudRepository.listarDetalleSolicitudCeseTema(idSolicitud);
+    public List<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(String cognitoId) {
+        Integer usuarioId = usuarioServiceImpl.obtenerIdUsuarioPorCognito(cognitoId);
+
+        List<Object[]> queryRes = solicitudRepository.listarResumenSolicitudCeseTemaPorCarrerasUsuario(usuarioId);
+
+        List<SolicitudCeseTemaResumenDto> solicitudes = new ArrayList<>();
+        for(Object[] res : queryRes){
+            SolicitudCeseTemaResumenDto sol = SolicitudCeseTemaResumenDto.fromQuery(res);
+            solicitudes.add(sol);
+        }
+
+        return solicitudes;
+    }
+
+    @Override
+    public DetalleSolicitudCeseTema listarDetalleSolicitudCeseTema(Integer idSolicitud, String idUsuarioCognito) {
+        Integer usuarioId = usuarioServiceImpl.obtenerIdUsuarioPorCognito(idUsuarioCognito);
+        List<Object[]> queryRes = solicitudRepository.listarDetalleSolicitudCeseTema(idSolicitud, usuarioId);
+        
         Object[] result = queryRes.get(0);
         if(result == null) return null;
         DetalleSolicitudCeseTema detalle = DetalleSolicitudCeseTema.fromQuery(result);

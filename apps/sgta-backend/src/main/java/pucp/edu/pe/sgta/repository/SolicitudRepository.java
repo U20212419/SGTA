@@ -106,10 +106,14 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Integer>, 
     nativeQuery = true)
     List<Object[]> listarResumenSolicitudCeseTemaUsuario(@Param("idUsuario") Integer idUsuario,
                                                         @Param("roles") String roles);
+    
+    @Query(value = "SELECT * FROM listar_solicitudes_cese_tema_resumen_carrera_usuario(:idUsuario)",
+    nativeQuery = true)
+    List<Object[]> listarResumenSolicitudCeseTemaPorCarrerasUsuario(@Param("idUsuario") Integer idUsuario);
 
-    @Query(value = "SELECT * FROM obtener_detalle_solicitud_cese(:idSolicitud)",
+    @Query(value = "SELECT * FROM obtener_detalle_solicitud_cese(:idSolicitud, :idUsuario)",
             nativeQuery = true)
-    List<Object[]> listarDetalleSolicitudCeseTema(@Param("idSolicitud") Integer idSolicitud);
+    List<Object[]> listarDetalleSolicitudCeseTema(@Param("idSolicitud") Integer idSolicitud, @Param("idUsuario") Integer idUsuario);
 
     @Query(value = "SELECT * FROM obtener_perfil_asesor_cese(:idUsuario)",
             nativeQuery = true)
