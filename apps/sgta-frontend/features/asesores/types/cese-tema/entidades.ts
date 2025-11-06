@@ -2,7 +2,7 @@ import { UsuarioSolicitud } from "../cambio-asesor/entidades";
 
 export interface SolicitudCeseTemaResumen {
   solicitudId: number;
-  fechaEnvio: string | Date;
+  fechaEnvio: string;
   estadoGlobal: string;
   estadoAccion: string;
   temaId: number;
@@ -14,7 +14,7 @@ export interface SolicitudCeseTemaResumen {
 
 export interface DetalleSolicitudCeseTema {
   solicitudId: number;
-  fechaEnvio: string | Date;
+  fechaEnvio: string;
   estadoGlobal: string;
   motivoEstudiante: string;
   temaId: number;
@@ -22,7 +22,7 @@ export interface DetalleSolicitudCeseTema {
   solicitante: UsuarioSolicitud;
   asesorActual: UsuarioSolicitud;
   coordinador: UsuarioSolicitud;
-  fechaResolucion: string | Date | null;
+  fechaResolucion: string | null;
   canReviewAsCommitteeMember: boolean;
   canApproveReject: boolean;
 }

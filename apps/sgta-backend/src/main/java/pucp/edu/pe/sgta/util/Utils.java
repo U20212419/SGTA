@@ -50,6 +50,12 @@ public class Utils {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
         return asOffSet.format(formatter);
     }
+    static public String formatDateTimeWithInstantHourMinute(Instant dateTime) {
+        if(dateTime == null) {return null;}
+        OffsetDateTime asOffSet = dateTime.atZone(ZoneId.of("America/Lima")).toOffsetDateTime();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy, HH:mm");
+        return asOffSet.format(formatter);
+    }
     static public String normalizarNombre(String nombres, String apellido){
         if (nombres == null || apellido == null) return "";
         String nombreDisplay = "";

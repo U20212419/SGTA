@@ -79,24 +79,18 @@ export async function getResumenesSolicitudCeseTemaCoordinador(): Promise<
 }
 
 export async function aceptarSolicitudCeseTema(
-  idUsuario: number,
-  idSolicitud: number,
-  rolSolicitud: string,
-): Promise<SolicitudCeseTemaResumen[]> {
+  solicitudId: number,
+): Promise<void> {
   try {
-    const response = await axiosInstance.patch(
-      "/solicitudes/aprobarSolicitudCeseTema",
+    await axiosInstance.post(
+      "/temas/approveSolicitudesCeseTema",
       null,
       {
         params: {
-          idUsuario,
-          idSolicitud,
-          rolSolicitud,
+          solicitudId,
         },
       },
     );
-
-    return response.data as SolicitudCeseTemaResumen[];
   } catch (error: unknown) {
     if (axios.isAxiosError(error)) {
       console.error("Error al aceptar la solicitud:", error.message);
@@ -108,25 +102,20 @@ export async function aceptarSolicitudCeseTema(
 }
 
 export async function rechazarSolicitudCeseTema(
-  idUsuario: number,
-  idSolicitud: number,
-  rolSolicitud: string,
-): Promise<SolicitudCeseTemaResumen[]> {
+  solicitudId: number,
+  respuesta: string,
+): Promise<void> {
   try {
-    console.log(idSolicitud, idUsuario, rolSolicitud);
-    const response = await axiosInstance.patch(
-      "/solicitudes/rechazarSolicitudCeseTema",
+    await axiosInstance.post(
+      "/temas/rejectSolicitudesCeseTema",
       null,
       {
         params: {
-          idUsuario,
-          idSolicitud,
-          rolSolicitud,
+          solicitudId,
+          respuesta
         },
       },
     );
-
-    return response.data as SolicitudCeseTemaResumen[];
   } catch (error: unknown) {
     if (axios.isAxiosError(error)) {
       console.error("Error al rechazar la solicitud:", error.message);

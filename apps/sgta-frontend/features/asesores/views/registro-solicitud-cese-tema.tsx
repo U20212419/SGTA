@@ -140,7 +140,7 @@ export default function RegistrarSolicitudCeseTemaAlumno() {
         } else {
           setRegistroEstado("success");
           setMensajeRegistro(
-            "Su solicitud ha sido registrada exitosamente. La solicitud debe ser aceptada por la coordinadora.",
+            "Su solicitud ha sido registrada exitosamente. La solicitud debe ser aceptada por el coordinador o responsable de comité.",
           );
         }
 

@@ -1182,7 +1182,7 @@ public class SolicitudServiceImpl implements SolicitudService {
             destinatario = getUsuarioSolicitudFromId(idDestinatario, idSolicitud, RolSolicitudEnum.DESTINATARIO);
         }
         Integer idAsesor = (Integer) result[9];
-        AsesorSolicitudCeseDto asesor = getAsesorCeseFromId(idAsesor);
+        AsesorSolicitudCeseDto asesor = idAsesor != null ? getAsesorCeseFromId(idAsesor) : null;
 
         detalle.setSolicitante(remitente);
         detalle.setAsesorActual(asesor);

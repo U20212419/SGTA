@@ -1735,13 +1735,11 @@ BEGIN
     us_asesor_actual.primer_apellido::text AS asesor_apellido,
     COALESCE(us_usuario_propio.nombre::text, 'SIN_ACCION') AS nombre_accion
   FROM
-    usuario_solicitud us
-    JOIN solicitud s ON s.solicitud_id = us.solicitud_id
-    JOIN tipo_solicitud ts ON s.tipo_solicitud_id = ts.tipo_solicitud_id
-    JOIN estado_solicitud es ON es.estado_solicitud_id = s.estado_solicitud
-    JOIN tema t ON t.tema_id = s.tema_id
-    JOIN temas_involucrado ti ON t.tema_id = ti.tema_id
-
+    solicitud s
+	LEFT JOIN tipo_solicitud ts ON s.tipo_solicitud_id = ts.tipo_solicitud_id
+    LEFT JOIN estado_solicitud es ON es.estado_solicitud_id = s.estado_solicitud
+    LEFT JOIN tema t ON t.tema_id = s.tema_id
+    LEFT JOIN temas_involucrado ti ON t.tema_id = ti.tema_id
     LEFT JOIN LATERAL (
         SELECT u.nombres, u.correo_electronico, u.primer_apellido
         FROM usuario_solicitud us2
@@ -1751,14 +1749,13 @@ BEGIN
           AND rs.nombre = 'REMITENTE'
         LIMIT 1
     ) us_remitente ON true
-
     LEFT JOIN LATERAL (
         SELECT u.nombres, u.primer_apellido
         FROM usuario_tema ut
         JOIN usuario u ON u.usuario_id = ut.usuario_id
         JOIN rol r ON r.rol_id = ut.rol_id
-        WHERE ut.activo = true
-          AND ut.asignado = true
+        WHERE
+          ut.asignado = true
           AND r.nombre = 'Asesor'
           AND ut.tema_id = t.tema_id
         LIMIT 1

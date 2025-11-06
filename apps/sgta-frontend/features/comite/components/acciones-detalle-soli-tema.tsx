@@ -27,9 +27,9 @@ const tooltipsSolicitudTema: Record<AccionKeySolicitudTema, string> = {
   ["observar tema"]:
     "Para observar el tema debe crear una solicitud de cambio de título o resumen.",
   ["aprobar tema"]:
-    "Aprueba la solicitud y el tema será registrado. No debe haber solicitudes de cambios pendientes.",
+    "Aprueba el tema para que que sea registrado.",
   ["rechazar tema"]:
-    "Rechaza la solicitud. No debe haber otras solicitudes pendientes.",
+    "Rechaza la solicitud",
   ["aprobar solicitud"]:
     "Aprueba la solicitud y el cambio en el tema será efectuado.",
   ["rechazar solicitud"]:

@@ -7364,13 +7364,15 @@ DECLARE
     v_tema_id                INTEGER;
     v_current_estado         INTEGER;
     v_accion_aprobado_id     INTEGER;
+    v_accion_rechazado_id    INTEGER;
     v_accion_pendiente_id    INTEGER;
     v_rol_destinatario_id    INTEGER;
     v_rol_remitente_id       INTEGER;
     v_estado_pendiente_id    INTEGER;
-	v_titulo_nuevo TEXT;
-	v_estado_solicitud_aceptada  INTEGER;
-	v_usuario_solicitud_comentario TEXT;
+    v_estado_solicitud_rechazada INTEGER;
+	  v_titulo_nuevo TEXT;
+	  v_estado_solicitud_aceptada  INTEGER;
+	  v_usuario_solicitud_comentario TEXT;
 BEGIN
     IF p_solicitud_id IS NULL THEN
         RAISE EXCEPTION 'Solicitud ID cannot be null';
@@ -7449,6 +7451,269 @@ BEGIN
        SET respuesta          = p_response,
            fecha_modificacion = NOW(),
 		   estado_solicitud = v_estado_solicitud_rechazada
+     WHERE solicitud_id = p_solicitud_id;
+
+    -- Actualizar DESTINATARIO
+    UPDATE usuario_solicitud
+       SET solicitud_completada = TRUE,
+           accion_solicitud  = v_accion_rechazado_id,
+           comentario           = p_response,
+           fecha_modificacion   = NOW()
+     WHERE solicitud_id = p_solicitud_id
+       AND rol_solicitud = v_rol_destinatario_id
+		AND usuario_id = p_coordinador_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No se encontró usuario_solicitud DESTINATARIO para solicitud %', p_solicitud_id;
+    END IF;
+
+--borramos las otras solicitudes a los otros coordinadores
+	update usuario_solicitud
+		set activo = false
+		 WHERE solicitud_id = p_solicitud_id
+       AND rol_solicitud = v_rol_destinatario_id;
+
+    -- Actualizar REMITENTE
+    UPDATE usuario_solicitud
+       SET accion_solicitud  = v_accion_pendiente_id,
+           fecha_modificacion   = NOW()
+     WHERE solicitud_id = p_solicitud_id
+       AND rol_solicitud = v_rol_remitente_id;
+
+    RETURN v_current_estado;
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION aprobar_solicitud_cese_tema(p_solicitud_id integer, p_coordinador_id integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_tema_id                INTEGER;
+    v_current_estado         INTEGER;
+    v_accion_aprobado_id     INTEGER;
+    v_accion_pendiente_id    INTEGER;
+    v_rol_destinatario_id    INTEGER;
+    v_rol_remitente_id       INTEGER;
+    v_estado_pendiente_id    INTEGER;
+	v_resumen_nuevo TEXT;
+	v_estado_solicitud_aceptada  INTEGER;
+BEGIN
+    IF p_solicitud_id IS NULL THEN
+        RAISE EXCEPTION 'Solicitud ID cannot be null';
+    END IF;
+    -- Obtener IDs necesarios
+    SELECT accion_solicitud_id INTO v_accion_aprobado_id
+      FROM accion_solicitud WHERE nombre = 'APROBADO';
+
+    SELECT accion_solicitud_id INTO v_accion_pendiente_id
+      FROM accion_solicitud WHERE nombre = 'PENDIENTE_ACCION';
+
+    SELECT rol_solicitud_id INTO v_rol_destinatario_id
+      FROM rol_solicitud WHERE nombre = 'DESTINATARIO';
+
+    SELECT rol_solicitud_id INTO v_rol_remitente_id
+      FROM rol_solicitud WHERE nombre = 'REMITENTE';
+
+    SELECT estado_solicitud_id INTO v_estado_pendiente_id
+    FROM estado_solicitud WHERE nombre = 'PENDIENTE';
+
+    SELECT estado_solicitud_id INTO v_estado_solicitud_aceptada
+    FROM estado_solicitud WHERE nombre = 'ACEPTADA';
+
+
+  -- Insercion de registro usuario_solicitud en caso de no existir un registro usuario_solilcitud con p_solicitud_id y 
+    INSERT INTO usuario_solicitud (
+      usuario_id,
+      solicitud_id,
+      accion_solicitud,
+      rol_solicitud,
+      fecha_accion,
+      solicitud_completada,
+      aprobado,
+      destinatario,
+      comentario,
+      activo,
+      fecha_creacion,
+      fecha_modificacion
+      )
+      SELECT 
+      p_coordinador_id,
+      p_solicitud_id,
+      v_accion_pendiente_id,
+      v_rol_destinatario_id,
+      NULL,
+      FALSE,
+      FALSE,
+      FALSE,
+      NULL,
+      TRUE,
+      NOW(),
+      NOW()
+      WHERE NOT EXISTS (
+          SELECT 1 
+          FROM usuario_solicitud 
+          WHERE solicitud_id = p_solicitud_id 
+            AND usuario_id = p_coordinador_id
+    );
+
+    -- Bloquear solicitud
+    SELECT tema_id, estado
+      INTO v_tema_id, v_current_estado
+      FROM solicitud
+     WHERE solicitud_id = p_solicitud_id
+       FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No existe solicitud %', p_solicitud_id;
+    END IF;
+
+    IF v_current_estado <> v_estado_pendiente_id THEN
+        RAISE EXCEPTION 'SOLICITUD %d no esta en estado PENDIENTE', p_solicitud_id;
+    END IF;
+
+    -- Actualizar estado de temma
+    UPDATE tema
+       SET activo = FALSE,
+           fecha_modificacion = NOW()
+     WHERE tema_id = v_tema_id;
+
+    UPDATE solicitud
+       SET respuesta          = 'Aprobada',
+           fecha_modificacion = NOW(),
+		   estado_solicitud = v_estado_solicitud_aceptada,
+		   fecha_resolucion = NOW()
+     WHERE solicitud_id = p_solicitud_id;
+
+    -- ✅ Actualizar DESTINATARIO (alumno o asesor) a APROBADO + comentario
+    UPDATE usuario_solicitud
+       SET solicitud_completada = TRUE,
+           accion_solicitud  = v_accion_aprobado_id,
+           comentario           = 'Aprobada',
+           fecha_modificacion   = NOW()
+     WHERE solicitud_id = p_solicitud_id
+       AND rol_solicitud = v_rol_destinatario_id
+		AND usuario_id = p_coordinador_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No se encontró usuario_solicitud DESTINATARIO para solicitud %', p_solicitud_id;
+    END IF;
+
+	--borramos las otras solicitudes a los otros coordinadores
+	update usuario_solicitud
+		set activo = false
+		 WHERE solicitud_id = p_solicitud_id
+       AND rol_solicitud = v_rol_destinatario_id;
+
+    -- 🔄 Actualizar REMITENTE (coordinador) a PENDIENTE_ACCION + comentario
+    UPDATE usuario_solicitud
+       SET accion_solicitud  = v_accion_pendiente_id,
+           fecha_modificacion   = NOW()
+     WHERE solicitud_id = p_solicitud_id
+       AND rol_solicitud = v_rol_remitente_id;
+
+    RETURN v_current_estado;
+END;
+$function$
+;
+
+
+CREATE OR REPLACE FUNCTION rechazar_solicitud_cese_tema(p_solicitud_id integer, p_coordinador_id integer, p_response text)
+ RETURNS integer
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_tema_id                INTEGER;
+    v_current_estado         INTEGER;
+    v_accion_aprobado_id     INTEGER;
+    v_accion_rechazado_id    INTEGER;
+    v_accion_pendiente_id    INTEGER;
+    v_rol_destinatario_id    INTEGER;
+    v_rol_remitente_id       INTEGER;
+    v_estado_pendiente_id    INTEGER;
+	v_titulo_nuevo TEXT;
+	v_estado_solicitud_rechazada  INTEGER;
+	v_usuario_solicitud_comentario TEXT;
+BEGIN
+    IF p_solicitud_id IS NULL THEN
+        RAISE EXCEPTION 'Solicitud ID cannot be null';
+    END IF;
+    -- Obtener IDs necesarios
+    SELECT accion_solicitud_id INTO v_accion_rechazado_id
+      FROM accion_solicitud WHERE nombre = 'RECHAZADO';
+
+    SELECT accion_solicitud_id INTO v_accion_pendiente_id
+      FROM accion_solicitud WHERE nombre = 'PENDIENTE_ACCION';
+
+    SELECT rol_solicitud_id INTO v_rol_destinatario_id
+      FROM rol_solicitud WHERE nombre = 'DESTINATARIO';
+
+    SELECT rol_solicitud_id INTO v_rol_remitente_id
+      FROM rol_solicitud WHERE nombre = 'REMITENTE';
+
+    SELECT estado_solicitud_id INTO v_estado_pendiente_id
+    FROM estado_solicitud WHERE nombre = 'PENDIENTE';
+
+	  SELECT estado_solicitud_id INTO v_estado_solicitud_rechazada
+    FROM estado_solicitud WHERE nombre = 'RECHAZADA';
+      
+    -- Insercion de registro usuario_solicitud en caso de no existir un registro usuario_solilcitud con p_solicitud_id y 
+    INSERT INTO usuario_solicitud (
+      usuario_id,
+      solicitud_id,
+      accion_solicitud,
+      rol_solicitud,
+      fecha_accion,
+      solicitud_completada,
+      aprobado,
+      destinatario,
+      comentario,
+      activo,
+      fecha_creacion,
+      fecha_modificacion
+      )
+      SELECT 
+      p_coordinador_id,
+      p_solicitud_id,
+      v_accion_pendiente_id,
+      v_rol_destinatario_id,
+      NULL,
+      FALSE,
+      FALSE,
+      FALSE,
+      NULL,
+      TRUE,
+      NOW(),
+      NOW()
+      WHERE NOT EXISTS (
+          SELECT 1 
+          FROM usuario_solicitud 
+          WHERE solicitud_id = p_solicitud_id 
+            AND usuario_id = p_coordinador_id
+    );
+
+    -- Bloquear solicitud
+    SELECT tema_id, estado
+      INTO v_tema_id, v_current_estado
+      FROM solicitud
+     WHERE solicitud_id = p_solicitud_id
+       FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No existe solicitud %', p_solicitud_id;
+    END IF;
+
+    IF v_current_estado <> v_estado_pendiente_id THEN
+        RAISE EXCEPTION 'SOLICITUD %d no esta en estado PENDIENTE', p_solicitud_id;
+    END IF;
+
+
+    UPDATE solicitud
+       SET respuesta          = p_response,
+           fecha_modificacion = NOW(),
+		   estado_solicitud = v_estado_solicitud_rechazada,
+		   fecha_resolucion = NOW()
      WHERE solicitud_id = p_solicitud_id;
 
     -- Actualizar DESTINATARIO
