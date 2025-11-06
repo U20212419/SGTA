@@ -1,93 +1,17 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ChevronUp, ChevronDown, Download } from "lucide-react"
+import { ChevronUp, ChevronDown, Download, Search,FileDown  } from "lucide-react"
+import type { DeliverablesGradesTableProps, DeliverablesMatrixResponse } from "@/features/reportes/types/deliverables"
+import { exportToCSV } from "@/lib/deliverables"
 
-interface StudentGrade {
-  studentId: string
-  student: string
-  code: string
-  topic: string
-  area: string
-  advisor: string
-  score: number | null
-  status: "Aprobado" | "Observado" | "Desaprobado"
-}
-
-interface DeliverableInfo {
-  key: string
-  label: string
-  weight: number
-}
-
-interface ApiResponse {
-  deliverables: DeliverableInfo[]
-  rows: StudentGrade[]
-  page: number
-  pageSize: number
-  total: number
-}
-
-interface DeliverablesGradesTableProps {
-  semesterFilter: string
-}
-
-const formatNumber = (value: number | null): string => {
-  if (value === null) return "—"
-  return value.toFixed(2)
-}
-
-const statusToBadgeStyle = (status: "Aprobado" | "Observado" | "Desaprobado") => {
-  switch (status) {
-    case "Aprobado":
-      return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-    case "Observado":
-      return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200"
-    case "Desaprobado":
-      return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
-  }
-}
-
-const exportToCSV = (data: StudentGrade[], deliverable: DeliverableInfo, semester: string) => {
-  const headers = ["Estudiante", "Código", "Tema", "Área", "Asesor", "Nota", "Estado"]
-  const rows = data.map((row) => [
-    row.student,
-    row.code,
-    row.topic,
-    row.area,
-    row.advisor,
-    formatNumber(row.score),
-    row.status,
-  ])
-
-  const csv = [
-    `Notas de Entregable: ${deliverable.label}`,
-    `Ciclo: ${semester}`,
-    `Peso: ${deliverable.weight}%`,
-    `Fecha de exportación: ${new Date().toLocaleString("es-ES")}`,
-    "",
-    headers.join(","),
-    ...rows.map((row) => row.map((cell) => `"${cell}"`).join(",")),
-  ].join("\n")
-
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" })
-  const link = document.createElement("a")
-  const url = URL.createObjectURL(blob)
-  link.setAttribute("href", url)
-  link.setAttribute("download", `notas-${deliverable.key}-${semester}.csv`)
-  link.style.visibility = "hidden"
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-}
 
 const TableSkeleton = () => (
   <div className="space-y-2">
@@ -101,50 +25,75 @@ const TableSkeleton = () => (
   </div>
 )
 
+const getGradeColor = (grade: number | null) => {
+  if (grade === null) return "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+  if (grade >= 11) return "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+  return "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+}
+
 export default function DeliverablesGradesTable({ semesterFilter }: DeliverablesGradesTableProps) {
-  const [selectedDeliverable, setSelectedDeliverable] = useState<string>("")
+  const [selectedStage, setSelectedStage] = useState<string>("stage-1")
   const [search, setSearch] = useState("")
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
-  const [sortBy, setSortBy] = useState<"student" | "score" | "status">("student")
+  const [sortBy, setSortBy] = useState<"student" | "topic" | "advisor">("student")
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc")
 
-  const { data: initialData } = useQuery<ApiResponse>({
-    queryKey: ["deliverables-initial", semesterFilter],
+  const { data, isLoading, error } = useQuery<DeliverablesMatrixResponse>({
+    queryKey: ["deliverables-grades", semesterFilter, selectedStage],
     queryFn: async () => {
-      const res = await fetch(`/api/reports/deliverables?semester=${semesterFilter}&deliverable=E1`)
+      const res = await fetch(`/api/reports/deliverables?semester=${semesterFilter}&stage=${selectedStage}`)
       if (!res.ok) throw new Error("Error fetching deliverables")
       return res.json()
     },
+    enabled: !!selectedStage,
   })
 
-  useEffect(() => {
-    if (initialData?.deliverables && initialData.deliverables.length > 0 && !selectedDeliverable) {
-      setSelectedDeliverable(initialData.deliverables[0].key)
+  const processedData = useMemo(() => {
+    if (!data?.students) return { students: [], total: 0 }
+
+    let filtered = [...data.students]
+
+    // Aplicar búsqueda
+    if (search) {
+      filtered = filtered.filter(
+        (student) =>
+          student.student.toLowerCase().includes(search.toLowerCase()) ||
+          student.code.includes(search) ||
+          student.topic.toLowerCase().includes(search.toLowerCase()),
+      )
     }
-  }, [initialData, selectedDeliverable])
 
-  const queryParams = new URLSearchParams({
-    semester: semesterFilter,
-    deliverable: selectedDeliverable,
-    search,
-    page: page.toString(),
-    pageSize: pageSize.toString(),
-    sortBy,
-    sortDir,
-  })
+    // Aplicar ordenamiento
+    filtered.sort((a, b) => {
+      let aVal: string
+      let bVal: string
 
-  const { data, isLoading, error } = useQuery<ApiResponse>({
-    queryKey: ["deliverables-grades", semesterFilter, selectedDeliverable, search, page, pageSize, sortBy, sortDir],
-    queryFn: async () => {
-      const res = await fetch(`/api/reports/deliverables?${queryParams}`)
-      if (!res.ok) throw new Error("Error fetching deliverables")
-      return res.json()
-    },
-    enabled: !!selectedDeliverable,
-  })
+      if (sortBy === "student") {
+        aVal = a.student.toLowerCase()
+        bVal = b.student.toLowerCase()
+      } else if (sortBy === "topic") {
+        aVal = a.topic.toLowerCase()
+        bVal = b.topic.toLowerCase()
+      } else {
+        aVal = a.advisor.toLowerCase()
+        bVal = b.advisor.toLowerCase()
+      }
 
-  const toggleSort = (field: "student" | "score" | "status") => {
+      const comparison = aVal.localeCompare(bVal)
+      return sortDir === "asc" ? comparison : -comparison
+    })
+
+    // Aplicar paginación
+    const total = filtered.length
+    const startIdx = (page - 1) * pageSize
+    const endIdx = startIdx + pageSize
+    const paginatedStudents = filtered.slice(startIdx, endIdx)
+
+    return { students: paginatedStudents, total }
+  }, [data?.students, search, page, pageSize, sortBy, sortDir])
+
+  const toggleSort = (field: "student" | "topic" | "advisor") => {
     if (sortBy === field) {
       setSortDir(sortDir === "asc" ? "desc" : "asc")
     } else {
@@ -163,8 +112,10 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
     )
   }
 
-  const currentDeliverable = data?.deliverables.find((d) => d.key === selectedDeliverable)
-  const deliverables = data?.deliverables || initialData?.deliverables || []
+  const deliverables = data?.deliverables || []
+  const stages = data?.stages || []
+  const currentStageLabel = stages.find((s) => s.key === selectedStage)?.label || selectedStage
+  const maxPage = Math.ceil(processedData.total / pageSize)
 
   return (
     <Card className="w-full">
@@ -174,174 +125,186 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
       </CardHeader>
 
       <CardContent className="space-y-6">
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Seleccionar Entregable</label>
-          {deliverables.length === 0 ? (
-            <Skeleton className="h-9 w-48" />
-          ) : (
-            <Select
-              value={selectedDeliverable}
-              onValueChange={(value) => {
-                setSelectedDeliverable(value)
-                setPage(1)
-              }}
-            >
-              <SelectTrigger className="w-full md:w-64">
-                <SelectValue placeholder="Selecciona un entregable" />
-              </SelectTrigger>
-              <SelectContent>
-                {deliverables.map((deliverable) => (
-                  <SelectItem key={deliverable.key} value={deliverable.key}>
-                    {deliverable.label} ({deliverable.weight}%)
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Etapa Formativa</label>
+            {stages.length === 0 ? (
+              <Skeleton className="h-9 w-full" />
+            ) : (
+              <Select
+                value={selectedStage}
+                onValueChange={(value) => {
+                  setSelectedStage(value)
+                  setPage(1)
+                }}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Selecciona etapa formativa" />
+                </SelectTrigger>
+                <SelectContent>
+                  {stages.map((stage) => (
+                    <SelectItem key={stage.key} value={stage.key}>
+                      {stage.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
         </div>
 
-        {selectedDeliverable && (
-          <div className="flex gap-2">
-            <Input
-              placeholder="Buscar estudiante, tema, código..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value)
-                setPage(1)
-              }}
-              className="max-w-sm"
-            />
+        <div className="flex gap-2 items-end flex-col md:flex-row md:justify-between">
+          <div className="w-full md:w-64">
+            <label className="text-sm font-medium block mb-2">Buscar estudiante</label>
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Nombre, código o tema..."
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value)
+                  setPage(1)
+                }}
+                className="pl-8"
+              />
+            </div>
           </div>
-        )}
 
-        {/* Table */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              if (data?.students) {
+                exportToCSV(data.students, deliverables, currentStageLabel, semesterFilter)
+              }
+            }}
+          >
+            <FileDown className="h-4 w-4 mr-2 text-blue-600" />
+            Descargar notas
+          </Button>
+        </div>
+
         {isLoading ? (
           <TableSkeleton />
         ) : error ? (
           <div className="text-center py-8 text-red-600">Error al cargar los datos. Intenta nuevamente.</div>
-        ) : !data || data.rows.length === 0 ? (
+        ) : !data || processedData.students.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
-            <p>No hay notas para este entregable.</p>
+            <p>No hay notas para esta etapa.</p>
           </div>
         ) : (
           <>
-            <div className="flex justify-end">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  if (currentDeliverable) {
-                    exportToCSV(data.rows, currentDeliverable, semesterFilter)
-                  }
-                }}
-              >
-                <Download className="h-4 w-4 mr-2" />
-                Exportar CSV
-              </Button>
-            </div>
-
             <div className="overflow-x-auto border rounded-lg">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/50">
-                    <TableHead scope="col" className="min-w-40">
-                      Tema
+                    <TableHead scope="col" className="min-w-40 sticky left-0 bg-muted/50 z-10">
+                      <button
+                        onClick={() => toggleSort("topic")}
+                        className="font-semibold hover:text-foreground transition-colors"
+                      >
+                        Tema
+                        <SortIcon field="topic" />
+                      </button>
                     </TableHead>
-                    <TableHead scope="col" className="min-w-28">
-                      Área
+                    <TableHead scope="col" className="min-w-32 sticky left-40 bg-muted/50 z-10">
+                      <button
+                        onClick={() => toggleSort("advisor")}
+                        className="font-semibold hover:text-foreground transition-colors"
+                      >
+                        Asesor
+                        <SortIcon field="advisor" />
+                      </button>
                     </TableHead>
-                    <TableHead scope="col" className="min-w-32">
-                      Asesor
+                    <TableHead scope="col" className="min-w-32 sticky left-72 bg-muted/50 z-10">
+                      <button
+                        onClick={() => toggleSort("student")}
+                        className="font-semibold hover:text-foreground transition-colors"
+                      >
+                        Estudiante
+                        <SortIcon field="student" />
+                      </button>
                     </TableHead>
-                    <TableHead
-                      scope="col"
-                      className="min-w-32 cursor-pointer hover:bg-muted"
-                      onClick={() => toggleSort("student")}
-                      aria-sort={sortBy === "student" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
-                    >
-                      Estudiante <SortIcon field="student" />
-                    </TableHead>
-                    <TableHead
-                      scope="col"
-                      className="text-center cursor-pointer hover:bg-muted"
-                      onClick={() => toggleSort("score")}
-                      aria-sort={sortBy === "score" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
-                    >
-                      Nota <SortIcon field="score" />
-                    </TableHead>
-                    <TableHead
-                      scope="col"
-                      className="text-center cursor-pointer hover:bg-muted"
-                      onClick={() => toggleSort("status")}
-                      aria-sort={sortBy === "status" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
-                    >
-                      Estado <SortIcon field="status" />
-                    </TableHead>
+                    {deliverables.map((deliverable) => (
+                      <TableHead key={deliverable.key} scope="col" className="text-center min-w-24">
+                        <div>{deliverable.label}</div>
+                        <div className="text-xs font-normal text-muted-foreground">({deliverable.weight}%)</div>
+                      </TableHead>
+                    ))}
                   </TableRow>
                 </TableHeader>
 
                 <TableBody>
-                  {data.rows.map((row) => (
+                  {processedData.students.map((row) => (
                     <TableRow key={row.studentId} className="hover:bg-muted/50">
-                      <TableCell className="text-sm font-medium">{row.topic}</TableCell>
-                      <TableCell className="text-sm">{row.area}</TableCell>
-                      <TableCell className="text-sm">{row.advisor}</TableCell>
-                      <TableCell className="text-sm">{row.student}</TableCell>
-                      <TableCell className="text-center font-semibold text-lg">
-                        {row.score !== null ? formatNumber(row.score) : "—"}
+                      <TableCell className="font-medium sticky left-0 bg-white dark:bg-slate-950 z-10">
+                        {row.topic}
                       </TableCell>
-                      <TableCell className="text-center">
-                        <Badge className={statusToBadgeStyle(row.status)}>{row.status}</Badge>
-                      </TableCell>
+                      <TableCell className="sticky left-40 bg-white dark:bg-slate-950 z-10">{row.advisor}</TableCell>
+                      <TableCell className="sticky left-72 bg-white dark:bg-slate-950 z-10">{row.student}</TableCell>
+                      {deliverables.map((deliverable) => {
+                        const grade = row.grades[deliverable.key]
+                        return (
+                          <TableCell key={deliverable.key} className="text-center">
+                            <span className={`px-2 py-1 rounded font-semibold text-sm ${getGradeColor(grade)}`}>
+                              {grade !== null ? grade.toFixed(1) : "—"}
+                            </span>
+                          </TableCell>
+                        )
+                      })}
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             </div>
 
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div className="text-sm text-muted-foreground">
-                Mostrando {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, data.total)} de {data.total} registros
-              </div>
+            {data && (
+              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div className="text-sm text-muted-foreground">
+                  Mostrando {processedData.students.length} de {processedData.total} registros
+                </div>
 
-              <div className="flex gap-2 items-center">
-                <Select
-                  value={pageSize.toString()}
-                  onValueChange={(val) => {
-                    setPageSize(Number(val))
-                    setPage(1)
-                  }}
-                >
-                  <SelectTrigger className="w-24 h-9">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="10">10</SelectItem>
-                    <SelectItem value="20">20</SelectItem>
-                    <SelectItem value="50">50</SelectItem>
-                  </SelectContent>
-                </Select>
+                <div className="flex gap-2 items-center">
+                  <label className="text-sm font-medium">Mostrar:</label>
+                  <Select
+                    value={pageSize.toString()}
+                    onValueChange={(val) => {
+                      setPageSize(Number(val))
+                      setPage(1)
+                    }}
+                  >
+                    <SelectTrigger className="w-24 h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="25">25</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                      <SelectItem value="100">100</SelectItem>
+                    </SelectContent>
+                  </Select>
 
-                <div className="flex gap-1">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPage(Math.max(1, page - 1))}
-                    disabled={page === 1}
-                  >
-                    Anterior
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPage(Math.min(Math.ceil(data.total / pageSize), page + 1))}
-                    disabled={page >= Math.ceil(data.total / pageSize)}
-                  >
-                    Siguiente
-                  </Button>
+                  <div className="flex gap-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setPage(Math.max(1, page - 1))}
+                      disabled={page === 1}
+                    >
+                      Anterior
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setPage(Math.min(maxPage, page + 1))}
+                      disabled={page >= maxPage}
+                    >
+                      Siguiente
+                    </Button>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
           </>
         )}
       </CardContent>
