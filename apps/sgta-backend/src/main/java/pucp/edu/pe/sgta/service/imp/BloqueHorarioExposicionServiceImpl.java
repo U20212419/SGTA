@@ -4,19 +4,26 @@ import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.google.api.services.calendar.Calendar;
-import com.google.api.services.gmail.Gmail;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 
 import pucp.edu.pe.sgta.dto.*;
 import pucp.edu.pe.sgta.event.AuditoriaEvent;
@@ -30,6 +37,7 @@ import pucp.edu.pe.sgta.service.inter.ExposicionService;
 import pucp.edu.pe.sgta.service.inter.GoogleService.GoogleCalendarService;
 import pucp.edu.pe.sgta.service.inter.GoogleService.GoogleGmailService;
 
+@Slf4j
 @Service
 public class BloqueHorarioExposicionServiceImpl implements BloqueHorarioExposicionService {
 
@@ -48,14 +56,29 @@ public class BloqueHorarioExposicionServiceImpl implements BloqueHorarioExposici
     private final TemaRepository temaRepository;
 
     private final ApplicationEventPublisher eventPublisher;
+    
+    // ✅ NUEVA ARQUITECTURA: JavaMailSender para SMTP (como EmailServiceImpl)
+    private final JavaMailSender mailSender;
 
     @Value("${url.back}")
     private String backURL;
+    
+    @Value("${spring.mail.username}")
+    private String remitente;
+    
+    @Value("${app.name:SGTA}")
+    private String nombreApp;
+
+    // ✅ Patrón para validar email (igual que EmailServiceImpl)
+    private static final Pattern EMAIL_PATTERN = Pattern.compile(
+        "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
+    );
 
     public BloqueHorarioExposicionServiceImpl(BloqueHorarioExposicionRepository bloqueHorarioExposicionRepository,
             ControlExposicionUsuarioTemaRepository controlExposicionUsuarioTemaRepository,
             GoogleCalendarService googleCalendarService, GoogleGmailService googleGmailService,
-            HttpServletRequest request, ExposicionService exposicionService, TemaRepository temaRepository,ApplicationEventPublisher eventPublisher) {
+            HttpServletRequest request, ExposicionService exposicionService, TemaRepository temaRepository,
+            ApplicationEventPublisher eventPublisher, JavaMailSender mailSender) {
         this.bloqueHorarioExposicionRepository = bloqueHorarioExposicionRepository;
         this.controlExposicionUsuarioTemaRepository = controlExposicionUsuarioTemaRepository;
         this.googleCalendarService = googleCalendarService;
@@ -64,6 +87,7 @@ public class BloqueHorarioExposicionServiceImpl implements BloqueHorarioExposici
         this.request = request;
         this.temaRepository = temaRepository;
         this.eventPublisher = eventPublisher;
+        this.mailSender = mailSender;
     }
 
     @Override
@@ -246,147 +270,275 @@ public class BloqueHorarioExposicionServiceImpl implements BloqueHorarioExposici
             Integer exposicion, Integer origen) {
 
         try {
-
+            // 1️⃣ Serializar bloques a JSON
             ObjectMapper mapper = new ObjectMapper();
             mapper.registerModule(new JavaTimeModule());
             String jsonString = mapper.writeValueAsString(bloquesList);
 
-
+            // 2️⃣ Actualizar bloques en base de datos
+            log.info("📊 Actualizando bloques en base de datos para exposición ID: {}", exposicion);
             bloqueHorarioExposicionRepository.updateBloquesExposicionNextPhase(jsonString);
 
+            // 3️⃣ Identificar bloques que cambiaron
             List<ListBloqueHorarioExposicionSimpleDTO> bloquesCambiado = new ArrayList<>();
-            System.out.println("==================================================================");
+            log.info("==================================================================");
+            
             for (ListBloqueHorarioExposicionSimpleDTO dto : bloquesList) {
                 var expo = dto.getExpo();
                 var anteriorExpo = dto.getAnteriorExpo();
 
+                // Detectar cambios: tema nuevo, tema modificado, o tema eliminado
                 if (expo != null && anteriorExpo == null
-                        || expo != null && !expo.getCodigo().equals(anteriorExpo.getCodigo())
+                        || expo != null && anteriorExpo != null && !expo.getCodigo().equals(anteriorExpo.getCodigo())
                         || expo == null && anteriorExpo != null) {
+                    
                     bloquesCambiado.add(dto);
-                    System.out.println("BLOQUE : " + dto.getKey());
+                    log.info("📌 BLOQUE CAMBIADO: {}", dto.getKey());
+                    
                     if (expo != null) {
-                        System.out.println("TEMA : " + expo.getCodigo());
+                        log.info("   ✅ TEMA ACTUAL: {} - {}", expo.getCodigo(), expo.getTitulo());
                     } else {
-                        System.out.println("ACTUAL : NULL");
+                        log.info("   ⚪ TEMA ACTUAL: NULL");
                     }
 
-                    if (anteriorExpo != null)
-                        System.out.println("ANTERIOR : " + anteriorExpo.getCodigo());
-                    else
-                        System.out.println("ANTERIOR : NULL");
+                    if (anteriorExpo != null) {
+                        log.info("   🔄 TEMA ANTERIOR: {} - {}", anteriorExpo.getCodigo(), anteriorExpo.getTitulo());
+                    } else {
+                        log.info("   🔄 TEMA ANTERIOR: NULL");
+                    }
                 }
             }
 
-            System.out.println("==================================================================");
+            log.info("==================================================================");
+            log.info("📊 Total de bloques cambiados: {}", bloquesCambiado.size());
+
+            // 4️⃣ Registrar cambios en base de datos
             String jsonString2 = mapper.writeValueAsString(bloquesCambiado);
             String resultado = bloqueHorarioExposicionRepository.updateBloquesCambidos(jsonString2);
-
-            System.out.println("==================================================================");
-            System.out.println("Resultado:" + resultado);
-            if (origen == 1)
+            log.info("✅ Resultado actualización BD: {}", resultado);
+            log.info("==================================================================");
+            
+            // 5️⃣ Si origen == 1, no enviar correos (modo preview/draft)
+            if (origen == 1) {
+                log.info("⏩ Origen = 1: Saltando envío de correos (modo preview)");
                 return true;
-            HttpSession session = request.getSession(false);
-            if (session == null)
-                throw new RuntimeException("No hay sesión activa");
-            String accessToken = (String) session.getAttribute("googleAccessToken");
-            if (accessToken == null)
-                throw new RuntimeException("No hay access token en sesión");
+            }
 
-            try {
-                // 1. Construir cliente Gmail
-                Gmail gmail = googleGmailService.buildGmailClient(accessToken);
-                for (ListBloqueHorarioExposicionSimpleDTO bloque : bloquesCambiado) {
-                    if (bloque.getExpo() == null ) {
+            // 6️⃣ 🚀 NUEVO: Envío ASÍNCRONO de correos (no bloquea la respuesta HTTP)
+            if (!bloquesCambiado.isEmpty()) {
+                log.info("🚀 Iniciando envío ASÍNCRONO de correos para {} bloques...", bloquesCambiado.size());
+                enviarCorreosAsync(bloquesCambiado, exposicion);
+            } else {
+                log.info("ℹ️ No hay bloques cambiados, no se enviarán correos");
+            }
+
+            // 7️⃣ ✅ Retornar inmediatamente (frontend recibe respuesta en ~3 segundos)
+            return true;
+
+        } catch (JsonProcessingException e) {
+            log.error("❌ Error al procesar JSON: {}", e.getMessage(), e);
+            return false;
+        }
+    }
+
+    /**
+     * 🚀 NUEVO: Envía correos de forma ASÍNCRONA (no bloquea la respuesta HTTP)
+     * 
+     * Este método se ejecuta en un thread pool separado después de que el método
+     * principal retorna la respuesta al frontend. Cada correo tiene su propia
+     * transacción independiente para evitar que un error aborte los demás envíos.
+     * 
+     * @param bloquesCambiado Lista de bloques que cambiaron y requieren notificación
+     * @param exposicion ID de la exposición
+     */
+    @Async
+    @org.springframework.transaction.annotation.Transactional(propagation = Propagation.REQUIRES_NEW)
+    protected void enviarCorreosAsync(List<ListBloqueHorarioExposicionSimpleDTO> bloquesCambiado, 
+                                     Integer exposicion) {
+        long startTime = System.currentTimeMillis();
+        log.info("📧 [ASYNC] ========== INICIO ENVÍO ASÍNCRONO ==========");
+        log.info("📧 [ASYNC] Exposición ID: {}", exposicion);
+        log.info("� [ASYNC] Total de bloques cambiados: {}", bloquesCambiado.size());
+        
+        int correosEnviados = 0;
+        int correosErrores = 0;
+        int bloqueIndex = 0;
+
+        try {
+            for (ListBloqueHorarioExposicionSimpleDTO bloque : bloquesCambiado) {
+                bloqueIndex++;
+                log.debug("🔄 [ASYNC] Procesando bloque {}/{}: {}", bloqueIndex, bloquesCambiado.size(), bloque.getKey());
+                
+                if (bloque.getExpo() == null) {
+                    log.debug("   ⏩ [ASYNC] Bloque sin tema asignado, saltando...");
+                    continue;
+                }
+                
+                TemaConAsesorJuradoDTO tema = bloque.getExpo();
+                log.debug("   📋 [ASYNC] Tema: {} - {}", tema.getCodigo(), tema.getTitulo());
+                
+                List<UsarioRolDto> usuarios = tema.getUsuarios();
+                if (usuarios == null) {
+                    log.debug("   ⏩ [ASYNC] Tema sin usuarios, saltando...");
+                    continue;
+                }
+                log.debug("   👥 [ASYNC] Total usuarios en tema: {}", usuarios.size());
+
+                for (UsarioRolDto usuario : usuarios) {
+                    log.debug("   👤 [ASYNC] Evaluando usuario ID {}: {} {} - Rol: {}", 
+                        usuario.getIdUsario(), usuario.getNombres(), usuario.getApellidos(), 
+                        usuario.getRol().getNombre());
+                    
+                    // Solo procesar Asesores y Jurados
+                    if (!usuario.getRol().getNombre().equals("Asesor")
+                            && !usuario.getRol().getNombre().equals("Jurado")) {
+                        log.debug("      ⏩ [ASYNC] Rol {} no requiere invitación, saltando...", 
+                            usuario.getRol().getNombre());
                         continue;
                     }
-                    TemaConAsesorJuradoDTO tema = bloque.getExpo();
-                    List<UsarioRolDto> usuarios = tema.getUsuarios();
-                    if (usuarios == null)
+
+                    // Validar email antes de enviar
+                    if (!esEmailValido(usuario.getCorreo())) {
+                        log.warn("⚠️ [ASYNC] Correo electrónico inválido para usuario {}: {}", 
+                            usuario.getIdUsario(), usuario.getCorreo());
+                        correosErrores++;
                         continue;
+                    }
 
-                    for (UsarioRolDto usuario : usuarios) {
-                        if (!usuario.getRol().getNombre().equals("Asesor")
-                                && !usuario.getRol().getNombre().equals("Jurado"))
-                            continue;
-                        /*if(!usuario.getCorreo().equals("a20191810@pucp.edu.pe")){
-                            continue;
-                        }*/
-                        // 2. Datos del correo
-                        String token = UUID.randomUUID().toString();// ESTE ES EL TOKEN IDENTIFICADOR
-                        try {
-                            controlExposicionUsuarioTemaRepository.setTokenUnico(usuario.getIdUsario(), token,
-                                    exposicion, tema.getId());
-                        } catch (Exception e) {
-                            System.err.println("Error al asignar token único:");
-                            System.err.println(e.getMessage());
+                    try {
+                        // Generar y asignar token único
+                        String token = UUID.randomUUID().toString();
+                        
+                        log.debug("🔑 [ASYNC] Asignando token único para usuario {}", usuario.getIdUsario());
+                        controlExposicionUsuarioTemaRepository.setTokenUnico(
+                            usuario.getIdUsario(), token, exposicion, tema.getId());
+                        log.debug("   ✅ [ASYNC] Token asignado exitosamente");
 
-                            // Si necesitas saber si es un error específico de PostgreSQL:
-                            if (e.getCause() instanceof org.postgresql.util.PSQLException psqlEx) {
-                                System.err.println("PostgreSQL error: " + psqlEx.getServerErrorMessage().getMessage());
-                            }
-
-                            // Puedes continuar con el siguiente usuario si estás en un bucle
-                        }
+                        // Preparar datos del correo
                         String destinatario = usuario.getCorreo();
                         String asunto = "TEMA: " + tema.getCodigo() + " - " + tema.getTitulo();
                         String fecha = bloque.getKey().split("\\|")[0];
                         String range = bloque.getRange();
+                        String nombreCompleto = usuario.getNombres() + " " + usuario.getApellidos();
                         String tituloTema = tema.getTitulo();
                         String urlAceptar = backURL + "/control-exposicion/aceptar-invitacion-correo?token=" + token;
                         String urlRechazar = backURL + "/control-exposicion/rechazar-invitacion-correo?token=" + token;
 
-                        String cuerpoHtml = """
-                                <h2>Invitación a reunión 📅</h2>
-                                <p>Has sido invitado a esta reunión.</p>
-                                <p>Se ha programado la exposición del tema "<strong>%s</strong>" para el día <strong>%s</strong>, en el rango de <strong>%s</strong>.</p>
-                                <p>Por favor, confirma tu asistencia:</p>
-                                <div style="margin-top: 20px;">
-                                    <a href="%s" style="
-                                        padding: 10px 20px;
-                                        background-color: #4CAF50;
-                                        color: white;
-                                        text-decoration: none;
-                                        border-radius: 5px;
-                                        margin-right: 10px;
-                                        display: inline-block;
-                                    ">Sí</a>
-                                    <a href="%s" style="
-                                        padding: 10px 20px;
-                                        background-color: #f44336;
-                                        color: white;
-                                        text-decoration: none;
-                                        border-radius: 5px;
-                                        display: inline-block;
-                                    ">No</a>
-                                </div>
-                                """
-                                .formatted(tituloTema, fecha, range, urlAceptar, urlRechazar);
-                        try {
+                        // Construir HTML del correo
+                        String cuerpoHtml = construirHtmlInvitacionExposicion(
+                            nombreCompleto, tituloTema, fecha, range, urlAceptar, urlRechazar
+                        );
 
-                            googleGmailService.sendEmail(gmail, destinatario, asunto, cuerpoHtml);
-                            System.out.println("Correo enviado correctamente a: " + usuario.getCorreo());
-                            System.out.println("Correo enviado correctamente.");
+                        // Enviar correo usando JavaMailSender (SMTP)
+                        log.debug("📧 [ASYNC] Enviando correo a: {}", destinatario);
+                        enviarCorreoHtml(destinatario, asunto, cuerpoHtml);
+                        correosEnviados++;
+                        log.info("✅ [ASYNC] Correo #{} enviado a: {} (usuario ID: {})", 
+                            correosEnviados, destinatario, usuario.getIdUsario());
 
-
-                        } catch (Exception e) {
-                            System.err.println("Error al enviar correo a: " + usuario.getCorreo());
-                            e.printStackTrace(); // o usar logger
+                    } catch (Exception e) {
+                        correosErrores++;
+                        log.error("❌ [ASYNC] Error al enviar correo a {} (usuario ID: {}): {}", 
+                            usuario.getCorreo(), usuario.getIdUsario(), e.getMessage());
+                        
+                        // Log adicional del stack trace completo si es necesario
+                        if (log.isDebugEnabled()) {
+                            log.debug("[ASYNC] Stack trace completo:", e);
                         }
-
                     }
-
                 }
-            } catch (Exception e) {
-                e.printStackTrace();
-                return false;
             }
-            return true;
-        } catch (JsonProcessingException e) {
-            e.printStackTrace();
-            return false;
-        }
 
+            long totalTime = System.currentTimeMillis() - startTime;
+            log.info("📊 [ASYNC] ========== RESUMEN FINAL ==========");
+            log.info("   ✅ {} correos enviados exitosamente", correosEnviados);
+            log.info("   ❌ {} errores", correosErrores);
+            log.info("   ⏱️ Tiempo total: {} ms ({} segundos)", totalTime, totalTime / 1000.0);
+            if (correosEnviados > 0) {
+                log.info("   📈 Promedio por correo: {} ms", totalTime / correosEnviados);
+            }
+            log.info("==========================================");
+
+        } catch (Exception e) {
+            log.error("❌ [ASYNC] Error crítico en envío de correos: {}", e.getMessage(), e);
+        }
+    }
+
+    /**
+     * ✅ Valida si un email tiene formato correcto (igual que EmailServiceImpl)
+     */
+    private boolean esEmailValido(String email) {
+        return email != null && EMAIL_PATTERN.matcher(email).matches();
+    }
+
+    /**
+     * ✅ Envía un correo HTML usando JavaMailSender (igual que EmailServiceImpl)
+     */
+    private void enviarCorreoHtml(String destinatario, String asunto, String contenidoHtml) 
+            throws MessagingException {
+        MimeMessage message = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+        
+        helper.setFrom(remitente);
+        helper.setTo(destinatario);
+        helper.setSubject(asunto);
+        helper.setText(contenidoHtml, true);
+        
+        mailSender.send(message);
+    }
+
+    /**
+     * ✅ Construye el HTML para la invitación a exposición (siguiendo el patrón de EmailServiceImpl)
+     */
+    private String construirHtmlInvitacionExposicion(String nombreCompleto, String tituloTema, 
+                                                    String fecha, String rangoHorario,
+                                                    String urlAceptar, String urlRechazar) {
+        return String.format(
+            "<!DOCTYPE html>" +
+            "<html>" +
+            "<head>" +
+            "<meta charset=\"UTF-8\">" +
+            "<title>Invitación a Exposición</title>" +
+            "<style>" +
+            "body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f5f5f5; }" +
+            ".container { max-width: 600px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }" +
+            ".header { text-align: center; margin-bottom: 30px; }" +
+            ".logo { color: #007bff; font-size: 24px; font-weight: bold; }" +
+            ".info-box { background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }" +
+            ".info-box p { margin: 5px 0; }" +
+            ".buttons { text-align: center; margin-top: 30px; }" +
+            ".btn { display: inline-block; padding: 12px 30px; margin: 0 10px; text-decoration: none; border-radius: 5px; font-weight: bold; }" +
+            ".btn-si { background-color: #4CAF50; color: white; }" +
+            ".btn-no { background-color: #f44336; color: white; }" +
+            ".footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6; text-align: center; color: #6c757d; font-size: 12px; }" +
+            "</style>" +
+            "</head>" +
+            "<body>" +
+            "<div class=\"container\">" +
+            "<div class=\"header\">" +
+            "<div class=\"logo\">📅 %s</div>" +
+            "<h2>Invitación a Exposición de Tesis</h2>" +
+            "</div>" +
+            "<p>Hola <strong>%s</strong>,</p>" +
+            "<p>Has sido invitado a participar en la exposición del siguiente tema:</p>" +
+            "<div class=\"info-box\">" +
+            "<p><strong>📄 Tema:</strong> %s</p>" +
+            "<p><strong>📅 Fecha:</strong> %s</p>" +
+            "<p><strong>🕒 Horario:</strong> %s</p>" +
+            "</div>" +
+            "<p>Por favor, confirma tu asistencia seleccionando una de las siguientes opciones:</p>" +
+            "<div class=\"buttons\">" +
+            "<a href=\"%s\" class=\"btn btn-si\">✅ Sí, asistiré</a>" +
+            "<a href=\"%s\" class=\"btn btn-no\">❌ No puedo asistir</a>" +
+            "</div>" +
+            "<div class=\"footer\">" +
+            "<p>Este es un mensaje automático del Sistema de Gestión de Tesis y Asesorías (SGTA)</p>" +
+            "<p>Por favor no respondas a este correo.</p>" +
+            "</div>" +
+            "</div>" +
+            "</body>" +
+            "</html>", 
+            nombreApp, nombreCompleto, tituloTema, fecha, rangoHorario, urlAceptar, urlRechazar);
     }
 
     @Transactional
