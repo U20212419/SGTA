@@ -15,7 +15,8 @@ import axiosInstance from "@/lib/axios/axios-instance";
 import { joinUsers } from "@/lib/temas/lib";
 import { titleCase } from "@/lib/utils";
 import { DialogContent } from "@radix-ui/react-dialog";
-import { ArchiveRestore, Search } from "lucide-react";
+import { ArchiveRestore, Eye, Search } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { fetchCarrerasMiembroComite, listarTemasPorCarrera } from "../types/solicitudes/data";
@@ -23,7 +24,7 @@ import { Tema } from "../types/temas/entidades";
 
 const viewTexts = {
   searchbar: {
-    placeholder: "Buscar por nombre de tema o tesista...",
+    placeholder: "Buscar por título, estudiante o asesor...",
   },
 };
 
@@ -194,6 +195,20 @@ export default function ThesisTopicManagement() {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
+                    <Link href={`/coordinador/temas/${tema.id}`}>
+                    <Button variant="ghost" size="icon" >
+                      <Eye className="h-4 w-4" />
+                    </Button>
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Ver detalles</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
                     <Button variant="ghost" size="icon" disabled={!tema.tesistas || tema.tesistas.length === 0 || loadingRestoreTopic} onClick={() => {handleRestoreTopic(tema);}}>
                       <ArchiveRestore className="h-4 w-4" />
                     </Button>
@@ -249,74 +264,66 @@ export default function ThesisTopicManagement() {
 
   // Render
   return (
-    <div className="space-y-8 mt-4 flex flex-col overflow-auto">
-      <div className="flex flex-col md:flex-row gap-4 items-start md:items-center">
-
-        {/* Searchbar */}
-        <div className="relative w-full md:flex-1">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder={viewTexts.searchbar.placeholder}
-            className="pl-8 w-full"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-
-        <div className="flex items-center gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline">
-                {selectedCiclo === "todos" 
-                ? "Todos los ciclos" 
-                : ciclos.find(c => c.id.toString() === selectedCiclo)
-                  ? `${ciclos.find(c => c.id.toString() === selectedCiclo)?.anio}-${ciclos.find(c => c.id.toString() === selectedCiclo)?.semestre}`
-                  : "Seleccionar ciclo"
-                }
-              </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56">
-              <DropdownMenuLabel>Filtrar por Ciclo</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuRadioGroup
-                value={selectedCiclo}
-                onValueChange={setSelectedCiclo}
-              >
-                <DropdownMenuRadioItem value="todos">
-                Todos los ciclos
-                </DropdownMenuRadioItem>
-                {loadingCiclos ? (
-                <DropdownMenuRadioItem value="loading" disabled>
-                  Cargando...
-                </DropdownMenuRadioItem>
-                ) : (
-                ciclos.map((ciclo) => (
-                  <DropdownMenuRadioItem 
-                  key={ciclo.id} 
-                  value={ciclo.id.toString()}
-                  >
-                  {ciclo.anio}-{ciclo.semestre}
-                  {ciclo.activo && " (Activo)"}
-                  </DropdownMenuRadioItem>
-                ))
-                )}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-
+    <div>
       
-
       {/* Table */}
       <Card className="flex flex-col flex-1">
         {/* Header */}
-        <CardHeader className="flex justify-between items-center">
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold">Temas eliminados</h2>
-            <p className="text-sm text-muted-foreground">
-              Restaura temas de tesis eliminados
-            </p>
+        <CardHeader>
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+
+            {/* Searchbar */}
+            <div className="relative w-full md:flex-1">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder={viewTexts.searchbar.placeholder}
+                className="pl-8 w-full"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline">
+                    {selectedCiclo === "todos" 
+                    ? "Todos los ciclos" 
+                    : ciclos.find(c => c.id.toString() === selectedCiclo)
+                      ? `${ciclos.find(c => c.id.toString() === selectedCiclo)?.anio}-${ciclos.find(c => c.id.toString() === selectedCiclo)?.semestre}`
+                      : "Seleccionar ciclo"
+                    }
+                  </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-56">
+                  <DropdownMenuLabel>Filtrar por Ciclo</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuRadioGroup
+                    value={selectedCiclo}
+                    onValueChange={setSelectedCiclo}
+                  >
+                    <DropdownMenuRadioItem value="todos">
+                    Todos los ciclos
+                    </DropdownMenuRadioItem>
+                    {loadingCiclos ? (
+                    <DropdownMenuRadioItem value="loading" disabled>
+                      Cargando...
+                    </DropdownMenuRadioItem>
+                    ) : (
+                    ciclos.map((ciclo) => (
+                      <DropdownMenuRadioItem 
+                      key={ciclo.id} 
+                      value={ciclo.id.toString()}
+                      >
+                      {ciclo.anio}-{ciclo.semestre}
+                      {ciclo.activo && " (Activo)"}
+                      </DropdownMenuRadioItem>
+                    ))
+                    )}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
         </CardHeader>
 
