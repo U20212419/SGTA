@@ -3597,6 +3597,16 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 			// 24: cant_postulaciones
 			dto.setCantPostulaciones(((Number) r[24]).intValue());
 
+			// 28: ciclos_id
+			Integer[] ciclosIdsArr = (Integer[]) r[28];
+			if (ciclosIdsArr != null) {
+				List<Integer> ciclosIds = new ArrayList<>();
+				for (Integer cicloId : ciclosIdsArr) {
+					ciclosIds.add(cicloId);
+				}
+				dto.setCiclosId(ciclosIds);
+			}
+
 			resultados.add(dto);
 		}
 
@@ -4453,6 +4463,76 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 
 		try {
 			String query = "SELECT rechazar_solicitud_cambio_tema(:solicitudId,:coordinadorId,:respuesta)";
+
+            Query nativeQuery = entityManager.createNativeQuery(query)
+					.setParameter("solicitudId", solicitudId)
+					.setParameter("coordinadorId", coordinador.getId())
+					.setParameter("respuesta", respuesta);
+
+            Number result = (Number) nativeQuery.getSingleResult();
+
+			Tema temaAux = temaRepository.findById(solicitud.getTema().getId())
+					.orElseThrow(() -> new RuntimeException("Tema no encontrado con ID: " + solicitud.getTema().getId()));
+
+			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), "Solicitud de " + tipo.getNombre() + " rechazada" );
+			historialAccionService.registrarAccion(usuarioId, "Se rechazó la solicitud del tipo " + tipo.getNombre()  + " del tema con ID: " + solicitud.getTema().getId());
+
+		} catch (Exception e) {
+			Logger.getLogger(TemaServiceImpl.class.getName())
+					.severe("Error procesando solicitud tipo " + solicitudId + ": " + e.getMessage());
+			throw new RuntimeException("Error al procesar la solicitud", e);
+		}
+	}
+
+	@Transactional
+	@Override
+	public void approveSolicitudesCeseTemaCoordinador(String usuarioId, Integer solicitudId) {
+
+		Usuario coordinador = usuarioRepository.findByIdCognito(usuarioId)
+				.orElseThrow(() -> new ResourceNotFoundException("Coordinador/responsable de comite no encontrado con CognitoSub: " + usuarioId));
+
+		Solicitud solicitud = solicitudRepository.findWithTipoSolicitudById(solicitudId)
+				.orElseThrow(() -> new RuntimeException("Solicitud no encontrada con ID: " + solicitudId));
+
+		TipoSolicitud tipo = solicitud.getTipoSolicitud();
+
+		try {
+			String query = "SELECT aprobar_solicitud_cese_tema(:solicitudId,:coordinadorId)";
+
+            Query nativeQuery = entityManager.createNativeQuery(query)
+					.setParameter("solicitudId", solicitudId)
+					.setParameter("coordinadorId", coordinador.getId());
+
+            Number result = (Number) nativeQuery.getSingleResult();
+
+			Tema temaAux = temaRepository.findById(solicitud.getTema().getId())
+					.orElseThrow(() -> new RuntimeException("Tema no encontrado con ID: " + solicitud.getTema().getId()));
+
+			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), "Solicitud de " + tipo.getNombre() + " aprobada" );
+			historialAccionService.registrarAccion(usuarioId, "Se aprobó la solicitud del tipo " + tipo.getNombre()  + " del tema con ID: " + solicitud.getTema().getId());
+
+		} catch (Exception e) {
+			Logger.getLogger(TemaServiceImpl.class.getName())
+					.severe("Error procesando solicitud tipo " + solicitudId + ": " + e.getMessage());
+			throw new RuntimeException("Error al procesar la solicitud", e);
+		}
+	}
+
+
+	@Transactional
+	@Override
+	public void rejectSolicitudesCeseTemaCoordinador(String usuarioId, Integer solicitudId,String respuesta) {
+
+		Usuario coordinador = usuarioRepository.findByIdCognito(usuarioId)
+				.orElseThrow(() -> new ResourceNotFoundException("Coordinador/responsable de comite no encontrado con CognitoSub: " + usuarioId));
+
+		Solicitud solicitud = solicitudRepository.findWithTipoSolicitudById(solicitudId)
+				.orElseThrow(() -> new RuntimeException("Solicitud no encontrada con ID: " + solicitudId));
+
+		TipoSolicitud tipo = solicitud.getTipoSolicitud();
+
+		try {
+			String query = "SELECT rechazar_solicitud_cese_tema(:solicitudId,:coordinadorId,:respuesta)";
 
             Query nativeQuery = entityManager.createNativeQuery(query)
 					.setParameter("solicitudId", solicitudId)

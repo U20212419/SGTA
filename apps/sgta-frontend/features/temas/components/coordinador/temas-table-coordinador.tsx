@@ -91,7 +91,7 @@ export function TemasTableCoordinador({
       }
     };
     fetchTemas();
-  }, [cicloId, subareasKey]);
+  }, [subareasKey]);
 
 const filtrados = useMemo(() => {
   let f = temas;
@@ -108,8 +108,6 @@ const filtrados = useMemo(() => {
         tema.titulo?.toLowerCase().includes(q)
     );
   }
-
-  
   
   // Filtrar por subareas del área seleccionada (si se proporciona)
   if (subareaIds.length > 0) {
@@ -117,8 +115,14 @@ const filtrados = useMemo(() => {
       tema.subareas?.some((s) => subareaIds.includes(s.id))
     );
   }
+
+  if (cicloId){
+    f = f.filter((tema) => 
+      tema.ciclosId?.includes(cicloId)
+    );
+  }
   return f;
-}, [temas, searchQuery, subareasKey]); // <-- depende de la key estable
+}, [temas, searchQuery, cicloId, subareaIds ]); // <-- depende de la key estable
 
   useEffect(() => {
     if (onDataLoaded) onDataLoaded(filtrados);

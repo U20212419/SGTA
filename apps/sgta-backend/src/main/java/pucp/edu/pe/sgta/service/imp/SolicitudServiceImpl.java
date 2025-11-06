@@ -1077,6 +1077,7 @@ public class SolicitudServiceImpl implements SolicitudService {
         return solicitudes;
     }
 
+    @Transactional
     @Override
     public RegistroCeseTemaDto registrarSolicitudCeseTema(RegistroCeseTemaDto registroDto, String cognitoId) {
         //Revisamos que el estado tema llegue valido y corroboramos en la BD
@@ -1152,8 +1153,25 @@ public class SolicitudServiceImpl implements SolicitudService {
     }
 
     @Override
-    public DetalleSolicitudCeseTema listarDetalleSolicitudCeseTema(Integer idSolicitud) {
-        List<Object[]> queryRes = solicitudRepository.listarDetalleSolicitudCeseTema(idSolicitud);
+    public List<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(String cognitoId, String rolUsuario) {
+        Integer usuarioId = usuarioServiceImpl.obtenerIdUsuarioPorCognito(cognitoId);
+
+        List<Object[]> queryRes = solicitudRepository.listarResumenSolicitudCeseTemaPorCarrerasUsuario(usuarioId, rolUsuario);
+
+        List<SolicitudCeseTemaResumenDto> solicitudes = new ArrayList<>();
+        for(Object[] res : queryRes){
+            SolicitudCeseTemaResumenDto sol = SolicitudCeseTemaResumenDto.fromQuery(res);
+            solicitudes.add(sol);
+        }
+
+        return solicitudes;
+    }
+
+    @Override
+    public DetalleSolicitudCeseTema listarDetalleSolicitudCeseTema(Integer idSolicitud, String idUsuarioCognito) {
+        Integer usuarioId = usuarioServiceImpl.obtenerIdUsuarioPorCognito(idUsuarioCognito);
+        List<Object[]> queryRes = solicitudRepository.listarDetalleSolicitudCeseTema(idSolicitud, usuarioId);
+        
         Object[] result = queryRes.get(0);
         if(result == null) return null;
         DetalleSolicitudCeseTema detalle = DetalleSolicitudCeseTema.fromQuery(result);
@@ -1165,7 +1183,7 @@ public class SolicitudServiceImpl implements SolicitudService {
             destinatario = getUsuarioSolicitudFromId(idDestinatario, idSolicitud, RolSolicitudEnum.DESTINATARIO);
         }
         Integer idAsesor = (Integer) result[9];
-        AsesorSolicitudCeseDto asesor = getAsesorCeseFromId(idAsesor);
+        AsesorSolicitudCeseDto asesor = idAsesor != null ? getAsesorCeseFromId(idAsesor) : null;
 
         detalle.setSolicitante(remitente);
         detalle.setAsesorActual(asesor);
