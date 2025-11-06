@@ -28,7 +28,7 @@ public class SolicitudCeseTemaResumenDto {
         dto.temaTitulo = (String) result[2];
 
         Instant fechaEnvio = (Instant) result[3];
-        dto.fechaEnvio = Utils.formatearInstant(fechaEnvio);
+        dto.fechaEnvio = Utils.formatDateTimeWithInstantHourMinute(fechaEnvio);
 
         dto.estadoGlobal = (String) result[4];
         String solicitanteNombres = (String) result[5];

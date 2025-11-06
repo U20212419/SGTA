@@ -107,8 +107,11 @@ export default function DetalleSolicitudesCoordinadorPage({
             {solicitud.realizaAprobaciones && (solicitud.estadoSolicitud.includes("PENDIENTE") || solicitud.estadoTema.includes(EstadoTemaNombre.INSCRITO))  &&
             
             <AccionesDetalleSoliTema
-              solicitud={solicitud}
-            />
+              solicitud={solicitud} setUpdateRequest={function (value: boolean): void {
+                throw new Error("Function not implemented.");
+              } } setBlockForceActionOptions={function (value: boolean): void {
+                throw new Error("Function not implemented.");
+              } }            />
             }
             <RevisionesComiteSolicitud
               solicitudId={solicitud.solicitudId}

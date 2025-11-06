@@ -53,7 +53,7 @@ export const ModalAtencionSolicitud: React.FC<
   }, []);
 
 
-  const handleAccionSolicitudInscripcion = async (requestType: AccionKeySolicitudTema) => {
+  const handleAccionSolicitud = async (requestType: AccionKeySolicitudTema) => {
     try {
       setLoading(true);
       if (requestType === "observar tema" || requestType === "aprobar tema" || requestType === "rechazar tema"){
@@ -164,9 +164,9 @@ export const ModalAtencionSolicitud: React.FC<
                 <SelectItem value="titulo y resumen">Cambio de título y resumen</SelectItem>
               </SelectContent>
             </Select>
-            {errorObservationRequestType && (
+            {/* {errorObservationRequestType && (
               <p className="text-sm mb-2 text-red-600">{errorObservationRequestType}</p>
-            )}
+            )} */}
           </>
         }
 
@@ -192,9 +192,9 @@ export const ModalAtencionSolicitud: React.FC<
               placeholder={modalContentCommitteeApprovalText.placeholder}
             />
 
-            {errorComment && (
+            {/* {errorComment && (
               <p className="mb-2 text-sm text-red-600">{errorComment}</p>
-            )}
+            )} */}
           </>
         )}
       
@@ -207,7 +207,7 @@ export const ModalAtencionSolicitud: React.FC<
       </Button>
       <Button
         onClick={()=>{
-          handleAccionSolicitudInscripcion(requestType);
+          handleAccionSolicitud(requestType);
         }}
         disabled={loading || errorComment !== "" || errorObservationRequestType !== ""}
       >

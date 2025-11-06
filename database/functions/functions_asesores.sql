@@ -1694,8 +1694,97 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+
+CREATE OR REPLACE FUNCTION listar_solicitudes_cese_tema_resumen_carrera_usuario(
+    p_usuario_id INTEGER,
+    p_rol_usuario TEXT DEFAULT 'coordinador'
+)
+RETURNS TABLE (
+    solicitud_id INTEGER,
+    tema_id INTEGER,
+    titulo TEXT,
+    fecha_creacion TIMESTAMP WITH TIME ZONE,
+    estado_solicitud TEXT,
+    alumno_nombres TEXT,
+    alumno_apellido TEXT,
+    alumno_correo TEXT,
+    asesor_nombres TEXT,
+    asesor_apellido TEXT,
+    nombre_accion TEXT
+) AS
+$$
+BEGIN
+  RETURN QUERY
+  WITH temas_involucrado AS (
+    SELECT t.tema_id
+    FROM tema t
+    JOIN usuario_carrera uc
+    ON uc.carrera_id = t.carrera_id
+	JOIN usuario_tema ut
+	ON ut.tema_id = t.tema_id AND ut.usuario_id = uc.usuario_id
+	WHERE uc.usuario_id = p_usuario_id
+	AND uc.activo = TRUE
+	AND (((p_rol_usuario = 'asesor' OR  p_rol_usuario = 'alumno') AND ut.usuario_id = p_usuario_id AND ut.asignado = TRUE)
+	OR (p_rol_usuario = 'coordinador' OR  p_rol_usuario = 'comite'))
+  )
+  SELECT 
+    s.solicitud_id,
+    t.tema_id,
+    t.titulo::text,
+    s.fecha_creacion,
+    es.nombre::text AS estado_solicitud,
+    us_remitente.nombres::text AS alumno_nombres,
+    us_remitente.primer_apellido::text AS alumno_apellido,
+    us_remitente.correo_electronico::text AS alumno_correo,
+    us_asesor_actual.nombres::text AS asesor_nombres,
+    us_asesor_actual.primer_apellido::text AS asesor_apellido,
+    COALESCE(us_usuario_propio.nombre::text, 'SIN_ACCION') AS nombre_accion
+  FROM
+    solicitud s
+	LEFT JOIN tipo_solicitud ts ON s.tipo_solicitud_id = ts.tipo_solicitud_id
+    LEFT JOIN estado_solicitud es ON es.estado_solicitud_id = s.estado_solicitud
+    LEFT JOIN tema t ON t.tema_id = s.tema_id
+    LEFT JOIN temas_involucrado ti ON t.tema_id = ti.tema_id
+    LEFT JOIN LATERAL (
+        SELECT u.nombres, u.correo_electronico, u.primer_apellido
+        FROM usuario_solicitud us2
+        JOIN usuario u ON u.usuario_id = us2.usuario_id
+        JOIN rol_solicitud rs ON rs.rol_solicitud_id = us2.rol_solicitud
+        WHERE us2.solicitud_id = s.solicitud_id
+          AND rs.nombre = 'REMITENTE'
+        LIMIT 1
+    ) us_remitente ON true
+    LEFT JOIN LATERAL (
+        SELECT u.nombres, u.primer_apellido
+        FROM usuario_tema ut
+        JOIN usuario u ON u.usuario_id = ut.usuario_id
+        JOIN rol r ON r.rol_id = ut.rol_id
+        WHERE
+          ut.asignado = true
+          AND r.nombre = 'Asesor'
+          AND ut.tema_id = t.tema_id
+        LIMIT 1
+    ) us_asesor_actual ON true
+
+    LEFT JOIN LATERAL (
+        SELECT as2.nombre
+        FROM usuario_solicitud us3
+        JOIN accion_solicitud as2 ON as2.accion_solicitud_id = us3.accion_solicitud
+        WHERE us3.usuario_id = p_usuario_id
+          AND us3.solicitud_id = s.solicitud_id
+        LIMIT 1
+    ) us_usuario_propio ON true
+
+  WHERE
+    ts.nombre = 'Cese de tema'
+  ORDER BY s.fecha_modificacion desc;
+END;
+$$ LANGUAGE plpgsql;
+
+
 CREATE OR REPLACE FUNCTION obtener_detalle_solicitud_cese(
-    p_solicitud_id INTEGER
+    p_solicitud_id INTEGER,
+	p_usuario_id INTEGER
 )
 RETURNS TABLE (
     solicitud_id INTEGER,
@@ -1707,7 +1796,9 @@ RETURNS TABLE (
     fecha_resolucion TIMESTAMP WITH TIME ZONE,
     remitente_id INTEGER,
     coordinador_id INTEGER,
-    asesor_actual_id INTEGER
+    asesor_actual_id INTEGER,
+	can_review_as_committee_member BOOLEAN,
+	can_approve_reject	BOOLEAN
 )
 LANGUAGE sql
 AS $$
@@ -1721,7 +1812,37 @@ AS $$
         s.fecha_resolucion,
         remitente.usuario_id,
         coordinador.usuario_id,
-        asesor_actual.usuario_id
+        asesor_actual.usuario_id,
+		COALESCE(
+			EXISTS(
+				SELECT 1
+				FROM usuario_rol ur
+				LEFT JOIN rol r2 on r2.rol_id = ur.rol_id
+				WHERE ur.usuario_id = p_usuario_id
+				AND r2.nombre = 'Miembro de Comité'
+				AND ur.activo = TRUE
+			)
+			OR
+			EXISTS(
+				SELECT 1
+				FROM usuario_carrera uc
+				WHERE uc.usuario_id = p_usuario_id
+				AND uc.carrera_id = t.carrera_id
+				AND uc.es_coordinador = TRUE
+				AND uc.activo = TRUE
+			)
+			, FALSE
+		) as can_review_as_committee_member,
+		COALESCE(
+			EXISTS(
+				SELECT 1
+				FROM usuario_carrera uc
+				WHERE uc.usuario_id = p_usuario_id
+				AND uc.carrera_id = t.carrera_id
+				AND uc.es_coordinador = TRUE
+				AND uc.activo = TRUE
+			), FALSE
+		) as can_approve_reject
     FROM solicitud s
     JOIN estado_solicitud es 
         ON s.estado_solicitud = es.estado_solicitud_id
@@ -1740,7 +1861,9 @@ AS $$
         FROM usuario_solicitud us
         JOIN usuario u ON u.usuario_id = us.usuario_id
         JOIN rol_solicitud rs ON rs.rol_solicitud_id = us.rol_solicitud
-        WHERE us.solicitud_id = s.solicitud_id AND rs.nombre = 'DESTINATARIO'
+        WHERE us.solicitud_id = s.solicitud_id
+		AND us.usuario_id = p_usuario_id
+		AND rs.nombre = 'DESTINATARIO'
         LIMIT 1
     ) coordinador ON true
     LEFT JOIN LATERAL (

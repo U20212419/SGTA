@@ -1130,6 +1130,38 @@ public class TemaController {
 		}
 	}
 
+	@PostMapping("/approveSolicitudesCeseTema")
+	public void approveSolicitudesCeseTema(
+			@RequestParam("solicitudId") Integer solicitudId,
+			HttpServletRequest request) {
+		try {
+			String usuarioId = jwtService.extractSubFromRequest(request);
+			temaServiceImpl.approveSolicitudesCeseTemaCoordinador(usuarioId, solicitudId);
+
+		} catch (RuntimeException e) {
+			throw new ResponseStatusException(
+					HttpStatus.UNAUTHORIZED,
+					"Ocurrió un error: " + e.getMessage());
+		}
+	}
+
+
+	@PostMapping("/rejectSolicitudesCeseTema")
+	public void rejectSolicitudesCeseTema(
+			@RequestParam("solicitudId") Integer solicitudId,
+			@RequestParam("respuesta") String respuesta,
+			HttpServletRequest request) {
+		try {
+			String usuarioId = jwtService.extractSubFromRequest(request);
+			temaServiceImpl.rejectSolicitudesCeseTemaCoordinador(usuarioId, solicitudId, respuesta);
+
+		} catch (RuntimeException e) {
+			throw new ResponseStatusException(
+					HttpStatus.UNAUTHORIZED,
+					"Ocurrió un error: " + e.getMessage());
+		}
+	}
+
 
 	@GetMapping("/profesores-por-subareas")
     public ResponseEntity<List<UsuarioDto>> listarProfesoresPorSubareasGet(
