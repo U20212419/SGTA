@@ -306,13 +306,21 @@ const GeneralPlanificationExpo: React.FC<Props> = ({
           "La fase de planificación ha sido finalizada correctamente.",
         );
       } else {
+        // ✅ Mostrar notificación de éxito
         toast.success(
-          "La fase de planificación ha sido actualizada correctamente.",
+          "Planificación actualizada correctamente. Los correos se están enviando en segundo plano.",
         );
-        router.push("/coordinador/exposiciones");
+        
+        // 🚀 Redirigir a /coordinador/exposiciones después de 2 segundos
+        setTimeout(() => {
+          router.push("/coordinador/exposiciones");
+          // Forzar recarga de la página para mostrar datos actualizados
+          window.location.href = "/coordinador/exposiciones";
+        }, 2000);
       }
     } catch (err) {
       console.error("Error al actualizar los bloques:", err);
+      toast.error("Error al actualizar la planificación. Por favor, intente nuevamente.");
     } finally {
       setIsLoading(false);
     }
