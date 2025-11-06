@@ -4,7 +4,7 @@ import ListadoSolicitudesCeseTema from "@/features/asesores/views/listado-solici
 import React from "react";
 
 const Page: React.FC = () => {
-  return <ListadoSolicitudesCeseTema rol="coordinador" />;
+  return <ListadoSolicitudesCeseTema rol="comite" />;
 };
 
 export default Page;

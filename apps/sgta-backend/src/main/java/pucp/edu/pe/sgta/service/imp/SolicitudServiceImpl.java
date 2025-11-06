@@ -1077,6 +1077,7 @@ public class SolicitudServiceImpl implements SolicitudService {
         return solicitudes;
     }
 
+    @Transactional
     @Override
     public RegistroCeseTemaDto registrarSolicitudCeseTema(RegistroCeseTemaDto registroDto, String cognitoId) {
         //Revisamos que el estado tema llegue valido y corroboramos en la BD
@@ -1152,10 +1153,10 @@ public class SolicitudServiceImpl implements SolicitudService {
     }
 
     @Override
-    public List<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(String cognitoId) {
+    public List<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(String cognitoId, String rolUsuario) {
         Integer usuarioId = usuarioServiceImpl.obtenerIdUsuarioPorCognito(cognitoId);
 
-        List<Object[]> queryRes = solicitudRepository.listarResumenSolicitudCeseTemaPorCarrerasUsuario(usuarioId);
+        List<Object[]> queryRes = solicitudRepository.listarResumenSolicitudCeseTemaPorCarrerasUsuario(usuarioId, rolUsuario);
 
         List<SolicitudCeseTemaResumenDto> solicitudes = new ArrayList<>();
         for(Object[] res : queryRes){

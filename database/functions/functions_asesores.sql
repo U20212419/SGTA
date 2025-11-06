@@ -1696,7 +1696,8 @@ $$ LANGUAGE plpgsql;
 
 
 CREATE OR REPLACE FUNCTION listar_solicitudes_cese_tema_resumen_carrera_usuario(
-    p_usuario_id INTEGER
+    p_usuario_id INTEGER,
+    p_rol_usuario TEXT DEFAULT 'coordinador'
 )
 RETURNS TABLE (
     solicitud_id INTEGER,
@@ -1719,8 +1720,12 @@ BEGIN
     FROM tema t
     JOIN usuario_carrera uc
     ON uc.carrera_id = t.carrera_id
+	JOIN usuario_tema ut
+	ON ut.tema_id = t.tema_id AND ut.usuario_id = uc.usuario_id
 	WHERE uc.usuario_id = p_usuario_id
 	AND uc.activo = TRUE
+	AND (((p_rol_usuario = 'asesor' OR  p_rol_usuario = 'alumno') AND ut.usuario_id = p_usuario_id AND ut.asignado = TRUE)
+	OR (p_rol_usuario = 'coordinador' OR  p_rol_usuario = 'comite'))
   )
   SELECT 
     s.solicitud_id,

@@ -209,10 +209,11 @@ public class SolicitudController {
 
     @GetMapping("/listarResumenSolicitudCeseTemaPorCarrerasUsuario")
     public ResponseEntity<Object> listarResumenSolicitudCeseTemaPorCarrerasUsuario(
+            @RequestParam(name = "rolUsuario") String rolUsuario,
             HttpServletRequest request
     ){
         String cognitoId = jwtService.extractSubFromRequest(request);
-        List<SolicitudCeseTemaResumenDto> solicitudes = solicitudService.listarResumenSolicitudCeseTemaPorCarrerasUsuario(cognitoId);
+        List<SolicitudCeseTemaResumenDto> solicitudes = solicitudService.listarResumenSolicitudCeseTemaPorCarrerasUsuario(cognitoId, rolUsuario);
         return ResponseEntity.ok(solicitudes);
     }
 

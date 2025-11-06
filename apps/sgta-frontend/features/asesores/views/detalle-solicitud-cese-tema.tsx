@@ -25,6 +25,9 @@ import {
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { aceptarSolicitudCeseTema, getDetalleSolicitudCeseTema, rechazarSolicitudCeseTema } from "../services/cese-tema-services";
+import RevisionesComiteSolicitud from "@/features/temas/components/comite/detalle-solicitud-tema/solicitud-comite-revisiones";
+import axiosInstance from "@/lib/axios/axios-instance";
+import { RequestRevission } from "@/features/temas/types/solicitudes/entities";
 
 // Interfaces
 export interface UsuarioSolicitud {
@@ -74,12 +77,53 @@ export default function SolicitudCeseDetalle({
   const [comentario, setComentario] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  
+  // Estados para revisiones del comité
+  const [revisions, setRevisions] = useState<RequestRevission[]>([]);
+  const [loadingRevisions, setLoadingRevisions] = useState(false);
+  const [updateRevisions, setUpdateRevisions] = useState(true);
 
+  console.log();
   const router = useRouter();
 
   useEffect(() => {
     fetchDataDetalle();
   }, [idSolicitud]);
+
+  useEffect(() => {
+    async function loadRevisions(
+      solicitudId: number,
+      offset: number,
+      limit: number
+    ) {
+      if (!updateRevisions) return;
+      try {
+        setLoadingRevisions(true);
+        const { data } = await axiosInstance.post(
+          `/temas/revisionComite/listaRevisionesPorSolicitud/${solicitudId}`,
+          {
+            offset: offset,
+            limit: limit
+          }
+        );
+        if (data?.length) {
+          setRevisions(data);
+        } else {
+          setRevisions([]);
+        }
+      } catch (error) {
+        console.error("Error al obtener las revisiones:", error);
+        setRevisions([]);
+      } finally {
+        setLoadingRevisions(false);
+        setUpdateRevisions(false);
+      }
+    }
+    
+    if (solicitudData?.solicitudId) {
+      loadRevisions(solicitudData.solicitudId, 0, 100);
+    }
+  }, [updateRevisions, solicitudData?.solicitudId]);
 
   const fetchDataDetalle = async () => {
     setLoading(true);
@@ -158,6 +202,7 @@ export default function SolicitudCeseDetalle({
       case "APROBADO":
       case "APROBADA":
       case "ACEPTADA":
+      case "ACEPTACION_AUTOMATICA":
       case "APROBACION_DIRECTA":
         return "bg-green-100 text-green-800 border-green-200";
       case "RECHAZADO":
@@ -218,10 +263,10 @@ export default function SolicitudCeseDetalle({
     if (rolSolicitud === "REMITENTE") {
       return "Solicitud enviada";
     }
-
     switch (estado.toUpperCase()) {
       case "PENDIENTE_ACCION":
         return "Pendiente de aprobación";
+      case "ACEPTACION_AUTOMATICA":
       case "APROBADO":
         return "Aprobada";
       case "RECHAZADO":
@@ -270,6 +315,8 @@ export default function SolicitudCeseDetalle({
 
   const getEstadoGlobalLabel = (estado: string): string => {
     switch (estado.toUpperCase()) {
+      case "ACEPTACION_AUTOMATICA":
+        return "Aprobación Automática";
       case "APROBACION_DIRECTA":
         return "Aprobación Directa";
       case "PENDIENTE":
@@ -340,6 +387,9 @@ export default function SolicitudCeseDetalle({
     window.location.reload();
   };
 
+  // Condición para mostrar el panel lateral
+  const mostrarPanelLateral = solicitudData?.canReviewAsCommitteeMember;
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-screen w-full flex-col gap-4">
@@ -367,7 +417,7 @@ export default function SolicitudCeseDetalle({
   }
 
   return (
-    <div className="container mx-auto py-8 px-4 max-w-7xl space-y-6">
+    <div className="container mx-auto py-8 px-4 space-y-9">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Header con navegación */}
         <div className="flex items-center gap-4">
@@ -384,21 +434,25 @@ export default function SolicitudCeseDetalle({
 
         {/* Título y estado */}
         <div>
-          <div className="flex items-center gap-3 mb-2">
-            <h1 className="text-2xl font-bold text-gray-900">
-              Solicitud de Cese de Tema #{solicitudData?.solicitudId}
-            </h1>
-            <Badge
-              className={getStatusColor(
-                solicitudData?.estadoGlobal ?? "PENDIENTE",
-                "DEFAULT",
-              )}
-            >
-              {getEstadoGlobalLabel(solicitudData?.estadoGlobal ?? "PENDIENTE")}
-            </Badge>
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl font-bold text-gray-900">
+                Solicitud de Cese de Tema #{solicitudData?.solicitudId}
+              </h1>
+              <Badge
+                className={getStatusColor(
+                  solicitudData?.estadoGlobal ?? "PENDIENTE",
+                  "DEFAULT",
+                )}
+              >
+                {getEstadoGlobalLabel(solicitudData?.estadoGlobal ?? "PENDIENTE")}
+              </Badge>
+            </div>
           </div>
-          
         </div>
+
+        <div className={`${mostrarPanelLateral ? "grid grid-cols-1 lg:grid-cols-5 gap-6" : ""}`}>
+          <div className={`space-y-6 ${mostrarPanelLateral ? "lg:col-span-3" : ""}`}>
 
         {/* Información de la Solicitud */}
         <Card>
@@ -578,30 +632,46 @@ export default function SolicitudCeseDetalle({
             ))}
           </CardContent>
         </Card>
+          </div>
 
-        {/* Acciones Disponibles - Solo para coordinadores en estado PENDIENTE */}
-        {solicitudData?.estadoGlobal === "PENDIENTE" && solicitudData.canApproveReject && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Acciones Disponibles</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex gap-3">
-                <Button
-                  onClick={handleAprobar}
-                  className="bg-green-600 hover:bg-green-700"
-                >
-                  <CheckCircle className="w-4 h-4 mr-2" />
-                  Aprobar Solicitud
-                </Button>
-                <Button onClick={handleRechazar} variant="destructive">
-                  <AlertCircle className="w-4 h-4 mr-2" />
-                  Rechazar Solicitud
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+          {/* Panel Lateral Derecho */}
+          {mostrarPanelLateral && (
+            <div className="lg:col-span-2 space-y-6">
+              {/* Acciones Disponibles */}
+              {solicitudData?.estadoGlobal === "PENDIENTE" && solicitudData.canApproveReject && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Acciones Disponibles</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-col gap-3">
+                      <Button
+                        onClick={handleAprobar}
+                        className="bg-green-600 hover:bg-green-700 w-full"
+                      >
+                        <CheckCircle className="w-4 h-4 mr-2" />
+                        Aprobar Solicitud
+                      </Button>
+                      <Button onClick={handleRechazar} variant="destructive" className="w-full">
+                        <AlertCircle className="w-4 h-4 mr-2" />
+                        Rechazar Solicitud
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Revisiones del Comité */}
+              <RevisionesComiteSolicitud
+                solicitudId={solicitudData.solicitudId}
+                revissions={revisions}
+                loadingRevissions={loadingRevisions}
+                setUpdateRevissions={setUpdateRevisions}
+                canRegisterComment={solicitudData.estadoGlobal.includes("PENDIENTE")}
+              />
+            </div>
+          )}
+        </div>
 
         {/* Modal de Confirmación */}
         <Dialog open={isModalOpen} onOpenChange={handleCloseModal}>
@@ -708,7 +778,7 @@ export default function SolicitudCeseDetalle({
             )}
           </DialogContent>
         </Dialog>
+        </div>
       </div>
-    </div>
   );
 }

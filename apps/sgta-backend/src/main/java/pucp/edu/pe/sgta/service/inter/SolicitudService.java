@@ -51,7 +51,7 @@ public interface SolicitudService {
 
     List<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaUsuario(String cognitoId, List<String> roles);
     
-    List<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(String cognitoId);
+    List<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(String cognitoId, String rolUsuario);
 
     DetalleSolicitudCeseTema listarDetalleSolicitudCeseTema(Integer idSolicitud, String idUsuarioCognito);
 

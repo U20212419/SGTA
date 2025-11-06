@@ -32,15 +32,16 @@ export async function getDetalleSolicitudCeseTema(
 }
 
 export async function getResumenesSolicitudCeseTema(
-  roles: string[],
+  rol: string,
 ): Promise<SolicitudCeseTemaResumen[]> {
   try {
-    const queryString = roles
-      .map((r) => `roles=${encodeURIComponent(r)}`)
-      .join("&");
-
     const response = await axiosInstance.get(
       "/solicitudes/listarResumenSolicitudCeseTemaPorCarrerasUsuario",
+      {
+        params: {
+          rolUsuario: rol,
+        },
+      },
     );
     
     return response.data as SolicitudCeseTemaResumen[];

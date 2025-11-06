@@ -235,7 +235,7 @@ export default function ListadoSolicitudesCeseTema({
       setError(null);
 
       const rolesUsuario = [];
-      console.log("rol", rol);
+      
       switch (rol) {
         case "alumno":
           rolesUsuario.push("Tesista");
@@ -257,7 +257,7 @@ export default function ListadoSolicitudesCeseTema({
           console.log("No hay rolesUsuario");  
           return;
         }
-        const data = await getResumenesSolicitudCeseTema(rolesUsuario);
+        const data = await getResumenesSolicitudCeseTema(rol);
         setSolicitudes(data);
       } catch (err) {
         setError("No se pudieron cargar las solicitudes.");

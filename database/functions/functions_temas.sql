@@ -7712,8 +7712,8 @@ BEGIN
     UPDATE solicitud
        SET respuesta          = p_response,
            fecha_modificacion = NOW(),
-		   estado_solicitud = v_estado_solicitud_rechazada,
-		   fecha_resolucion = NOW()
+		   fecha_resolucion = NOW(),
+		   estado_solicitud = v_estado_solicitud_rechazada
      WHERE solicitud_id = p_solicitud_id;
 
     -- Actualizar DESTINATARIO
