@@ -61,6 +61,48 @@ export class ExcelExportBackendService {
   }
 
   /**
+   * Exporta Reporte General del Sistema
+   * Genera un Excel con 3 hojas por cada ciclo seleccionado
+   * @param ciclos - Array de ciclos académicos (ej: ["2025-1", "2025-2"])
+   */
+  static async exportGeneralReport(ciclos: string[]): Promise<void> {
+    try {
+      const { idToken } = useAuthStore.getState();
+
+      const response = await axiosInstance.post(
+        "/reports/export-general-report",
+        { ciclos },
+        {
+          responseType: "blob", // Importante para archivos binarios
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+        }
+      );
+
+      // Crear blob y descargar
+      const blob = new Blob([response.data], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      });
+
+      // Crear URL y descargar
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `Reporte_General_${new Date().toISOString().split("T")[0]}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+    } catch (error) {
+      console.error("Error al exportar Reporte General:", error);
+      throw new Error("Error al generar el Reporte General. Por favor, inténtalo de nuevo.");
+    }
+  }
+
+  /**
    * Verifica si el backend está disponible para exportación con gráficos
    */
   static async checkBackendAvailability(): Promise<boolean> {

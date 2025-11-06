@@ -56,6 +56,8 @@ public class ReportingServiceImpl implements IReportService {
     private final RevisionCriterioEntregableRepository revisionCriterioEntregableRepository;
     private final CriterioEntregableService criterioEntregableService;
     private final EntregablesCriteriosRepository entregablesCriteriosRepository;
+    private final TemaRepository temaRepository;
+    private final ReporteGeneralRepository reporteGeneralRepository;
 
     public ReportingServiceImpl(
             UsuarioService usuarioService,
@@ -72,7 +74,9 @@ public class ReportingServiceImpl implements IReportService {
             RevisionCriterioEntregableRepository revisionCriterioEntregableRepository,
             CriterioEntregableService criterioEntregableService,
             EntregablesCriteriosRepository entregablesCriteriosRepository,
-            VersionXDocumentoRepository versionXDocumentoRepository) {
+            VersionXDocumentoRepository versionXDocumentoRepository,
+            TemaRepository temaRepository,
+            ReporteGeneralRepository reporteGeneralRepository) {
         this.usuarioService                    = usuarioService;
         this.topicAreaStatsRepository          = topicAreaStatsRepository;
         this.advisorDistributionRepository     = advisorDistributionRepository;
@@ -88,6 +92,8 @@ public class ReportingServiceImpl implements IReportService {
         this.criterioEntregableService         = criterioEntregableService;
         this.entregablesCriteriosRepository    = entregablesCriteriosRepository;
         this.versionXDocumentoRepository = versionXDocumentoRepository;
+        this.temaRepository = temaRepository;
+        this.reporteGeneralRepository = reporteGeneralRepository;
     }
 
     @Override
@@ -881,6 +887,131 @@ public List<EntregableEstudianteDto> getEntregablesEstudianteById(int usuarioId)
             e.printStackTrace();
             return null;
         }
+    }
+
+    // ====================================================================
+    // REPORTE GENERAL - MÉTODOS PARA TABLAS PARCIALES
+    // ====================================================================
+
+    @Override
+    public List<ReporteTemaDTO> getReporteTemas(String cognitoSub, String cicloNombre) {
+        logger.info("getReporteTemas llamado para coordinador: {} y ciclo: {}", cognitoSub, cicloNombre);
+        List<ReporteTemaDTO> result = new ArrayList<>();
+        try {
+            Integer usuarioId = usuarioService.findByCognitoId(cognitoSub).getId();
+            List<Object[]> rows = reporteGeneralRepository.getReporteTemas(usuarioId, cicloNombre);
+            logger.info("Temas obtenidos: {}", rows.size());
+            for (Object[] row : rows) {
+                result.add(mapRowToReporteTemaDTO(row));
+            }
+        } catch (Exception e) {
+            logger.error("Error en getReporteTemas: {}", e.getMessage(), e);
+        }
+        return result;
+    }
+
+    @Override
+    public List<ReporteTesistaDTO> getReporteTesistas(String cognitoSub, String cicloNombre) {
+        logger.info("getReporteTesistas llamado para coordinador: {} y ciclo: {}", cognitoSub, cicloNombre);
+        List<ReporteTesistaDTO> result = new ArrayList<>();
+        try {
+            Integer usuarioId = usuarioService.findByCognitoId(cognitoSub).getId();
+            List<Object[]> rows = reporteGeneralRepository.getReporteTesistas(usuarioId, cicloNombre);
+            logger.info("Tesistas obtenidos: {}", rows.size());
+            for (Object[] row : rows) {
+                result.add(mapRowToReporteTesistaDTO(row));
+            }
+        } catch (Exception e) {
+            logger.error("Error en getReporteTesistas: {}", e.getMessage(), e);
+        }
+        return result;
+    }
+
+    @Override
+    public List<ReporteAsesorDTO> getReporteAsesores(String cognitoSub, String cicloNombre) {
+        logger.info("getReporteAsesores llamado para coordinador: {} y ciclo: {}", cognitoSub, cicloNombre);
+        List<ReporteAsesorDTO> result = new ArrayList<>();
+        try {
+            Integer usuarioId = usuarioService.findByCognitoId(cognitoSub).getId();
+            List<Object[]> rows = reporteGeneralRepository.getReporteAsesores(usuarioId, cicloNombre);
+            logger.info("Asesores obtenidos: {}", rows.size());
+            for (Object[] row : rows) {
+                result.add(mapRowToReporteAsesorDTO(row));
+            }
+        } catch (Exception e) {
+            logger.error("Error en getReporteAsesores: {}", e.getMessage(), e);
+        }
+        return result;
+    }
+
+    @Override
+    public List<ReporteJuradoDTO> getReporteJurados(String cognitoSub, String cicloNombre) {
+        logger.info("getReporteJurados llamado para coordinador: {} y ciclo: {}", cognitoSub, cicloNombre);
+        List<ReporteJuradoDTO> result = new ArrayList<>();
+        try {
+            Integer usuarioId = usuarioService.findByCognitoId(cognitoSub).getId();
+            List<Object[]> rows = reporteGeneralRepository.getReporteJurados(usuarioId, cicloNombre);
+            logger.info("Jurados obtenidos: {}", rows.size());
+            for (Object[] row : rows) {
+                result.add(mapRowToReporteJuradoDTO(row));
+            }
+        } catch (Exception e) {
+            logger.error("Error en getReporteJurados: {}", e.getMessage(), e);
+        }
+        return result;
+    }
+
+    // ====================================================================
+    // MAPPERS PARA TABLAS PARCIALES
+    // ====================================================================
+
+    private ReporteTemaDTO mapRowToReporteTemaDTO(Object[] row) {
+        int i = 0;
+        return ReporteTemaDTO.builder()
+            .temaId((Integer) row[i++])
+            .tituloTema((String) row[i++])
+            .estadoTema((String) row[i++])
+            .fechaCreacion(row[i] != null ? ((java.sql.Timestamp) row[i]).toInstant().atZone(java.time.ZoneId.systemDefault()) : null)
+            .fechaAprobacion(row[++i] != null ? ((java.sql.Timestamp) row[i]).toInstant().atZone(java.time.ZoneId.systemDefault()) : null)
+            .etapaFormativa((String) row[++i])
+            .carrera((String) row[++i])
+            .areaConocimiento((String) row[++i])
+            .subAreaConocimiento((String) row[++i])
+            .tipoTema((String) row[++i])
+            .build();
+    }
+
+    private ReporteTesistaDTO mapRowToReporteTesistaDTO(Object[] row) {
+        int i = 0;
+        return ReporteTesistaDTO.builder()
+            .temaId((Integer) row[i++])
+            .tituloTema((String) row[i++])
+            .nombreTesista((String) row[i++])
+            .codigoPucp((String) row[i++])
+            .emailTesista((String) row[i++])
+            .matriculado((Boolean) row[i++])
+            .build();
+    }
+
+    private ReporteAsesorDTO mapRowToReporteAsesorDTO(Object[] row) {
+        int i = 0;
+        return ReporteAsesorDTO.builder()
+            .temaId((Integer) row[i++])
+            .tituloTema((String) row[i++])
+            .nombreAsesor((String) row[i++])
+            .emailAsesor((String) row[i++])
+            .tipoAsesor((String) row[i++])
+            .build();
+    }
+
+    private ReporteJuradoDTO mapRowToReporteJuradoDTO(Object[] row) {
+        int i = 0;
+        return ReporteJuradoDTO.builder()
+            .temaId((Integer) row[i++])
+            .tituloTema((String) row[i++])
+            .nombreJurado((String) row[i++])
+            .emailJurado((String) row[i++])
+            .build();
     }
 
 

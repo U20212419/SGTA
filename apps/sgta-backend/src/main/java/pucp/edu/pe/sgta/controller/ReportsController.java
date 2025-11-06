@@ -27,6 +27,7 @@ import pucp.edu.pe.sgta.dto.TesistasPorAsesorDTO;
 import pucp.edu.pe.sgta.dto.EntregableEstudianteDto;
 import pucp.edu.pe.sgta.dto.EntregableCriteriosDetalleDto;
 import pucp.edu.pe.sgta.dto.ExcelExportConfigDto;
+import pucp.edu.pe.sgta.dto.GeneralReportRequestDto;
 import java.util.NoSuchElementException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -66,10 +67,10 @@ public class ReportsController {
             @RequestParam String ciclo,
             @RequestBody ExcelExportConfigDto config,
             HttpServletRequest request) {
-        
+
         try {
             String cognitoSub = jwtService.extractSubFromRequest(request);
-            
+
 
             ByteArrayOutputStream excelFile;
             if ("tables".equals(config.getContentType())) {
@@ -77,7 +78,7 @@ public class ReportsController {
             } else {
                 excelFile = excelExportService.generateExcelWithCharts(config, cognitoSub, ciclo);
             }
-            
+
             // Configurar headers para descarga
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -85,18 +86,62 @@ public class ReportsController {
                     .attachment()
                     .filename("Reporte_Coordinador_" + ciclo + "_" + java.time.LocalDate.now() + ".xlsx")
                     .build());
-            
+
             logger.info("Reporte Excel generado exitosamente para usuario: {}, ciclo: {}", cognitoSub, ciclo);
-            
+
             return ResponseEntity.ok()
                     .headers(headers)
                     .body(excelFile.toByteArray());
-                    
+
         } catch (IOException e) {
             logger.error("Error al generar reporte Excel para ciclo: " + ciclo, e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         } catch (Exception e) {
             logger.error("Error inesperado al generar reporte Excel", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    /**
+     * Endpoint para exportar Reporte General del Sistema
+     * Genera un Excel con 3 hojas por cada ciclo seleccionado
+     */
+    @PostMapping("/export-general-report")
+    public ResponseEntity<byte[]> exportGeneralReport(
+            @RequestBody GeneralReportRequestDto request,
+            HttpServletRequest httpRequest) {
+
+        try {
+            String cognitoSub = jwtService.extractSubFromRequest(httpRequest);
+
+            // Validar que se hayan seleccionado ciclos
+            if (request.getCiclos() == null || request.getCiclos().isEmpty()) {
+                logger.warn("Intento de exportar reporte general sin ciclos seleccionados");
+                return ResponseEntity.badRequest().build();
+            }
+
+            ByteArrayOutputStream excelFile = excelExportService.generateGeneralReport(request, cognitoSub);
+
+            // Configurar headers para descarga
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+            headers.setContentDisposition(ContentDisposition
+                    .attachment()
+                    .filename("Reporte_General_" + java.time.LocalDate.now() + ".xlsx")
+                    .build());
+
+            logger.info("Reporte General generado exitosamente para usuario: {}, ciclos: {}",
+                    cognitoSub, request.getCiclos());
+
+            return ResponseEntity.ok()
+                    .headers(headers)
+                    .body(excelFile.toByteArray());
+
+        } catch (IOException e) {
+            logger.error("Error al generar Reporte General", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        } catch (Exception e) {
+            logger.error("Error inesperado al generar Reporte General", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }

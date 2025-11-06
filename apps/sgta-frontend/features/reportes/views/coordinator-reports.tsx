@@ -181,15 +181,41 @@ export function CoordinatorReports() {
     setIsExporting(true);
     try {
       await ExcelExportBackendService.exportToExcel(semesterFilter, config);
-      // Mostrar notificación de éxito
       console.log("Reporte exportado exitosamente");
     } catch (error) {
       console.error("Error al exportar:", error);
-      // Mostrar notificación de error
       alert("Error al exportar el reporte. Por favor, inténtalo de nuevo.");
     } finally {
       setIsExporting(false);
     }
+  };
+
+  // Función para exportar Reporte General
+  const handleExportGeneralReport = async () => {
+    if (selectedCiclosForGeneral.length === 0) {
+      alert("Por favor, selecciona al menos un ciclo para exportar.");
+      return;
+    }
+
+    setIsExportingGeneral(true);
+    try {
+      await ExcelExportBackendService.exportGeneralReport(selectedCiclosForGeneral);
+      console.log("Reporte General exportado exitosamente");
+    } catch (error) {
+      console.error("Error al exportar Reporte General:", error);
+      alert("Error al generar el Reporte General. Por favor, inténtalo de nuevo.");
+    } finally {
+      setIsExportingGeneral(false);
+    }
+  };
+
+  // Función para manejar selección/deselección de ciclos
+  const toggleCicloSelection = (cicloKey: string) => {
+    setSelectedCiclosForGeneral(prev =>
+      prev.includes(cicloKey)
+        ? prev.filter(c => c !== cicloKey)
+        : [...prev, cicloKey]
+    );
   };
 
   // Función para manejar ordenamiento
@@ -275,6 +301,10 @@ export function CoordinatorReports() {
 
   const [selectedDistributionChart, setSelectedDistributionChart] = useState("advisors");
   const [activeTab, setActiveTab] = useState("topics");
+
+  // Estados para el Reporte General
+  const [selectedCiclosForGeneral, setSelectedCiclosForGeneral] = useState<string[]>([]);
+  const [isExportingGeneral, setIsExportingGeneral] = useState(false);
 
   // Descripciones para tooltips
   const topicsDescriptions = {
@@ -1564,11 +1594,15 @@ export function CoordinatorReports() {
               <span className="hidden sm:inline">Desempeño de Asesores</span>
               <span className="sm:hidden">Desempeño</span>
             </TabsTrigger>
+            <TabsTrigger value="general-report" className="text-xs sm:text-base flex-1 sm:flex-none">
+              <span className="hidden sm:inline">Reporte General</span>
+              <span className="sm:hidden">General</span>
+            </TabsTrigger>
           </TabsList>
           
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-            {/* Ocultar dropdowns cuando está en pestaña "topics" y gráfico "trends" */}
-            {!(activeTab === "topics" && selectedTopicsChart === "trends") && (
+            {/* Ocultar dropdowns cuando está en pestaña "topics" y gráfico "trends" o en "general-report" */}
+            {!(activeTab === "topics" && selectedTopicsChart === "trends") && activeTab !== "general-report" && (
               <div className="flex flex-col sm:flex-row gap-2">
                 <Select value={selectedYear} onValueChange={(value) => {
                   setSelectedYear(value);
@@ -1620,7 +1654,7 @@ export function CoordinatorReports() {
             <Button
               variant="outline"
               className="gap-2 text-base"
-              disabled={isExporting}
+              disabled={isExporting || activeTab === "general-report"}
               onClick={() => setIsExportModalOpen(true)}
             >
               {isExporting ? (
@@ -1982,6 +2016,128 @@ export function CoordinatorReports() {
                   </ResponsiveContainer>
                 </div>
               )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="general-report" className="space-y-4">
+          <Card>
+            <CardHeader className="pb-4 px-4 sm:px-6">
+              <CardTitle className="text-base sm:text-lg flex items-center gap-2">
+                📊 Reporte General del Sistema
+              </CardTitle>
+              <p className="text-sm sm:text-base text-gray-600 pt-2">
+                Genera un reporte completo en Excel con toda la información del sistema organizada por ciclos activos.
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-6 px-4 sm:px-6">
+              {/* Descripción */}
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-3">
+                <h3 className="font-semibold text-blue-900">El reporte incluye:</h3>
+                <div className="space-y-2 text-sm text-blue-800">
+                  <div className="flex gap-2">
+                    <span className="font-semibold">•</span>
+                    <span>Una hoja por cada ciclo activo con 45 columnas de información detallada</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <span className="font-semibold">•</span>
+                    <span>Información de temas, tesistas, asesores, progreso, jurados, exposiciones y reuniones</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <span className="font-semibold">•</span>
+                    <span>Datos listos para crear tablas dinámicas en Excel</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Selector de ciclos */}
+              <div className="space-y-3">
+                <h3 className="font-semibold text-gray-900">Selecciona los ciclos a incluir:</h3>
+
+                {loadingCiclos ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin text-gray-500" />
+                    <span className="ml-2 text-gray-600">Cargando ciclos...</span>
+                  </div>
+                ) : ciclos.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    No hay ciclos disponibles
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    {ciclos
+                      .filter(c => c.activo) // Solo mostrar ciclos activos
+                      .sort((a, b) => {
+                        if (b.anio !== a.anio) return b.anio - a.anio;
+                        return b.semestre.localeCompare(a.semestre);
+                      })
+                      .map(ciclo => {
+                        const cicloKey = `${ciclo.anio}-${ciclo.semestre}`;
+                        const isSelected = selectedCiclosForGeneral.includes(cicloKey);
+
+                        return (
+                          <div
+                            key={ciclo.id}
+                            onClick={() => toggleCicloSelection(cicloKey)}
+                            className={`
+                              flex items-center gap-2 p-3 border-2 rounded-lg cursor-pointer transition-all
+                              ${isSelected
+                                ? 'border-[#002855] bg-[#002855] text-white'
+                                : 'border-gray-300 bg-white hover:border-[#002855] hover:bg-blue-50'
+                              }
+                            `}
+                          >
+                            <div className={`
+                              w-5 h-5 border-2 rounded flex items-center justify-center flex-shrink-0
+                              ${isSelected ? 'border-white bg-white' : 'border-gray-400'}
+                            `}>
+                              {isSelected && (
+                                <svg className="w-4 h-4 text-[#002855]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                                </svg>
+                              )}
+                            </div>
+                            <span className="font-medium">{cicloKey}</span>
+                            <span className={`text-xs px-2 py-0.5 rounded ${isSelected ? 'bg-white/20' : 'bg-green-100 text-green-800'}`}>
+                              Activo
+                            </span>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+              </div>
+
+              {/* Contador y botón */}
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t">
+                <div className="text-sm text-gray-600">
+                  {selectedCiclosForGeneral.length === 0 ? (
+                    <span>No has seleccionado ningún ciclo</span>
+                  ) : (
+                    <span>
+                      <strong>{selectedCiclosForGeneral.length}</strong> ciclo{selectedCiclosForGeneral.length !== 1 ? 's' : ''} seleccionado{selectedCiclosForGeneral.length !== 1 ? 's' : ''}
+                    </span>
+                  )}
+                </div>
+
+                <Button
+                  onClick={handleExportGeneralReport}
+                  disabled={isExportingGeneral || selectedCiclosForGeneral.length === 0}
+                  className="w-full sm:w-auto bg-[#002855] hover:bg-[#001633]"
+                >
+                  {isExportingGeneral ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Generando...
+                    </>
+                  ) : (
+                    <>
+                      <Download className="h-4 w-4 mr-2" />
+                      Descargar Reporte General en Excel
+                    </>
+                  )}
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

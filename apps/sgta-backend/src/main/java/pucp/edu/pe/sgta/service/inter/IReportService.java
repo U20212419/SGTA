@@ -13,6 +13,10 @@ import pucp.edu.pe.sgta.dto.TesistasPorAsesorDTO;
 import pucp.edu.pe.sgta.dto.EntregableEstudianteDto;
 import pucp.edu.pe.sgta.dto.EntregableCriteriosDetalleDto;
 import pucp.edu.pe.sgta.dto.RevisionDocumentoDto;
+import pucp.edu.pe.sgta.dto.ReporteTemaDTO;
+import pucp.edu.pe.sgta.dto.ReporteTesistaDTO;
+import pucp.edu.pe.sgta.dto.ReporteAsesorDTO;
+import pucp.edu.pe.sgta.dto.ReporteJuradoDTO;
 
 
 /**
@@ -87,6 +91,26 @@ public interface IReportService {
     List<EntregableCriteriosDetalleDto> getEntregablesConCriterios(String idUsuario);
 
     RevisionDocumentoDto getEstadoRevisionPorEntregable(Integer entregableXTemaId);
+
+    /**
+     * Obtiene información de temas para el reporte general.
+     */
+    List<ReporteTemaDTO> getReporteTemas(String cognitoSub, String cicloNombre);
+
+    /**
+     * Obtiene tesistas por tema para el reporte general.
+     */
+    List<ReporteTesistaDTO> getReporteTesistas(String cognitoSub, String cicloNombre);
+
+    /**
+     * Obtiene asesores por tema para el reporte general.
+     */
+    List<ReporteAsesorDTO> getReporteAsesores(String cognitoSub, String cicloNombre);
+
+    /**
+     * Obtiene jurados por tema para el reporte general.
+     */
+    List<ReporteJuradoDTO> getReporteJurados(String cognitoSub, String cicloNombre);
 
 
 }
