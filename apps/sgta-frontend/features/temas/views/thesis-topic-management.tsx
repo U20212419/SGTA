@@ -112,8 +112,11 @@ export default function ThesisTopicManagement() {
         tema.subareas?.some((s) => subareaIds.includes(s.id))
       );
     }*/
+    if (selectedCiclo !== "todos") {
+      f = f.filter((tema) => tema.ciclosId?.includes(Number(selectedCiclo)));
+    }
     return f;
-  }, [temas, searchQuery, /*subareasKey*/]);
+  }, [temas, searchQuery, selectedCiclo /*subareasKey*/]);
 
   async function handleRestoreTopic (tema: Tema): Promise<void> {
     try {

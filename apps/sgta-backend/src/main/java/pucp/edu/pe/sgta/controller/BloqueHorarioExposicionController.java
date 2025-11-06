@@ -5,6 +5,7 @@ import java.util.List;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
@@ -33,6 +34,9 @@ public class BloqueHorarioExposicionController {
 
     @Autowired
     private JwtService jwtService;
+
+    @Value("${exposicion.algoritmo.base-url}")
+    private String exposicionAlgoritmoBaseUrl;
 
     @GetMapping("/listarBloquesHorarioExposicionByExposicion/{exposicionId}")
     public List<ListBloqueHorarioExposicionSimpleDTO> listarBloquesHorarioExposicionByExposicion(@PathVariable("exposicionId") Integer exposicionId) {
@@ -98,7 +102,7 @@ public class BloqueHorarioExposicionController {
             );
         }
 
-        String url = "http://localhost:8000/asignar";
+        String url = exposicionAlgoritmoBaseUrl + "/asignar";
 
 
         ResponseEntity<List<AsignacionBloqueDTO>> response = restTemplate.exchange(
