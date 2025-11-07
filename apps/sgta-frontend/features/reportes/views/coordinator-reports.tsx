@@ -197,14 +197,28 @@ export function CoordinatorReports() {
 
   // Función para exportar Reporte General
   const handleExportGeneralReport = async () => {
-    if (selectedCiclosForGeneral.length === 0) {
-      alert("Por favor, selecciona al menos un ciclo para exportar.");
+    if (selectedEtapasFormativas.length === 0) {
+      alert("Por favor, selecciona al menos un curso para exportar.");
       return;
     }
 
+    // Convertir las etapas formativas seleccionadas a ciclos únicos
+    const ciclosUnicos = new Set<string>();
+    selectedEtapasFormativas.forEach(etapaId => {
+      const etapa = etapasFormativasCiclo.find(e => e.id === etapaId);
+      if (etapa) {
+        const ciclo = ciclos.find(c => c.id === etapa.cicloId);
+        if (ciclo) {
+          ciclosUnicos.add(`${ciclo.anio}-${ciclo.semestre}`);
+        }
+      }
+    });
+
+    const ciclosArray = Array.from(ciclosUnicos);
+
     setIsExportingGeneral(true);
     try {
-      await ExcelExportBackendService.exportGeneralReport(selectedCiclosForGeneral);
+      await ExcelExportBackendService.exportGeneralReport(ciclosArray);
       console.log("Reporte General exportado exitosamente");
     } catch (error) {
       console.error("Error al exportar Reporte General:", error);
@@ -220,6 +234,15 @@ export function CoordinatorReports() {
       prev.includes(cicloKey)
         ? prev.filter(c => c !== cicloKey)
         : [...prev, cicloKey]
+    );
+  };
+
+  // Función para manejar selección/deselección de etapas formativas
+  const toggleEtapaFormativaSelection = (etapaId: number) => {
+    setSelectedEtapasFormativas(prev =>
+      prev.includes(etapaId)
+        ? prev.filter(id => id !== etapaId)
+        : [...prev, etapaId]
     );
   };
 
@@ -310,6 +333,7 @@ export function CoordinatorReports() {
   // Estados para el Reporte General
   const [selectedCiclosForGeneral, setSelectedCiclosForGeneral] = useState<string[]>([]);
   const [isExportingGeneral, setIsExportingGeneral] = useState(false);
+  const [selectedEtapasFormativas, setSelectedEtapasFormativas] = useState<number[]>([]); // IDs de etapas formativas seleccionadas
 
   // Descripciones para tooltips
   const topicsDescriptions = {
@@ -2043,7 +2067,7 @@ export function CoordinatorReports() {
           <Card>
             <CardHeader className="pb-4 px-4 sm:px-6">
               <CardTitle className="text-base sm:text-lg flex items-center gap-2">
-                📊 Reporte General del Sistema
+                Reporte General del Sistema
               </CardTitle>
               <p className="text-sm sm:text-base text-gray-600 pt-2">
                 Genera un reporte completo en Excel con toda la información del sistema organizada por ciclos activos.
@@ -2051,7 +2075,7 @@ export function CoordinatorReports() {
             </CardHeader>
             <CardContent className="space-y-6 px-4 sm:px-6">
               {/* Descripción */}
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-3">
+              {/* <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-3">
                 <h3 className="font-semibold text-blue-900">El reporte incluye:</h3>
                 <div className="space-y-2 text-sm text-blue-800">
                   <div className="flex gap-2">
@@ -2067,51 +2091,48 @@ export function CoordinatorReports() {
                     <span>Datos listos para crear tablas dinámicas en Excel</span>
                   </div>
                 </div>
-              </div>
+              </div> */}
 
-              {/* Selector de ciclos */}
+              {/* Selector de cursos */}
               <div className="space-y-3">
-                <h3 className="font-semibold text-gray-900">Selecciona los ciclos a incluir:</h3>
+                <h3 className="font-semibold text-gray-900">Selecciona los cursos a incluir:</h3>
 
                 {loadingCiclos || loadingEtapasFormativas ? (
                   <div className="flex items-center justify-center py-8">
                     <Loader2 className="h-6 w-6 animate-spin text-gray-500" />
-                    <span className="ml-2 text-gray-600">Cargando ciclos...</span>
+                    <span className="ml-2 text-gray-600">Cargando cursos...</span>
                   </div>
-                ) : ciclos.length === 0 ? (
+                ) : etapasFormativasCiclo.length === 0 ? (
                   <div className="text-center py-8 text-gray-500">
-                    No hay ciclos disponibles
+                    No hay cursos activos disponibles
                   </div>
                 ) : (
-                  <div className="space-y-4">
-                    {ciclos
-                      .filter(c => c.activo) // Solo mostrar ciclos activos
+                  <div className="space-y-3">
+                    {etapasFormativasCiclo
+                      .filter(efc => efc.activo)
                       .sort((a, b) => {
-                        if (b.anio !== a.anio) return b.anio - a.anio;
-                        return b.semestre.localeCompare(a.semestre);
+                        // Ordenar por ciclo (año y semestre) descendente
+                        const cicloA = ciclos.find(c => c.id === a.cicloId);
+                        const cicloB = ciclos.find(c => c.id === b.cicloId);
+                        if (cicloA && cicloB) {
+                          if (cicloB.anio !== cicloA.anio) return cicloB.anio - cicloA.anio;
+                          return cicloB.semestre.localeCompare(cicloA.semestre);
+                        }
+                        return 0;
                       })
-                      .map(ciclo => {
+                      .map(etapa => {
+                        const ciclo = ciclos.find(c => c.id === etapa.cicloId);
+                        if (!ciclo) return null;
+
                         const cicloKey = `${ciclo.anio}-${ciclo.semestre}`;
-                        const isSelected = selectedCiclosForGeneral.includes(cicloKey);
-
-                        // Obtener todas las etapas formativas activas para este ciclo
-                        const etapasActivasCiclo = etapasFormativasCiclo.filter(
-                          efc => efc.nombreCiclo === cicloKey && efc.activo
-                        );
-
-                        // Si no hay etapas activas, no mostrar este ciclo
-                        if (etapasActivasCiclo.length === 0) return null;
-
-                        const cursosNombres = etapasActivasCiclo
-                          .map(efc => efc.nombreEtapaFormativa)
-                          .join(", ");
+                        const isSelected = selectedEtapasFormativas.includes(etapa.id);
 
                         return (
                           <div
-                            key={ciclo.id}
-                            onClick={() => toggleCicloSelection(cicloKey)}
+                            key={etapa.id}
+                            onClick={() => toggleEtapaFormativaSelection(etapa.id)}
                             className={`
-                              flex items-start gap-3 p-4 border-2 rounded-lg cursor-pointer transition-all
+                              flex items-center gap-3 p-3 border-2 rounded-lg cursor-pointer transition-all
                               ${isSelected
                                 ? 'border-[#002855] bg-[#002855] text-white'
                                 : 'border-gray-300 bg-white hover:border-[#002855] hover:bg-blue-50'
@@ -2119,7 +2140,7 @@ export function CoordinatorReports() {
                             `}
                           >
                             <div className={`
-                              w-5 h-5 border-2 rounded flex items-center justify-center flex-shrink-0 mt-0.5
+                              w-5 h-5 border-2 rounded flex items-center justify-center flex-shrink-0
                               ${isSelected ? 'border-white bg-white' : 'border-gray-400'}
                             `}>
                               {isSelected && (
@@ -2129,14 +2150,14 @@ export function CoordinatorReports() {
                               )}
                             </div>
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2 mb-1">
-                                <span className="font-bold text-base">{cicloKey}</span>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-semibold text-sm">{etapa.nombreEtapaFormativa}</span>
+                                <span className={`text-xs px-2 py-0.5 rounded ${isSelected ? 'bg-white/20' : 'bg-blue-100 text-blue-800'}`}>
+                                  {cicloKey}
+                                </span>
                                 <span className={`text-xs px-2 py-0.5 rounded ${isSelected ? 'bg-white/20' : 'bg-green-100 text-green-800'}`}>
                                   Activo
                                 </span>
-                              </div>
-                              <div className={`text-sm ${isSelected ? 'text-white/90' : 'text-gray-600'}`}>
-                                {cursosNombres}
                               </div>
                             </div>
                           </div>
@@ -2149,18 +2170,18 @@ export function CoordinatorReports() {
               {/* Contador y botón */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t">
                 <div className="text-sm text-gray-600">
-                  {selectedCiclosForGeneral.length === 0 ? (
-                    <span>No has seleccionado ningún ciclo</span>
+                  {selectedEtapasFormativas.length === 0 ? (
+                    <span>No has seleccionado ningún curso</span>
                   ) : (
                     <span>
-                      <strong>{selectedCiclosForGeneral.length}</strong> ciclo{selectedCiclosForGeneral.length !== 1 ? 's' : ''} seleccionado{selectedCiclosForGeneral.length !== 1 ? 's' : ''}
+                      <strong>{selectedEtapasFormativas.length}</strong> curso{selectedEtapasFormativas.length !== 1 ? 's' : ''} seleccionado{selectedEtapasFormativas.length !== 1 ? 's' : ''}
                     </span>
                   )}
                 </div>
 
                 <Button
                   onClick={handleExportGeneralReport}
-                  disabled={isExportingGeneral || selectedCiclosForGeneral.length === 0}
+                  disabled={isExportingGeneral || selectedEtapasFormativas.length === 0}
                   className="w-full sm:w-auto bg-[#002855] hover:bg-[#001633]"
                 >
                   {isExportingGeneral ? (
