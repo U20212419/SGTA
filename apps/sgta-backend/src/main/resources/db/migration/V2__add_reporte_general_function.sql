@@ -152,7 +152,7 @@ BEGIN
 
     -- Query principal
     RETURN QUERY
-    SELECT DISTINCT
+    SELECT
         t.tema_id,
         t.titulo::TEXT,
         (u.nombres || ' ' || u.primer_apellido || ' ' || COALESCE(u.segundo_apellido, ''))::TEXT AS nombre_tesista,
@@ -228,7 +228,7 @@ BEGIN
 
     -- Query principal
     RETURN QUERY
-    SELECT DISTINCT
+    SELECT
         t.tema_id,
         t.titulo::TEXT,
         (u.nombres || ' ' || u.primer_apellido || ' ' || COALESCE(u.segundo_apellido, ''))::TEXT AS nombre_asesor,
@@ -302,7 +302,7 @@ BEGIN
 
     -- Query principal
     RETURN QUERY
-    SELECT DISTINCT
+    SELECT
         t.tema_id,
         t.titulo::TEXT,
         (u.nombres || ' ' || u.primer_apellido || ' ' || COALESCE(u.segundo_apellido, ''))::TEXT AS nombre_jurado,
@@ -311,12 +311,18 @@ BEGIN
     JOIN etapa_formativa_x_ciclo_x_tema efcxt ON efcxt.tema_id = t.tema_id
     JOIN etapa_formativa_x_ciclo efc ON efc.etapa_formativa_x_ciclo_id = efcxt.etapa_formativa_x_ciclo_id
     JOIN ciclo ci ON ci.ciclo_id = efc.ciclo_id
-    JOIN exposicion_x_jurado exj ON exj.tema_id = t.tema_id
-    JOIN usuario u ON u.usuario_id = exj.jurado_id
+    JOIN exposicion_x_tema ext ON ext.tema_id = t.tema_id
+    JOIN control_exposicion_usuario ceu ON ceu.exposicion_x_tema_id = ext.exposicion_x_tema_id
+    JOIN usuario_tema ut ON ut.usuario_tema_id = ceu.usuario_x_tema_id
+    JOIN usuario u ON u.usuario_id = ut.usuario_id
+    JOIN rol r ON r.rol_id = ut.rol_id
     WHERE t.carrera_id = v_carrera_id
       AND ci.ciclo_id = v_ciclo_id
       AND t.activo = TRUE
-      AND exj.activo = TRUE
+      AND ext.activo = TRUE
+      AND ceu.activo = TRUE
+      AND ut.activo = TRUE
+      AND LOWER(r.nombre) = 'jurado'
     ORDER BY t.tema_id, u.primer_apellido, u.nombres;
 END;
 $$;

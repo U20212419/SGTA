@@ -971,14 +971,25 @@ public List<EntregableEstudianteDto> getEntregablesEstudianteById(int usuarioId)
             .temaId((Integer) row[i++])
             .tituloTema((String) row[i++])
             .estadoTema((String) row[i++])
-            .fechaCreacion(row[i] != null ? ((java.sql.Timestamp) row[i]).toInstant().atZone(java.time.ZoneId.systemDefault()) : null)
-            .fechaAprobacion(row[++i] != null ? ((java.sql.Timestamp) row[i]).toInstant().atZone(java.time.ZoneId.systemDefault()) : null)
+            .fechaCreacion(row[i] != null ? convertToZonedDateTime(row[i]) : null)
+            .fechaAprobacion(row[++i] != null ? convertToZonedDateTime(row[i]) : null)
             .etapaFormativa((String) row[++i])
             .carrera((String) row[++i])
             .areaConocimiento((String) row[++i])
             .subAreaConocimiento((String) row[++i])
             .tipoTema((String) row[++i])
             .build();
+    }
+
+    private java.time.ZonedDateTime convertToZonedDateTime(Object dateObj) {
+        if (dateObj instanceof java.time.OffsetDateTime) {
+            return ((java.time.OffsetDateTime) dateObj).toZonedDateTime();
+        } else if (dateObj instanceof java.time.Instant) {
+            return ((java.time.Instant) dateObj).atZone(java.time.ZoneId.systemDefault());
+        } else if (dateObj instanceof java.sql.Timestamp) {
+            return ((java.sql.Timestamp) dateObj).toInstant().atZone(java.time.ZoneId.systemDefault());
+        }
+        throw new IllegalArgumentException("Unsupported date type: " + dateObj.getClass());
     }
 
     private ReporteTesistaDTO mapRowToReporteTesistaDTO(Object[] row) {

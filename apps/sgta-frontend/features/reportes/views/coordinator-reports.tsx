@@ -6,7 +6,8 @@ import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/features/auth/hooks/use-auth";
-import { ciclosService } from "@/features/configuracion/services/etapa-formativa-ciclo";
+import { ciclosService, etapaFormativaCicloService } from "@/features/configuracion/services/etapa-formativa-ciclo";
+import type { EtapaFormativaCiclo } from "@/features/configuracion/types/etapa-formativa-ciclo";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { BarChartHorizontal, ChevronDown, ChevronsUpDown, ChevronUp, Download, Loader2, PieChart, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -89,6 +90,10 @@ export function CoordinatorReports() {
   // Estados para ciclos
   const [ciclos, setCiclos] = useState<{id: number, semestre: string, anio: number, activo: boolean}[]>([]);
   const [loadingCiclos, setLoadingCiclos] = useState(false);
+
+  // Estados para etapas formativas por ciclo
+  const [etapasFormativasCiclo, setEtapasFormativasCiclo] = useState<EtapaFormativaCiclo[]>([]);
+  const [loadingEtapasFormativas, setLoadingEtapasFormativas] = useState(false);
 
   // Años únicos disponibles
   const availableYears = Array.from(new Set(ciclos.map(ciclo => ciclo.anio))).sort((a, b) => b - a);
@@ -341,7 +346,21 @@ export function CoordinatorReports() {
       }
     };
 
+    const fetchEtapasFormativasCiclo = async () => {
+      try {
+        setLoadingEtapasFormativas(true);
+        const data = await etapaFormativaCicloService.getAllByIdCarrera();
+        setEtapasFormativasCiclo(data.filter(efc => efc.activo));
+      } catch (error) {
+        console.log("Error al cargar etapas formativas por ciclo:", error);
+        setEtapasFormativasCiclo([]);
+      } finally {
+        setLoadingEtapasFormativas(false);
+      }
+    };
+
     fetchCiclos();
+    fetchEtapasFormativasCiclo();
   }, [user]);
 
   useEffect(() => {
@@ -2054,7 +2073,7 @@ export function CoordinatorReports() {
               <div className="space-y-3">
                 <h3 className="font-semibold text-gray-900">Selecciona los ciclos a incluir:</h3>
 
-                {loadingCiclos ? (
+                {loadingCiclos || loadingEtapasFormativas ? (
                   <div className="flex items-center justify-center py-8">
                     <Loader2 className="h-6 w-6 animate-spin text-gray-500" />
                     <span className="ml-2 text-gray-600">Cargando ciclos...</span>
@@ -2064,7 +2083,7 @@ export function CoordinatorReports() {
                     No hay ciclos disponibles
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                  <div className="space-y-4">
                     {ciclos
                       .filter(c => c.activo) // Solo mostrar ciclos activos
                       .sort((a, b) => {
@@ -2075,12 +2094,24 @@ export function CoordinatorReports() {
                         const cicloKey = `${ciclo.anio}-${ciclo.semestre}`;
                         const isSelected = selectedCiclosForGeneral.includes(cicloKey);
 
+                        // Obtener todas las etapas formativas activas para este ciclo
+                        const etapasActivasCiclo = etapasFormativasCiclo.filter(
+                          efc => efc.nombreCiclo === cicloKey && efc.activo
+                        );
+
+                        // Si no hay etapas activas, no mostrar este ciclo
+                        if (etapasActivasCiclo.length === 0) return null;
+
+                        const cursosNombres = etapasActivasCiclo
+                          .map(efc => efc.nombreEtapaFormativa)
+                          .join(", ");
+
                         return (
                           <div
                             key={ciclo.id}
                             onClick={() => toggleCicloSelection(cicloKey)}
                             className={`
-                              flex items-center gap-2 p-3 border-2 rounded-lg cursor-pointer transition-all
+                              flex items-start gap-3 p-4 border-2 rounded-lg cursor-pointer transition-all
                               ${isSelected
                                 ? 'border-[#002855] bg-[#002855] text-white'
                                 : 'border-gray-300 bg-white hover:border-[#002855] hover:bg-blue-50'
@@ -2088,7 +2119,7 @@ export function CoordinatorReports() {
                             `}
                           >
                             <div className={`
-                              w-5 h-5 border-2 rounded flex items-center justify-center flex-shrink-0
+                              w-5 h-5 border-2 rounded flex items-center justify-center flex-shrink-0 mt-0.5
                               ${isSelected ? 'border-white bg-white' : 'border-gray-400'}
                             `}>
                               {isSelected && (
@@ -2097,10 +2128,17 @@ export function CoordinatorReports() {
                                 </svg>
                               )}
                             </div>
-                            <span className="font-medium">{cicloKey}</span>
-                            <span className={`text-xs px-2 py-0.5 rounded ${isSelected ? 'bg-white/20' : 'bg-green-100 text-green-800'}`}>
-                              Activo
-                            </span>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <span className="font-bold text-base">{cicloKey}</span>
+                                <span className={`text-xs px-2 py-0.5 rounded ${isSelected ? 'bg-white/20' : 'bg-green-100 text-green-800'}`}>
+                                  Activo
+                                </span>
+                              </div>
+                              <div className={`text-sm ${isSelected ? 'text-white/90' : 'text-gray-600'}`}>
+                                {cursosNombres}
+                              </div>
+                            </div>
                           </div>
                         );
                       })}
