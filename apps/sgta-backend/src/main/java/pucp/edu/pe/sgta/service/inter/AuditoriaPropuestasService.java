@@ -1,5 +1,8 @@
 package pucp.edu.pe.sgta.service.inter;
 
+import pucp.edu.pe.sgta.dto.HistorialCorreoDto;
+import java.util.List;
+
 public interface AuditoriaPropuestasService {
     
     /**
@@ -28,4 +31,12 @@ public interface AuditoriaPropuestasService {
         String usuarioAfectado,
         String comentarios
     );
+    
+    /**
+     * Obtiene el historial de correos enviados para una propuesta específica
+     * 
+     * @param temaId ID de la propuesta
+     * @return Lista de correos enviados ordenados por fecha descendente
+     */
+    List<HistorialCorreoDto> obtenerHistorialCorreos(Integer temaId);
 }

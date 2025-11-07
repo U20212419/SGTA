@@ -411,6 +411,23 @@ public class NotificacionController {
         }
     }
 
+    /**
+     * Obtiene el historial de correos enviados para una propuesta específica
+     * GET /notifications/historial-correos/{propuestaId}
+     */
+    @GetMapping("/historial-correos/{propuestaId}")
+    public ResponseEntity<?> obtenerHistorialCorreos(@PathVariable Integer propuestaId) {
+        try {
+            log.info("Consultando historial de correos para propuesta ID: {}", propuestaId);
+            var historial = auditoriaService.obtenerHistorialCorreos(propuestaId);
+            log.info("Se encontraron {} correos enviados para la propuesta {}", historial.size(), propuestaId);
+            return ResponseEntity.ok(historial);
+        } catch (Exception e) {
+            log.error("Error al obtener historial de correos para propuesta {}: {}", propuestaId, e.getMessage(), e);
+            return ResponseEntity.internalServerError().body(Map.of("error", "No se pudo obtener el historial de correos."));
+        }
+    }
+
     private String escapeHtml(String text) {
         if (text == null) return "";
         return text.replace("&", "&amp;")
