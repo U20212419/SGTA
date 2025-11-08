@@ -677,7 +677,7 @@ const AsignacionRevisorCursoPage: React.FC = () => {
 
       {/* Modal de Gestión de Salones */}
       <Dialog open={showGestionSalonesModal} onOpenChange={(open) => !open && handleCloseGestionSalones()}>
-        <DialogContent className="max-w-4xl" onInteractOutside={(e) => e.preventDefault()} hideCloseButton>
+        <DialogContent className="!max-w-[98vw] !w-[98vw] min-w-[98vw]" onInteractOutside={(e) => e.preventDefault()} hideCloseButton>
           {/* Botón X fijo arriba del título */}
           <Button
             variant="ghost"
