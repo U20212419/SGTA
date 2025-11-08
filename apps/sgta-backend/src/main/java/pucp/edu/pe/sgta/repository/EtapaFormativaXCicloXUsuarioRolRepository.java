@@ -17,6 +17,12 @@ public interface EtapaFormativaXCicloXUsuarioRolRepository extends JpaRepository
     @Query(value = "SELECT desasignar_revisor(:cursoId, :revisorId)", nativeQuery = true)
     void desasignarRevisor(@Param("cursoId") Integer cursoId, @Param("revisorId") Integer revisorId);
 
+    @Query(value = "SELECT sgtadb.eliminar_revisor_del_curso(:salonId)", nativeQuery = true)
+    Boolean eliminarRevisorDelCurso(@Param("salonId") Integer salonId);
+
+    @Query(value = "SELECT sgtadb.cambiar_revisor(:salonId, :nuevoRevisorId)", nativeQuery = true)
+    void cambiarRevisorDeSalon(@Param("salonId") Integer salonId, @Param("nuevoRevisorId") Integer nuevoRevisorId);
+
     @Query(value = "SELECT asociar_temas_a_revisor(:cursoId, :revisorId)", nativeQuery = true)
     void asociarTemasARevisor(@Param("cursoId") Integer cursoId, @Param("revisorId") Integer revisorId);
 

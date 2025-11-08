@@ -59,6 +59,31 @@ public class EtapaFormativaXCicloXUsuarioRolController {
         }
     }
 
+    @PostMapping("/eliminar-revisor-curso")
+    public ResponseEntity<Boolean> eliminarRevisorDelCurso(@RequestBody EliminarRevisorRequest request) {
+        try {
+            Boolean resultado = etapaFormativaXCicloXUsuarioRolService.eliminarRevisorDelCurso(request.getP_salon_id());
+            return ResponseEntity.ok(resultado);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(false);
+        }
+    }
+
+    @PostMapping("/cambiar-revisor-salon")
+    public ResponseEntity<String> cambiarRevisorDeSalon(@RequestBody CambiarRevisorRequest request) {
+        try {
+            etapaFormativaXCicloXUsuarioRolService.cambiarRevisorDeSalon(
+                request.getSalonId(), 
+                request.getNuevoRevisorId()
+            );
+            return ResponseEntity.ok("Revisor cambiado correctamente.");
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error al cambiar revisor: " + e.getMessage());
+        }
+    }
+
     @GetMapping("/revisores")
     public List<UsuarioRolRevisorDto> listarRevisoresXCarreraCicloActivo(HttpServletRequest request) {
         String coordinadorId = jwtService.extractSubFromRequest(request);
@@ -157,6 +182,41 @@ public class EtapaFormativaXCicloXUsuarioRolController {
 
         public void setNuevoSalonId(Integer nuevoSalonId) {
             this.nuevoSalonId = nuevoSalonId;
+        }
+    }
+
+    // Clase interna para el request de eliminar revisor
+    public static class EliminarRevisorRequest {
+        private Integer p_salon_id;
+
+        public Integer getP_salon_id() {
+            return p_salon_id;
+        }
+
+        public void setP_salon_id(Integer p_salon_id) {
+            this.p_salon_id = p_salon_id;
+        }
+    }
+
+    // Clase interna para el request de cambiar revisor
+    public static class CambiarRevisorRequest {
+        private Integer salonId;
+        private Integer nuevoRevisorId;
+
+        public Integer getSalonId() {
+            return salonId;
+        }
+
+        public void setSalonId(Integer salonId) {
+            this.salonId = salonId;
+        }
+
+        public Integer getNuevoRevisorId() {
+            return nuevoRevisorId;
+        }
+
+        public void setNuevoRevisorId(Integer nuevoRevisorId) {
+            this.nuevoRevisorId = nuevoRevisorId;
         }
     }
 

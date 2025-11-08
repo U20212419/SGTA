@@ -12,6 +12,8 @@ public interface EtapaFormativaXCicloXUsuarioRolService {
 
     void asignarRevisor(Integer cursoId, Integer revisorId, String cognitoId);
     void desasignarRevisor(Integer cursoId, Integer revisorId, String cognitoId);
+    Boolean eliminarRevisorDelCurso(Integer salonId);
+    void cambiarRevisorDeSalon(Integer salonId, Integer nuevoRevisorId);
     List<UsuarioRolRevisorDto> listarRevisoresXCarreraCicloActivo(Integer carreraId);
     List<AlumnoLibreDto> listarAlumnosLibresPorCurso(Integer cursoId);
     List<AlumnoXSalonDto> listarAlumnosPorSalon(Integer cursoId);

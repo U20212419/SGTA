@@ -30,10 +30,11 @@ import {
 import { Label } from "@/components/ui/label";
 import axiosInstance from "@/lib/axios/axios-instance";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUpDown, Search, X, Pencil } from "lucide-react";
+import { ArrowLeft, ArrowUpDown, Search, X, Pencil, UserX, ArrowLeftRight } from "lucide-react";
 import { AlumnoXSalon } from "../dtos/alumno-x-salon";
 import { toast } from "sonner";
 import AppLoading from "@/components/loading/app-loading";
+import { Badge } from "@/components/ui/badge";
 
 interface VisualizacionSalonesPageProps {
   cursoId: number;
@@ -80,6 +81,19 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
   const [accionSeleccionada, setAccionSeleccionada] = useState<'cambiar' | 'eliminar' | null>(null);
   const [nuevoSalonId, setNuevoSalonId] = useState<string>("");
   const [modalConfirmacionAbierto, setModalConfirmacionAbierto] = useState(false);
+  
+  // Estados para modal de desasignar revisor
+  const [modalDesasignarRevisorAbierto, setModalDesasignarRevisorAbierto] = useState(false);
+  const [modalConfirmacionRevisorAbierto, setModalConfirmacionRevisorAbierto] = useState(false);
+  const [revisorSeleccionado, setRevisorSeleccionado] = useState<{ salonId: number; nombreCompleto: string } | null>(null);
+  
+  // Estados para modal de cambiar revisor
+  const [modalCambiarRevisorAbierto, setModalCambiarRevisorAbierto] = useState(false);
+  const [revisorACambiar, setRevisorACambiar] = useState<{ salonId: number; nombreCompleto: string; usuarioId: number } | null>(null);
+  const [revisoresDisponibles, setRevisoresDisponibles] = useState<any[]>([]);
+  const [loadingRevisores, setLoadingRevisores] = useState(false);
+  const [nuevoRevisorId, setNuevoRevisorId] = useState<string>("");
+  const [filtroRevisores, setFiltroRevisores] = useState("");
 
   useEffect(() => {
     const fetchData = async () => {
@@ -106,23 +120,28 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
           todosSalonesMap.set(salon.salonId, salon);
         });
 
+        // Inicializar el mapa de salones con TODOS los salones disponibles (con o sin alumnos)
+        const salonesMap = new Map<number, SalonData>();
+        todosSalonesMap.forEach((salon, salonId) => {
+          salonesMap.set(salonId, {
+            profesorNombres: salon.profesorNombres,
+            profesorApellidos: salon.profesorApellidos,
+            profesorCorreo: salon.profesorCorreoElectronico,
+            alumnos: []
+          });
+        });
+
         // Obtener alumnos por salón
         const alumnosResponse = await axiosInstance.get(
           `/etapaFormativaXCicloXUsuarioRol/alumnos-por-salon/curso/${cursoId}`
         );
         
-        // Agrupar alumnos por salón
-        const salonesMap = new Map<number, SalonData>();
+        // Asignar alumnos a los salones correspondientes
         alumnosResponse.data.forEach((alumno: AlumnoXSalon) => {
-          if (!salonesMap.has(alumno.salonAsignado)) {
-            salonesMap.set(alumno.salonAsignado, {
-              profesorNombres: alumno.profesorNombres,
-              profesorApellidos: alumno.profesorApellidos,
-              profesorCorreo: alumno.profesorCorreoElectronico,
-              alumnos: []
-            });
+          const salon = salonesMap.get(alumno.salonAsignado);
+          if (salon) {
+            salon.alumnos.push(alumno);
           }
-          salonesMap.get(alumno.salonAsignado)?.alumnos.push(alumno);
         });
         
         setTodosSalones(todosSalonesMap);
@@ -285,19 +304,24 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
         salonesDisponiblesMap.set(salon.salonId, salon);
       });
 
-      const alumnosData: AlumnoXSalon[] = alumnosResp.data;
+      // Inicializar el mapa de salones con TODOS los salones disponibles
       const salonesMap = new Map<number, SalonData>();
+      salonesDisponiblesMap.forEach((salon, salonId) => {
+        salonesMap.set(salonId, {
+          profesorNombres: salon.profesorNombres,
+          profesorApellidos: salon.profesorApellidos,
+          profesorCorreo: salon.profesorCorreoElectronico,
+          alumnos: []
+        });
+      });
 
+      // Asignar alumnos a los salones correspondientes
+      const alumnosData: AlumnoXSalon[] = alumnosResp.data;
       alumnosData.forEach((alumno) => {
-        if (!salonesMap.has(alumno.salonAsignado)) {
-          salonesMap.set(alumno.salonAsignado, {
-            profesorNombres: alumno.profesorNombres,
-            profesorApellidos: alumno.profesorApellidos,
-            profesorCorreo: alumno.profesorCorreoElectronico,
-            alumnos: [],
-          });
+        const salon = salonesMap.get(alumno.salonAsignado);
+        if (salon) {
+          salon.alumnos.push(alumno);
         }
-        salonesMap.get(alumno.salonAsignado)?.alumnos.push(alumno);
       });
 
       setTodosSalones(salonesDisponiblesMap);
@@ -308,6 +332,159 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
       toast.error("Error al realizar el cambio");
     }
   };
+
+  // Abrir modal para desasignar revisor
+  const abrirModalDesasignarRevisor = (salonId: number, nombreCompleto: string) => {
+    setRevisorSeleccionado({ salonId, nombreCompleto });
+    setModalDesasignarRevisorAbierto(true);
+  };
+
+  // Cerrar modales de desasignar revisor
+  const cerrarModalesRevisor = () => {
+    setModalDesasignarRevisorAbierto(false);
+    setModalConfirmacionRevisorAbierto(false);
+    setRevisorSeleccionado(null);
+  };
+
+  // Continuar con confirmación final
+  const continuarDesasignacion = () => {
+    setModalDesasignarRevisorAbierto(false);
+    setModalConfirmacionRevisorAbierto(true);
+  };
+
+  // Confirmar desasignación del revisor
+  const confirmarDesasignacionRevisor = async () => {
+    if (!revisorSeleccionado) return;
+
+    try {
+      const response = await axiosInstance.post(
+        `/etapaFormativaXCicloXUsuarioRol/eliminar-revisor-curso`,
+        { 
+          p_salon_id: revisorSeleccionado.salonId 
+        }
+      );
+
+      // Verificar el resultado de la función
+      if (response.data === true) {
+        toast.success("Revisor desasignado correctamente");
+        
+        // Recargar la página después de un breve delay
+        setTimeout(() => {
+          window.location.reload();
+        }, 1000);
+      } else {
+        toast.error("No se puede desasignar un revisor con alumnos asignados");
+        cerrarModalesRevisor();
+      }
+    } catch (error: any) {
+      console.error("Error al desasignar revisor:", error);
+      
+      // Intentar extraer mensaje de error del backend
+      const errorMessage = error.response?.data?.message || 
+                          error.response?.data || 
+                          "Error al desasignar el revisor";
+      
+      if (errorMessage.toLowerCase().includes("alumnos")) {
+        toast.error("No se puede desasignar un revisor con alumnos asignados");
+      } else {
+        toast.error(errorMessage);
+      }
+      
+      cerrarModalesRevisor();
+    }
+  };
+
+  // Abrir modal para cambiar revisor
+  const abrirModalCambiarRevisor = async (salonId: number, nombreCompleto: string, usuarioId: number) => {
+    setRevisorACambiar({ salonId, nombreCompleto, usuarioId });
+    setModalCambiarRevisorAbierto(true);
+    setNuevoRevisorId("");
+    setFiltroRevisores("");
+    
+    // Cargar revisores disponibles
+    setLoadingRevisores(true);
+    try {
+      // Obtener todos los revisores de la carrera
+      const response = await axiosInstance.get('/usuario/listarRevisoresPorCarrera');
+      
+      // Obtener los IDs (usuario_id) de los revisores ya asignados a salones en este curso
+      const revisoresAsignadosIds = Array.from(todosSalones.values()).map(
+        salon => salon.profesorUsuarioId
+      );
+      
+      // Filtrar para mostrar solo revisores NO asignados a ningún salón en este curso
+      // IMPORTANTE: profesorUsuarioId es el usuario_id (de la tabla usuario)
+      // revisor.usuarioId también es el usuario_id
+      // revisor.id es el usuario_rol_id (campo diferente - NO usar para comparar)
+      const revisoresNoAsignados = response.data.filter((revisor: any) => {
+        return !revisoresAsignadosIds.includes(revisor.usuarioId);
+      });
+      
+      setRevisoresDisponibles(revisoresNoAsignados);
+    } catch (error) {
+      console.error("Error al cargar revisores:", error);
+      toast.error("Error al cargar la lista de revisores");
+      setRevisoresDisponibles([]);
+    } finally {
+      setLoadingRevisores(false);
+    }
+  };
+
+  // Cerrar modal de cambiar revisor
+  const cerrarModalCambiarRevisor = () => {
+    setModalCambiarRevisorAbierto(false);
+    setRevisorACambiar(null);
+    setNuevoRevisorId("");
+    setFiltroRevisores("");
+    setRevisoresDisponibles([]);
+  };
+
+  // Confirmar cambio de revisor
+  const confirmarCambioRevisor = async () => {
+    if (!revisorACambiar || !nuevoRevisorId) {
+      toast.error("Por favor, selecciona un nuevo revisor");
+      return;
+    }
+
+    try {
+      // Llamar al endpoint para cambiar revisor
+      await axiosInstance.post(
+        `/etapaFormativaXCicloXUsuarioRol/cambiar-revisor-salon`,
+        {
+          salonId: revisorACambiar.salonId,
+          nuevoRevisorId: parseInt(nuevoRevisorId)
+        }
+      );
+
+      toast.success("Revisor cambiado correctamente");
+      
+      // Recargar la página después de un breve delay
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
+    } catch (error: any) {
+      console.error("Error al cambiar revisor:", error);
+      const errorMessage = error.response?.data?.message || 
+                          error.response?.data || 
+                          "Error al cambiar el revisor";
+      toast.error(errorMessage);
+      cerrarModalCambiarRevisor();
+    }
+  };
+
+  // Filtrar revisores disponibles
+  const revisoresFiltrados = revisoresDisponibles.filter((revisor) => {
+    if (!filtroRevisores.trim()) return true;
+    
+    const filtroLower = filtroRevisores.toLowerCase();
+    const nombreCompleto = `${revisor.nombres} ${revisor.primerApellido} ${revisor.segundoApellido}`.toLowerCase();
+    
+    return (
+      nombreCompleto.includes(filtroLower) ||
+      revisor.codigoPucp.toLowerCase().includes(filtroLower) ||
+      revisor.correoElectronico.toLowerCase().includes(filtroLower)
+    );
+  });
 
   if (loading) {
     return <AppLoading />;
@@ -363,11 +540,43 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
                   const filtros = getFiltrosSalon(salonId);
                   const alumnosFiltrados = filtrarYOrdenarAlumnos(salonData.alumnos, salonId);
                   
+                  // Obtener el usuarioId del revisor actual
+                  const revisorActual = todosSalones.get(salonId);
+                  
                   return (
                     <div key={salonId} className="border rounded-lg p-4">
-                      <h4 className="font-semibold mb-3">
-                        Salón de {salonData.profesorNombres} {salonData.profesorApellidos}
-                      </h4>
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="font-semibold">
+                          Salón de {salonData.profesorNombres} {salonData.profesorApellidos}
+                        </h4>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                            onClick={() => abrirModalCambiarRevisor(
+                              salonId, 
+                              `${salonData.profesorNombres} ${salonData.profesorApellidos}`,
+                              revisorActual?.profesorUsuarioId || 0
+                            )}
+                            title="Cambiar revisor"
+                          >
+                            <ArrowLeftRight className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                            onClick={() => abrirModalDesasignarRevisor(
+                              salonId, 
+                              `${salonData.profesorNombres} ${salonData.profesorApellidos}`
+                            )}
+                            title="Desasignar revisor del curso"
+                          >
+                            <UserX className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
                       
                       {/* Controles de filtros */}
                       <div className="mb-3 flex gap-2 items-center">
@@ -614,6 +823,261 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
               className={accionSeleccionada === 'eliminar' ? 'bg-red-600 hover:bg-red-700 font-bold' : 'bg-blue-500 hover:bg-blue-700 font-bold'}
             >
               {accionSeleccionada === 'eliminar' ? 'Sí, eliminar definitivamente' : 'Confirmar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de Advertencia - Desasignar Revisor */}
+      <Dialog open={modalDesasignarRevisorAbierto} onOpenChange={() => {}}>
+        <DialogContent 
+          className="sm:max-w-[500px] border-2 border-yellow-500"
+          onInteractOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => e.preventDefault()}
+          hideCloseButton
+        >
+          <DialogHeader>
+            <DialogTitle className="text-yellow-700 text-lg font-bold flex items-center gap-2">
+              <span className="text-2xl">⚠️</span>
+              Advertencia - Desasignar Revisor
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="p-4 bg-yellow-50 border border-yellow-300 rounded-md">
+              <p className="text-sm text-yellow-900 mb-2">
+                Estás a punto de desasignar a:
+              </p>
+              <p className="text-sm font-bold text-yellow-900">
+                {revisorSeleccionado?.nombreCompleto}
+              </p>
+            </div>
+
+            <div className="p-4 bg-red-50 border border-red-300 rounded-md">
+              <div className="flex items-start gap-3">
+                <div className="flex-shrink-0 w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                  <span className="text-xl">🚫</span>
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-red-900 mb-2">
+                    IMPORTANTE:
+                  </p>
+                  <ul className="text-sm text-red-800 space-y-1 list-disc list-inside">
+                    <li>Esta acción es <strong>irreversible</strong></li>
+                    <li>El revisor <strong>NO debe tener alumnos asignados</strong> para poder ser retirado</li>
+                    <li>Si tiene alumnos asignados, la operación será rechazada</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <p className="text-sm text-gray-700">
+              ¿Deseas continuar con la desasignación del revisor?
+            </p>
+          </div>
+
+          <DialogFooter className="gap-3">
+            <Button 
+              variant="outline" 
+              onClick={cerrarModalesRevisor}
+              className="border-2"
+            >
+              Cancelar
+            </Button>
+            <Button 
+              onClick={continuarDesasignacion}
+              className="bg-yellow-600 hover:bg-yellow-700 text-white font-semibold"
+            >
+              Continuar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de Confirmación Final - Desasignar Revisor */}
+      <Dialog open={modalConfirmacionRevisorAbierto} onOpenChange={() => {}}>
+        <DialogContent 
+          className="sm:max-w-[450px] border-4 border-red-600"
+          onInteractOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => e.preventDefault()}
+          hideCloseButton
+        >
+          <DialogHeader>
+            <DialogTitle className="text-red-700 text-xl font-bold flex items-center gap-2">
+              <span className="text-3xl">🛑</span>
+              CONFIRMACIÓN FINAL
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="p-4 bg-red-100 border-2 border-red-500 rounded-md">
+              <p className="text-sm text-red-900 font-bold mb-2">
+                Última oportunidad para cancelar
+              </p>
+              <p className="text-sm text-red-800">
+                Vas a desasignar permanentemente a:
+              </p>
+              <p className="text-base font-bold text-red-900 mt-2">
+                {revisorSeleccionado?.nombreCompleto}
+              </p>
+            </div>
+
+            <div className="p-3 bg-gray-100 border border-gray-300 rounded-md">
+              <p className="text-sm text-gray-800 font-medium">
+                Esta acción NO se puede deshacer. El revisor será removido del curso inmediatamente.
+              </p>
+            </div>
+
+            <p className="text-sm text-gray-900 font-bold text-center">
+              ¿Confirmas que deseas proceder?
+            </p>
+          </div>
+
+          <DialogFooter className="gap-3">
+            <Button 
+              variant="outline" 
+              onClick={cerrarModalesRevisor}
+              className="border-2 border-gray-400 font-semibold"
+            >
+              No, cancelar
+            </Button>
+            <Button 
+              onClick={confirmarDesasignacionRevisor}
+              className="bg-red-700 hover:bg-red-800 text-white font-bold"
+            >
+              Sí, desasignar definitivamente
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de Cambiar Revisor */}
+      <Dialog open={modalCambiarRevisorAbierto} onOpenChange={() => {}}>
+        <DialogContent 
+          className="max-w-4xl"
+          onInteractOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => e.preventDefault()}
+          hideCloseButton
+        >
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold">
+              Cambiar Revisor
+            </DialogTitle>
+            <DialogDescription>
+              Revisor actual: <span className="font-semibold">{revisorACambiar?.nombreCompleto}</span>
+              <br />
+              <span className="text-xs text-muted-foreground">
+                Solo se muestran revisores sin salón asignado en este curso
+              </span>
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            {/* Buscador de revisores */}
+            <div className="space-y-2">
+              <Label>Buscar nuevo revisor:</Label>
+              <Input
+                placeholder="Buscar por nombre, código PUCP o correo..."
+                value={filtroRevisores}
+                onChange={(e) => setFiltroRevisores(e.target.value)}
+                className="w-full"
+              />
+            </div>
+
+            {/* Tabla de revisores disponibles */}
+            <div className="border rounded-lg overflow-hidden">
+              {loadingRevisores ? (
+                <div className="flex justify-center py-8">
+                  <span className="text-sm text-muted-foreground">Cargando revisores...</span>
+                </div>
+              ) : (
+                <>
+                  <div className="max-h-96 overflow-y-auto">
+                    <Table>
+                      <TableHeader className="sticky top-0 bg-white z-10">
+                        <TableRow>
+                          <TableHead className="w-12"></TableHead>
+                          <TableHead className="w-32">Código PUCP</TableHead>
+                          <TableHead>Nombre Completo</TableHead>
+                          <TableHead>Correo</TableHead>
+                          <TableHead className="w-24">Rol</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {revisoresFiltrados.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                              {filtroRevisores.trim() 
+                                ? 'No se encontraron revisores con ese criterio de búsqueda.'
+                                : 'No hay revisores disponibles sin salón asignado en este curso.'}
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          revisoresFiltrados.map((revisor) => (
+                            <TableRow 
+                              key={revisor.id}
+                              className="cursor-pointer hover:bg-blue-50"
+                              onClick={() => setNuevoRevisorId(revisor.id.toString())}
+                            >
+                              <TableCell>
+                                <input
+                                  type="radio"
+                                  name="revisor"
+                                  value={revisor.id}
+                                  checked={nuevoRevisorId === revisor.id.toString()}
+                                  onChange={() => setNuevoRevisorId(revisor.id.toString())}
+                                  className="h-4 w-4"
+                                />
+                              </TableCell>
+                              <TableCell className="font-mono text-sm">
+                                {revisor.codigoPucp}
+                              </TableCell>
+                              <TableCell>
+                                {revisor.nombres} {revisor.primerApellido} {revisor.segundoApellido}
+                              </TableCell>
+                              <TableCell className="text-sm">
+                                {revisor.correoElectronico}
+                              </TableCell>
+                              <TableCell className="text-sm">
+                                {revisor.rolNombre}
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  
+                  {revisoresFiltrados.length > 0 && (
+                    <div className="px-4 py-2 bg-gray-50 border-t text-xs text-muted-foreground">
+                      Mostrando {revisoresFiltrados.length} revisor(es)
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Advertencia */}
+            <div className="p-3 bg-yellow-50 border border-yellow-300 rounded-md">
+              <p className="text-sm text-yellow-900">
+                <strong>Nota:</strong> Al cambiar el revisor, todos los alumnos permanecerán asignados al salón. El nuevo revisor asumirá la responsabilidad del grupo.
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter className="gap-3">
+            <Button 
+              variant="outline" 
+              onClick={cerrarModalCambiarRevisor}
+            >
+              Cancelar
+            </Button>
+            <Button 
+              onClick={confirmarCambioRevisor}
+              disabled={!nuevoRevisorId}
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              Confirmar Cambio
             </Button>
           </DialogFooter>
         </DialogContent>

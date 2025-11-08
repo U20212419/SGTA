@@ -41,6 +41,16 @@ public class EtapaFormativaXCicloXUsuarioRolServiceImpl implements EtapaFormativ
         historialAccionService.registrarAccion(cognitoId, "Se desasignó el revisor " + revisorId + " del curso " + cursoId);
     }
 
+    @Override
+    public Boolean eliminarRevisorDelCurso(Integer salonId) {
+        return etapaFormativaXCicloXUsuarioRolRepository.eliminarRevisorDelCurso(salonId);
+    }
+
+    @Override
+    public void cambiarRevisorDeSalon(Integer salonId, Integer nuevoRevisorId) {
+        etapaFormativaXCicloXUsuarioRolRepository.cambiarRevisorDeSalon(salonId, nuevoRevisorId);
+    }
+
     public List<UsuarioRolRevisorDto> listarRevisoresXCarreraCicloActivo(Integer carreraId) {
         List<Object[]> result = etapaFormativaXCicloXUsuarioRolRepository.listarRevisoresXCarreraCicloActivo(carreraId);
         List<UsuarioRolRevisorDto> revisores = new ArrayList<>();
