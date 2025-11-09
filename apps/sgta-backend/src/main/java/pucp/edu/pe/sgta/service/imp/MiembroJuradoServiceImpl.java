@@ -2681,4 +2681,134 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                 }
         }
 
+        @Override
+        @Transactional(readOnly = true)
+        public ResponseEntity<Map<String, Object>> verificarLimiteJuradosPorTema(String usuarioCognito, Integer temaId) {
+                Map<String, Object> response = new HashMap<>();
+                
+                try {
+                        // Obtener el usuario jurado autenticado
+                        UsuarioDto usuario = usuarioService.findByCognitoId(usuarioCognito);
+                        if (usuario == null) {
+                                logger.warn("Usuario no encontrado con cognito ID: {}", usuarioCognito);
+                                response.put("mensaje", "Usuario no encontrado");
+                                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+                        }
+
+                        // Obtener la carrera del usuario
+                        Optional<UsuarioXCarrera> usuarioCarreraOpt = usuarioXCarreraRepository
+                                .findByUsuarioIdAndActivoTrue(usuario.getId())
+                                .stream()
+                                .findFirst();
+                        
+                        if (usuarioCarreraOpt.isEmpty()) {
+                                logger.warn("No se encontró carrera activa para el usuario ID: {}", usuario.getId());
+                                response.put("mensaje", "No se encontró carrera activa para el usuario");
+                                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+                        }
+
+                        Integer carreraId = usuarioCarreraOpt.get().getCarrera().getId();
+
+                        // Llamar a la función de PostgreSQL
+                        String sql = "SELECT * FROM sgtadb.verificar_limite_jurados(:usuarioCarrera, :proyectoId)";
+                        
+                        @SuppressWarnings("unchecked")
+                        List<Object[]> resultados = entityManager.createNativeQuery(sql)
+                                .setParameter("usuarioCarrera", carreraId)
+                                .setParameter("proyectoId", temaId)
+                                .getResultList();
+
+                        if (resultados.isEmpty()) {
+                                logger.warn("No se obtuvo resultado de la función verificar_limite_jurados");
+                                response.put("mensaje", "Error al verificar límite de jurados");
+                                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+                        }
+
+                        // Mapear resultado (puede_postular, cantidad, limite, mensaje)
+                        Object[] row = resultados.get(0);
+                        Boolean puedePostular = (Boolean) row[0];
+                        Integer cantidad = ((Number) row[1]).intValue();
+                        Integer limite = ((Number) row[2]).intValue();
+                        String mensaje = (String) row[3];
+
+                        response.put("puedePostular", puedePostular);
+                        response.put("cantidadJuradosActuales", cantidad);
+                        response.put("limiteMaximoJurados", limite);
+                        response.put("mensaje", mensaje);
+
+                        logger.info("Verificación límite jurados - Tema: {}, Carrera: {}, Puede postular: {}, Cantidad: {}/{}", 
+                                temaId, carreraId, puedePostular, cantidad, limite);
+
+                        return ResponseEntity.ok(response);
+                        
+                } catch (Exception e) {
+                        logger.error("Error al verificar límite de jurados por tema: ", e);
+                        response.put("mensaje", "Error al verificar límite de jurados: " + e.getMessage());
+                        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+                }
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public ResponseEntity<Map<String, Object>> verificarLimiteProyectosPorJurado(String usuarioCognito) {
+                Map<String, Object> response = new HashMap<>();
+                
+                try {
+                        // Obtener el usuario jurado autenticado
+                        UsuarioDto usuario = usuarioService.findByCognitoId(usuarioCognito);
+                        if (usuario == null) {
+                                logger.warn("Usuario no encontrado con cognito ID: {}", usuarioCognito);
+                                response.put("mensaje", "Usuario no encontrado");
+                                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+                        }
+
+                        // Obtener la carrera del usuario
+                        Optional<UsuarioXCarrera> usuarioCarreraOpt = usuarioXCarreraRepository
+                                .findByUsuarioIdAndActivoTrue(usuario.getId())
+                                .stream()
+                                .findFirst();
+                        
+                        if (usuarioCarreraOpt.isEmpty()) {
+                                logger.warn("No se encontró carrera activa para el usuario ID: {}", usuario.getId());
+                                response.put("mensaje", "No se encontró carrera activa para el usuario");
+                                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+                        }
+
+                        Integer carreraId = usuarioCarreraOpt.get().getCarrera().getId();
+
+                        // Llamar a la función de PostgreSQL
+                        String sql = "SELECT * FROM sgtadb.verificar_limite_proyectos_x_jurado(:usuarioCarrera, :juradoId)";
+                        
+                        @SuppressWarnings("unchecked")
+                        List<Object[]> resultados = entityManager.createNativeQuery(sql)
+                                .setParameter("usuarioCarrera", carreraId)
+                                .setParameter("juradoId", usuario.getId())
+                                .getResultList();
+
+                        if (resultados.isEmpty()) {
+                                logger.warn("No se obtuvo resultado de la función verificar_limite_proyectos_x_jurado");
+                                response.put("mensaje", "Error al verificar límite de proyectos");
+                                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+                        }
+
+                        // Mapear resultado (puede_postular, mensaje)
+                        Object[] row = resultados.get(0);
+                        Boolean puedePostular = (Boolean) row[0];
+                        String mensaje = (String) row[1];
+
+                        response.put("puedePostular", puedePostular);
+                        response.put("mensaje", mensaje);
+
+                        logger.info("Verificación límite proyectos - Jurado: {}, Carrera: {}, Puede postular: {}", 
+                                usuario.getId(), carreraId, puedePostular);
+
+                        return ResponseEntity.ok(response);
+                        
+                } catch (Exception e) {
+                        logger.error("Error al verificar límite de proyectos por jurado: ", e);
+                        response.put("mensaje", "Error al verificar límite de proyectos: " + e.getMessage());
+                        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+                }
+        }
+
 }
