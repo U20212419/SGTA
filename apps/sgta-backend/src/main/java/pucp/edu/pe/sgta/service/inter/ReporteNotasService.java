@@ -1,20 +1,19 @@
 package pucp.edu.pe.sgta.service.inter;
 
-import pucp.edu.pe.sgta.dto.reportes.ReporteNotasEntregablesDto;
-
+import pucp.edu.pe.sgta.dto.ReporteNotasEntregablesDto;
 import java.util.List;
 
 public interface ReporteNotasService {
     
     /**
-     * Genera el reporte de notas de entregables para una etapa formativa y ciclo
+     * Obtiene el reporte de notas de entregables por etapa formativa y nombre de ciclo.
      * 
      * @param etapaFormativaId ID de la etapa formativa
-     * @param cicloId ID del ciclo
-     * @return Lista de reportes con tema, asesor, alumnos y notas de entregables
+     * @param cicloNombre Nombre del ciclo (ej: "2025-1", formato "aaaa-s")
+     * @return Lista de reportes con las notas de los entregables agrupados por tema
      */
-    List<ReporteNotasEntregablesDto> generarReporteNotasEntregables(
-        Integer etapaFormativaId, 
-        Integer cicloId
+    List<ReporteNotasEntregablesDto> obtenerReporteNotasPorEtapaYCiclo(
+            Integer etapaFormativaId,
+            String cicloNombre
     );
 }

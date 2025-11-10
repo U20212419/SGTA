@@ -2,10 +2,9 @@ package pucp.edu.pe.sgta.controller;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import pucp.edu.pe.sgta.dto.reportes.ReporteNotasEntregablesDto;
+import pucp.edu.pe.sgta.dto.ReporteNotasEntregablesDto;
 import pucp.edu.pe.sgta.service.inter.ReporteNotasService;
 
 import java.util.List;
@@ -14,43 +13,41 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/reportes")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class ReporteNotasController {
 
     private final ReporteNotasService reporteNotasService;
 
     /**
-     * Obtiene el reporte de notas de entregables para una etapa formativa y ciclo
-     * 
-     * GET /api/reportes/notas-entregables?etapaFormativaId={id}&cicloId={id}
+     * Endpoint para obtener el reporte de notas de entregables por etapa formativa y nombre de ciclo.
      * 
      * @param etapaFormativaId ID de la etapa formativa
-     * @param cicloId ID del ciclo
-     * @return Lista con tema, asesor, alumnos y notas de entregables
+     * @param cicloNombre Nombre del ciclo (ej: "2025-1", formato "aaaa-s")
+     * @return Lista de reportes con notas de entregables por tema
      */
     @GetMapping("/notas-entregables")
-    public ResponseEntity<List<ReporteNotasEntregablesDto>> obtenerReporteNotasEntregables(
-            @RequestParam("etapaFormativaId") Integer etapaFormativaId,
-            @RequestParam("cicloId") Integer cicloId) {
+    public ResponseEntity<List<ReporteNotasEntregablesDto>> obtenerReporteNotas(
+            @RequestParam Integer etapaFormativaId,
+            @RequestParam String cicloNombre) {
+        
+        log.info("📊 Solicitando reporte de notas - EtapaFormativaId: {}, CicloNombre: {}", 
+                etapaFormativaId, cicloNombre);
         
         try {
-            log.info("Solicitud de reporte de notas: etapaFormativaId={}, cicloId={}", 
-                    etapaFormativaId, cicloId);
-            
             List<ReporteNotasEntregablesDto> reporte = reporteNotasService
-                    .generarReporteNotasEntregables(etapaFormativaId, cicloId);
+                    .obtenerReporteNotasPorEtapaYCiclo(etapaFormativaId, cicloNombre);
             
             if (reporte.isEmpty()) {
-                log.info("No se encontraron datos para el reporte solicitado");
+                log.warn("⚠️ No se encontraron datos para EtapaFormativaId: {}, CicloNombre: {}", 
+                        etapaFormativaId, cicloNombre);
                 return ResponseEntity.noContent().build();
             }
             
-            log.info("Reporte generado exitosamente con {} registros", reporte.size());
+            log.info("✅ Reporte generado exitosamente: {} temas encontrados", reporte.size());
             return ResponseEntity.ok(reporte);
             
         } catch (Exception e) {
-            log.error("Error al generar reporte de notas: {}", e.getMessage(), e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            log.error("❌ Error al generar reporte: ", e);
+            return ResponseEntity.internalServerError().build();
         }
     }
 }
