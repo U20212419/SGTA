@@ -76,5 +76,6 @@ public class TemaDto {
     private String estadoUsuarioTema;
 
     private EtapaFormativaTema etapaProyecto;
-
+    
+    private List<Integer> ciclosId;
 }

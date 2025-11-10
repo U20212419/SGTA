@@ -14,11 +14,11 @@ interface Props {
   profesor: Profesor | null;
   isOpen: boolean;
   onClose: () => void;
-  onSave: (id: number, newRoles: ("asesor" | "jurado")[]) => void;
+  onSave: (id: number, newRoles: ("asesor" | "jurado" | "miembro de comité" | "responsable de comité")[]) => void;
 }
 
 export default function AdministrarRolesModal({ profesor, isOpen, onClose, onSave }: Props) {
-  const [roles, setRoles] = useState<("asesor" | "jurado")[]>([]);
+  const [roles, setRoles] = useState<("asesor" | "jurado" | "miembro de comité" | "responsable de comité")[]>([]);
   const [alerta, setAlerta] = useState<string | null>(null);
 
   // Sincroniza el estado de los roles con el profesor seleccionado
@@ -36,7 +36,7 @@ export default function AdministrarRolesModal({ profesor, isOpen, onClose, onSav
     }
   }, [isOpen]);
 
-  const toggleRole = (rol: "asesor" | "jurado") => {
+  const toggleRole = (rol: "asesor" | "jurado" | "miembro de comité" | "responsable de comité") => {
     setRoles((prev) =>
       prev.includes(rol) ? prev.filter((r) => r !== rol) : [...prev, rol]
     );
@@ -62,6 +62,7 @@ export default function AdministrarRolesModal({ profesor, isOpen, onClose, onSav
       setAlerta("No se puede desactivar el rol de Jurado porque el profesor tiene tesis activas como jurado.");
       return;
     }
+
 
     // Si pasa las validaciones, guarda los cambios
     onSave(profesor.id, roles);
@@ -106,6 +107,31 @@ export default function AdministrarRolesModal({ profesor, isOpen, onClose, onSav
               aria-label="Activar o desactivar rol de jurado"
             />
           </div>
+
+          <div className="flex items-center justify-between rounded-lg border p-3">
+            <Label htmlFor="Miembro de comité" className="font-medium">
+              Rol: Miembro de comité
+            </Label>
+            <Switch
+              id="Miembro de comité"
+              checked={roles.includes("miembro de comité")}
+              onCheckedChange={() => toggleRole("miembro de comité")}
+              aria-label="Activar o desactivar rol de miembro de comité"
+            />
+          </div>
+          { (roles.includes("miembro de comité")) &&
+          <div className="flex items-center justify-between rounded-lg border p-3">
+            <Label htmlFor="responsable de comité" className="font-medium">
+              Rol: Responsable de Comité
+            </Label>
+            <Switch
+              id="responsable de comité"
+              checked={roles.includes("responsable de comité")}
+              onCheckedChange={() => toggleRole("responsable de comité")}
+              aria-label="Activar o desactivar rol de responsable de comité"
+            />
+          </div>
+          }
         </div>
 
         <DialogFooter>

@@ -4491,7 +4491,6 @@ BEGIN
 	sol.activo = TRUE
 	AND c.activo = TRUE
     AND tsol.nombre = 'Aprobación de tema (por coordinador)'
-    AND (p_titulo = '' OR t.titulo ILIKE '%' || p_titulo || '%')
     AND (
       p_estado_nombre = ''
       OR (
@@ -4515,7 +4514,8 @@ BEGIN
     )
     )
     AND (p_carrera_id IS NULL OR t.carrera_id = p_carrera_id)
-    AND (
+    AND (p_titulo = '' OR LOWER(TRIM(t.titulo)) ILIKE '%' || p_titulo || '%')
+	AND (
       p_nombre_usuario = ''
       OR EXISTS (
         SELECT 1
@@ -4523,7 +4523,8 @@ BEGIN
           JOIN usuario        AS uf
             ON uf.usuario_id = utf.usuario_id
          WHERE utf.tema_id = t.tema_id
-           AND uf.nombres ILIKE '%' || p_nombre_usuario || '%'
+           AND LOWER(TRIM(uf.nombres)) ILIKE '%' || p_nombre_usuario || '%'
+		   AND utf.rol_id IN (v_rol_asesor_id, v_rol_coasesor_id, v_rol_tesista_id)
       )
     )
     AND (
@@ -4534,7 +4535,8 @@ BEGIN
           JOIN usuario        AS uf
             ON uf.usuario_id = utf.usuario_id
          WHERE utf.tema_id = t.tema_id
-           AND uf.primer_apellido ILIKE '%' || p_primer_apellido || '%'
+           AND LOWER(TRIM(uf.primer_apellido)) ILIKE '%' || p_primer_apellido || '%'
+		   AND utf.rol_id IN (v_rol_asesor_id, v_rol_coasesor_id, v_rol_tesista_id)
       )
     )
     AND (
@@ -4545,11 +4547,11 @@ BEGIN
           JOIN usuario        AS uf
             ON uf.usuario_id = utf.usuario_id
          WHERE utf.tema_id = t.tema_id
-           AND uf.segundo_apellido ILIKE '%' || p_segundo_apellido || '%'
+           AND LOWER(TRIM(uf.segundo_apellido)) ILIKE '%' || p_segundo_apellido || '%'
+		   AND utf.rol_id IN (v_rol_asesor_id, v_rol_coasesor_id, v_rol_tesista_id)
       )
     )
-
-  ORDER BY t.fecha_creacion DESC
+  ORDER BY sol.fecha_modificacion DESC
   LIMIT   p_limit
   OFFSET  p_offset
   ;
@@ -6014,6 +6016,112 @@ END;
 $$;
 
 
+CREATE OR REPLACE FUNCTION listar_observaciones_pendientes_por_tema(
+    p_tema_id 	INTEGER
+)
+RETURNS JSON
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_estado_pendiente 				INTEGER;
+    v_accion_pendiente 				INTEGER;
+	v_rol_solicitud_destinatario_id	INTEGER;
+    v_estado_tema_observado_id 		INTEGER;
+    resultado          				JSON;
+BEGIN
+    -- 1) Obtener los IDs de catálogo
+    SELECT estado_solicitud_id
+      INTO v_estado_pendiente
+      FROM estado_solicitud
+     WHERE nombre = 'PENDIENTE';
+
+    SELECT accion_solicitud_id
+      INTO v_accion_pendiente
+      FROM accion_solicitud
+     WHERE nombre = 'PENDIENTE_ACCION';
+
+    SELECT estado_tema_id
+      INTO v_estado_tema_observado_id
+      FROM estado_tema
+      WHERE nombre = 'OBSERVADO';
+
+	SELECT rol_solicitud_id
+      INTO v_rol_solicitud_destinatario_id
+      FROM rol_solicitud
+      WHERE nombre = 'DESTINATARIO';
+	  
+    -- Construccion del JSON
+    SELECT COALESCE(JSON_AGG(item), '[]'::JSON)
+    INTO   resultado
+    FROM (
+        SELECT
+            s.solicitud_id,
+            tem.titulo,
+			tem.resumen,
+			s.descripcion,
+            ts.nombre      AS tipo_solicitud,
+            es.nombre      AS estado_solicitud,
+            s.tema_id,
+            s.fecha_creacion,
+            s.fecha_modificacion,          -- agregado
+            (
+                -- Todos los registros de usuario_solicitud activos para esta solicitud,
+                -- incluyendo datos del usuario
+                SELECT COALESCE(JSON_AGG(
+                    JSON_BUILD_OBJECT(
+                        'usuario_solicitud_id', us2.usuario_solicitud_id,
+                        'usuario_id',           us2.usuario_id,
+                        'nombres',              u2.nombres,
+                        'primer_apellido',      u2.primer_apellido,
+                        'segundo_apellido',     u2.segundo_apellido,
+                        'codigo',               u2.codigo_pucp,
+                        'accion_solicitud',     a.nombre,
+                        'rol_solicitud',        rs.nombre,
+                        'comentario',           us2.comentario,
+                        'fecha_creacion',       us2.fecha_creacion,
+                        'fecha_modificacion',   us2.fecha_modificacion
+                    )
+                ), '[]'::JSON)
+                FROM usuario_solicitud us2
+                JOIN usuario          u2  ON us2.usuario_id      = u2.usuario_id
+                JOIN accion_solicitud a   ON us2.accion_solicitud = a.accion_solicitud_id
+                JOIN rol_solicitud   rs   ON us2.rol_solicitud    = rs.rol_solicitud_id
+                WHERE us2.solicitud_id = s.solicitud_id
+                  AND us2.activo       = TRUE
+            ) AS usuarios
+        FROM solicitud s
+        LEFT JOIN tema tem ON tem.tema_id = s.tema_id
+        LEFT JOIN usuario_tema ustem ON ustem.tema_id = tem.tema_id
+        JOIN tipo_solicitud   ts ON s.tipo_solicitud_id = ts.tipo_solicitud_id
+        JOIN estado_solicitud es ON s.estado_solicitud  = es.estado_solicitud_id
+        JOIN usuario_solicitud us ON us.solicitud_id     = s.solicitud_id
+          WHERE s.estado_solicitud   = v_estado_pendiente
+          AND us.accion_solicitud  = v_accion_pendiente
+		  AND us.rol_solicitud = v_rol_solicitud_destinatario_id
+		  AND tem.estado_tema_id = v_estado_tema_observado_id
+		  AND tem.tema_id = p_tema_id
+		  AND s.activo = TRUE
+		  AND us.activo = TRUE
+		  AND ustem.activo = TRUE
+		  AND tem.activo = TRUE
+        GROUP BY
+            s.solicitud_id,
+			tem.titulo,
+			tem.resumen,
+            s.descripcion,
+            ts.nombre,
+            es.nombre,
+            s.tema_id,
+            s.fecha_creacion,
+            s.fecha_modificacion
+        ORDER BY s.fecha_creacion DESC
+    ) AS item;
+
+    RETURN resultado;
+END;
+$$;
+
+
 CREATE OR REPLACE FUNCTION listar_solicitudes_cambio_tema_por_usuario_comite(
     p_usuario_id INTEGER,
     p_offset     INTEGER,
@@ -6105,6 +6213,98 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION listar_solicitudes_cambio_tema_usuario_estado(
+    p_usuario_id INTEGER,
+    p_solicitud_state TEXT,
+	p_offset     INTEGER,
+    p_limit      INTEGER
+)
+RETURNS JSON
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    resultado          JSON;
+	v_rol_tesista_id INTEGER;
+	v_rol_solicitud_remitente_id INTEGER;
+	v_tipo_solicitud_cambio_tema_ids INTEGER[];
+	v_carreras_ids INTEGER[];
+	v_estados_temas_validos_pendiente_ids INTEGER[];
+	v_estado_solicitud_pendiente_id INTEGER;
+BEGIN
+    SELECT rol_id INTO v_rol_tesista_id from rol where nombre = 'Tesista';
+	SELECT rol_solicitud_id INTO v_rol_solicitud_remitente_id from rol_solicitud where nombre = 'REMITENTE';
+	SELECT ARRAY_AGG(tipo_solicitud_id) INTO v_tipo_solicitud_cambio_tema_ids FROM tipo_solicitud WHERE nombre IN ('Solicitud de cambio de título', 'Solicitud de cambio de resumen', 'Solicitud de cambio de objetivos', 'Solicitud de cambio de área', 'Solicitud de cambio de subárea');
+	SELECT ARRAY_AGG(carrera_id) INTO v_carreras_ids FROM usuario_carrera WHERE usuario_id = p_usuario_id and activo = TRUE;
+	SELECT ARRAY_AGG(estado_tema_id) INTO v_estados_temas_validos_pendiente_ids FROM estado_tema WHERE nombre IN ('REGISTRADO', 'EN_PROGRESO', 'PAUSADO');
+	SELECT estado_solicitud_id INTO v_estado_solicitud_pendiente_id FROM estado_solicitud where nombre = 'PENDIENTE';
+	SELECT COALESCE(JSON_AGG(item), '[]'::JSON)
+    INTO   resultado
+    FROM (
+        SELECT
+            s.solicitud_id,
+			te.titulo,
+            s.descripcion,
+            ts.nombre      AS tipo_solicitud,
+            es.nombre      AS estado_solicitud,
+            s.tema_id,
+            s.fecha_creacion,
+            s.fecha_modificacion,
+            (
+                SELECT COALESCE(JSON_AGG(
+                    JSON_BUILD_OBJECT(
+                        'usuario_solicitud_id', us2.usuario_solicitud_id,
+                        'usuario_id',           us2.usuario_id,
+                        'nombres',              u2.nombres,
+                        'primer_apellido',      u2.primer_apellido,
+                        'segundo_apellido',     u2.segundo_apellido,
+                        'codigo',               u2.codigo_pucp,
+                        'accion_solicitud',     a.nombre,
+                        'rol_solicitud',        rs.nombre,
+                        'comentario',           us2.comentario,
+                        'fecha_creacion',       us2.fecha_creacion,
+                        'fecha_modificacion',   us2.fecha_modificacion
+                    )
+                ), '[]'::JSON)
+                FROM usuario_solicitud us2
+                LEFT JOIN usuario          u2  ON us2.usuario_id = u2.usuario_id
+                LEFT JOIN accion_solicitud a ON us2.accion_solicitud = a.accion_solicitud_id
+				LEFT JOIN rol_solicitud rs ON rs.rol_solicitud_id = us2.rol_solicitud
+				WHERE us2.solicitud_id = s.solicitud_id
+				AND us2.rol_solicitud = v_rol_solicitud_remitente_id
+				AND us2.activo = TRUE
+            ) AS usuarios
+        FROM solicitud s
+        LEFT JOIN tema   te ON te.tema_id = s.tema_id
+		LEFT JOIN tipo_solicitud   ts ON s.tipo_solicitud_id = ts.tipo_solicitud_id
+        LEFT JOIN estado_solicitud es ON s.estado_solicitud  = es.estado_solicitud_id
+        LEFT JOIN usuario_solicitud ussol ON ussol.solicitud_id = s.solicitud_id
+		LEFT JOIN usuario_tema usutem ON usutem.usuario_id = ussol.usuario_id AND usutem.tema_id = s.tema_id
+		LEFT JOIN carrera carr ON carr.carrera_id = te.carrera_id
+		WHERE s.tipo_solicitud_id = ANY(v_tipo_solicitud_cambio_tema_ids)
+		AND s.activo = TRUE
+		AND carr.activo = TRUE
+		AND ussol.activo = TRUE
+		AND ussol.rol_solicitud = v_rol_solicitud_remitente_id
+		AND usutem.rol_id = v_rol_tesista_id
+		AND te.carrera_id = ANY(v_carreras_ids)
+		AND ((s.estado_solicitud = v_estado_solicitud_pendiente_id AND te.estado_tema_id = ANY(v_estados_temas_validos_pendiente_ids) AND te.activo = TRUE) OR (s.estado_solicitud <> v_estado_solicitud_pendiente_id))
+		AND es.nombre = p_solicitud_state
+		GROUP BY
+            s.solicitud_id,
+            s.descripcion,
+            ts.nombre,
+            es.nombre,
+            s.tema_id,
+            s.fecha_creacion,
+            s.fecha_modificacion,
+			te.titulo
+        ORDER BY s.fecha_modificacion DESC
+        OFFSET p_offset
+        LIMIT  p_limit
+    ) AS item;
+    RETURN resultado;
+END;
+$$;
 
 CREATE OR REPLACE FUNCTION listar_observaciones_solicitud_por_tema(
     p_tema_id 		INTEGER
@@ -7146,6 +7346,399 @@ BEGIN
     UPDATE usuario_solicitud
        SET accion_solicitud  = v_accion_pendiente_id,
            -- comentario           = p_response,
+           fecha_modificacion   = NOW()
+     WHERE solicitud_id = p_solicitud_id
+       AND rol_solicitud = v_rol_remitente_id;
+
+    RETURN v_current_estado;
+END;
+$function$
+;
+
+
+CREATE OR REPLACE FUNCTION rechazar_solicitud_cambio_tema(p_solicitud_id integer, p_coordinador_id integer, p_response text)
+ RETURNS integer
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_tema_id                INTEGER;
+    v_current_estado         INTEGER;
+    v_accion_aprobado_id     INTEGER;
+    v_accion_rechazado_id    INTEGER;
+    v_accion_pendiente_id    INTEGER;
+    v_rol_destinatario_id    INTEGER;
+    v_rol_remitente_id       INTEGER;
+    v_estado_pendiente_id    INTEGER;
+    v_estado_solicitud_rechazada INTEGER;
+	  v_titulo_nuevo TEXT;
+	  v_estado_solicitud_aceptada  INTEGER;
+	  v_usuario_solicitud_comentario TEXT;
+BEGIN
+    IF p_solicitud_id IS NULL THEN
+        RAISE EXCEPTION 'Solicitud ID cannot be null';
+    END IF;
+    -- Obtener IDs necesarios
+    SELECT accion_solicitud_id INTO v_accion_rechazado_id
+      FROM accion_solicitud WHERE nombre = 'RECHAZADO';
+
+    SELECT accion_solicitud_id INTO v_accion_pendiente_id
+      FROM accion_solicitud WHERE nombre = 'PENDIENTE_ACCION';
+
+    SELECT rol_solicitud_id INTO v_rol_destinatario_id
+      FROM rol_solicitud WHERE nombre = 'DESTINATARIO';
+
+    SELECT rol_solicitud_id INTO v_rol_remitente_id
+      FROM rol_solicitud WHERE nombre = 'REMITENTE';
+
+    SELECT estado_solicitud_id INTO v_estado_pendiente_id
+    FROM estado_solicitud WHERE nombre = 'PENDIENTE';
+
+	  SELECT estado_solicitud_id INTO v_estado_solicitud_rechazada
+    FROM estado_solicitud WHERE nombre = 'RECHAZADA';
+      
+    -- Insercion de registro usuario_solicitud en caso de no existir un registro usuario_solilcitud con p_solicitud_id y 
+    INSERT INTO usuario_solicitud (
+      usuario_id,
+      solicitud_id,
+      accion_solicitud,
+      rol_solicitud,
+      fecha_accion,
+      solicitud_completada,
+      aprobado,
+      destinatario,
+      comentario,
+      activo,
+      fecha_creacion,
+      fecha_modificacion
+      )
+      SELECT 
+      p_coordinador_id,
+      p_solicitud_id,
+      v_accion_pendiente_id,
+      v_rol_destinatario_id,
+      NULL,
+      FALSE,
+      FALSE,
+      FALSE,
+      NULL,
+      TRUE,
+      NOW(),
+      NOW()
+      WHERE NOT EXISTS (
+          SELECT 1 
+          FROM usuario_solicitud 
+          WHERE solicitud_id = p_solicitud_id 
+            AND usuario_id = p_coordinador_id
+    );
+
+    -- Bloquear solicitud
+    SELECT tema_id, estado
+      INTO v_tema_id, v_current_estado
+      FROM solicitud
+     WHERE solicitud_id = p_solicitud_id
+       FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No existe solicitud %', p_solicitud_id;
+    END IF;
+
+    IF v_current_estado <> v_estado_pendiente_id THEN
+        RAISE EXCEPTION 'SOLICITUD %d no esta en estado PENDIENTE', p_solicitud_id;
+    END IF;
+
+
+    UPDATE solicitud
+       SET respuesta          = p_response,
+           fecha_modificacion = NOW(),
+		   estado_solicitud = v_estado_solicitud_rechazada
+     WHERE solicitud_id = p_solicitud_id;
+
+    -- Actualizar DESTINATARIO
+    UPDATE usuario_solicitud
+       SET solicitud_completada = TRUE,
+           accion_solicitud  = v_accion_rechazado_id,
+           comentario           = p_response,
+           fecha_modificacion   = NOW()
+     WHERE solicitud_id = p_solicitud_id
+       AND rol_solicitud = v_rol_destinatario_id
+		AND usuario_id = p_coordinador_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No se encontró usuario_solicitud DESTINATARIO para solicitud %', p_solicitud_id;
+    END IF;
+
+--borramos las otras solicitudes a los otros coordinadores
+	update usuario_solicitud
+		set activo = false
+		 WHERE solicitud_id = p_solicitud_id
+       AND rol_solicitud = v_rol_destinatario_id;
+
+    -- Actualizar REMITENTE
+    UPDATE usuario_solicitud
+       SET accion_solicitud  = v_accion_pendiente_id,
+           fecha_modificacion   = NOW()
+     WHERE solicitud_id = p_solicitud_id
+       AND rol_solicitud = v_rol_remitente_id;
+
+    RETURN v_current_estado;
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION aprobar_solicitud_cese_tema(p_solicitud_id integer, p_coordinador_id integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_tema_id                INTEGER;
+    v_current_estado         INTEGER;
+    v_accion_aprobado_id     INTEGER;
+    v_accion_pendiente_id    INTEGER;
+    v_rol_destinatario_id    INTEGER;
+    v_rol_remitente_id       INTEGER;
+    v_estado_pendiente_id    INTEGER;
+	v_resumen_nuevo TEXT;
+	v_estado_solicitud_aceptada  INTEGER;
+BEGIN
+    IF p_solicitud_id IS NULL THEN
+        RAISE EXCEPTION 'Solicitud ID cannot be null';
+    END IF;
+    -- Obtener IDs necesarios
+    SELECT accion_solicitud_id INTO v_accion_aprobado_id
+      FROM accion_solicitud WHERE nombre = 'APROBADO';
+
+    SELECT accion_solicitud_id INTO v_accion_pendiente_id
+      FROM accion_solicitud WHERE nombre = 'PENDIENTE_ACCION';
+
+    SELECT rol_solicitud_id INTO v_rol_destinatario_id
+      FROM rol_solicitud WHERE nombre = 'DESTINATARIO';
+
+    SELECT rol_solicitud_id INTO v_rol_remitente_id
+      FROM rol_solicitud WHERE nombre = 'REMITENTE';
+
+    SELECT estado_solicitud_id INTO v_estado_pendiente_id
+    FROM estado_solicitud WHERE nombre = 'PENDIENTE';
+
+    SELECT estado_solicitud_id INTO v_estado_solicitud_aceptada
+    FROM estado_solicitud WHERE nombre = 'ACEPTADA';
+
+
+  -- Insercion de registro usuario_solicitud en caso de no existir un registro usuario_solilcitud con p_solicitud_id y 
+    INSERT INTO usuario_solicitud (
+      usuario_id,
+      solicitud_id,
+      accion_solicitud,
+      rol_solicitud,
+      fecha_accion,
+      solicitud_completada,
+      aprobado,
+      destinatario,
+      comentario,
+      activo,
+      fecha_creacion,
+      fecha_modificacion
+      )
+      SELECT 
+      p_coordinador_id,
+      p_solicitud_id,
+      v_accion_pendiente_id,
+      v_rol_destinatario_id,
+      NULL,
+      FALSE,
+      FALSE,
+      FALSE,
+      NULL,
+      TRUE,
+      NOW(),
+      NOW()
+      WHERE NOT EXISTS (
+          SELECT 1 
+          FROM usuario_solicitud 
+          WHERE solicitud_id = p_solicitud_id 
+            AND usuario_id = p_coordinador_id
+    );
+
+    -- Bloquear solicitud
+    SELECT tema_id, estado
+      INTO v_tema_id, v_current_estado
+      FROM solicitud
+     WHERE solicitud_id = p_solicitud_id
+       FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No existe solicitud %', p_solicitud_id;
+    END IF;
+
+    IF v_current_estado <> v_estado_pendiente_id THEN
+        RAISE EXCEPTION 'SOLICITUD %d no esta en estado PENDIENTE', p_solicitud_id;
+    END IF;
+
+    -- Actualizar estado de temma
+    UPDATE tema
+       SET activo = FALSE,
+           fecha_modificacion = NOW()
+     WHERE tema_id = v_tema_id;
+
+    UPDATE solicitud
+       SET respuesta          = 'Aprobada',
+           fecha_modificacion = NOW(),
+		   estado_solicitud = v_estado_solicitud_aceptada,
+		   fecha_resolucion = NOW()
+     WHERE solicitud_id = p_solicitud_id;
+
+    -- ✅ Actualizar DESTINATARIO (alumno o asesor) a APROBADO + comentario
+    UPDATE usuario_solicitud
+       SET solicitud_completada = TRUE,
+           accion_solicitud  = v_accion_aprobado_id,
+           comentario           = 'Aprobada',
+           fecha_modificacion   = NOW()
+     WHERE solicitud_id = p_solicitud_id
+       AND rol_solicitud = v_rol_destinatario_id
+		AND usuario_id = p_coordinador_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No se encontró usuario_solicitud DESTINATARIO para solicitud %', p_solicitud_id;
+    END IF;
+
+	--borramos las otras solicitudes a los otros coordinadores
+	update usuario_solicitud
+		set activo = false
+		 WHERE solicitud_id = p_solicitud_id
+       AND rol_solicitud = v_rol_destinatario_id;
+
+    -- 🔄 Actualizar REMITENTE (coordinador) a PENDIENTE_ACCION + comentario
+    UPDATE usuario_solicitud
+       SET accion_solicitud  = v_accion_pendiente_id,
+           fecha_modificacion   = NOW()
+     WHERE solicitud_id = p_solicitud_id
+       AND rol_solicitud = v_rol_remitente_id;
+
+    RETURN v_current_estado;
+END;
+$function$
+;
+
+
+CREATE OR REPLACE FUNCTION rechazar_solicitud_cese_tema(p_solicitud_id integer, p_coordinador_id integer, p_response text)
+ RETURNS integer
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_tema_id                INTEGER;
+    v_current_estado         INTEGER;
+    v_accion_aprobado_id     INTEGER;
+    v_accion_rechazado_id    INTEGER;
+    v_accion_pendiente_id    INTEGER;
+    v_rol_destinatario_id    INTEGER;
+    v_rol_remitente_id       INTEGER;
+    v_estado_pendiente_id    INTEGER;
+	v_titulo_nuevo TEXT;
+	v_estado_solicitud_rechazada  INTEGER;
+	v_usuario_solicitud_comentario TEXT;
+BEGIN
+    IF p_solicitud_id IS NULL THEN
+        RAISE EXCEPTION 'Solicitud ID cannot be null';
+    END IF;
+    -- Obtener IDs necesarios
+    SELECT accion_solicitud_id INTO v_accion_rechazado_id
+      FROM accion_solicitud WHERE nombre = 'RECHAZADO';
+
+    SELECT accion_solicitud_id INTO v_accion_pendiente_id
+      FROM accion_solicitud WHERE nombre = 'PENDIENTE_ACCION';
+
+    SELECT rol_solicitud_id INTO v_rol_destinatario_id
+      FROM rol_solicitud WHERE nombre = 'DESTINATARIO';
+
+    SELECT rol_solicitud_id INTO v_rol_remitente_id
+      FROM rol_solicitud WHERE nombre = 'REMITENTE';
+
+    SELECT estado_solicitud_id INTO v_estado_pendiente_id
+    FROM estado_solicitud WHERE nombre = 'PENDIENTE';
+
+	  SELECT estado_solicitud_id INTO v_estado_solicitud_rechazada
+    FROM estado_solicitud WHERE nombre = 'RECHAZADA';
+      
+    -- Insercion de registro usuario_solicitud en caso de no existir un registro usuario_solilcitud con p_solicitud_id y 
+    INSERT INTO usuario_solicitud (
+      usuario_id,
+      solicitud_id,
+      accion_solicitud,
+      rol_solicitud,
+      fecha_accion,
+      solicitud_completada,
+      aprobado,
+      destinatario,
+      comentario,
+      activo,
+      fecha_creacion,
+      fecha_modificacion
+      )
+      SELECT 
+      p_coordinador_id,
+      p_solicitud_id,
+      v_accion_pendiente_id,
+      v_rol_destinatario_id,
+      NULL,
+      FALSE,
+      FALSE,
+      FALSE,
+      NULL,
+      TRUE,
+      NOW(),
+      NOW()
+      WHERE NOT EXISTS (
+          SELECT 1 
+          FROM usuario_solicitud 
+          WHERE solicitud_id = p_solicitud_id 
+            AND usuario_id = p_coordinador_id
+    );
+
+    -- Bloquear solicitud
+    SELECT tema_id, estado
+      INTO v_tema_id, v_current_estado
+      FROM solicitud
+     WHERE solicitud_id = p_solicitud_id
+       FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No existe solicitud %', p_solicitud_id;
+    END IF;
+
+    IF v_current_estado <> v_estado_pendiente_id THEN
+        RAISE EXCEPTION 'SOLICITUD %d no esta en estado PENDIENTE', p_solicitud_id;
+    END IF;
+
+
+    UPDATE solicitud
+       SET respuesta          = p_response,
+           fecha_modificacion = NOW(),
+		   fecha_resolucion = NOW(),
+		   estado_solicitud = v_estado_solicitud_rechazada
+     WHERE solicitud_id = p_solicitud_id;
+
+    -- Actualizar DESTINATARIO
+    UPDATE usuario_solicitud
+       SET solicitud_completada = TRUE,
+           accion_solicitud  = v_accion_rechazado_id,
+           comentario           = p_response,
+           fecha_modificacion   = NOW()
+     WHERE solicitud_id = p_solicitud_id
+       AND rol_solicitud = v_rol_destinatario_id
+		AND usuario_id = p_coordinador_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No se encontró usuario_solicitud DESTINATARIO para solicitud %', p_solicitud_id;
+    END IF;
+
+--borramos las otras solicitudes a los otros coordinadores
+	update usuario_solicitud
+		set activo = false
+		 WHERE solicitud_id = p_solicitud_id
+       AND rol_solicitud = v_rol_destinatario_id;
+
+    -- Actualizar REMITENTE
+    UPDATE usuario_solicitud
+       SET accion_solicitud  = v_accion_pendiente_id,
            fecha_modificacion   = NOW()
      WHERE solicitud_id = p_solicitud_id
        AND rol_solicitud = v_rol_remitente_id;

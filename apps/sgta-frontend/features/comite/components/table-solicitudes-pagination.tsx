@@ -25,8 +25,8 @@ import Link from "next/link";
 import { EstadoTemaNombre } from "../../temas/types/temas/enums";
 import { SolicitudInscripcionTema, SolicitudStatus } from "../../temas/types/solicitudes/entities";
 import { joinUsersSolicitudesInscripcionTemas, usuarioCoincideConBusquedaSolicitudInscripcionTema } from "../lib/lib";
-import { mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema, mapNameEstadoTemaToEstadoSolicitudInscripcionTema, mapStyleEstadoInscripcionTemaSolicitud, mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema } from "@/features/temas/types/solicitudes/lib";
-import { rolSolicitudTema } from "../dtos/RolSolicitudTemaDto";
+import { mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema, mapNameEstadoTemaToEstadoSolicitudInscripcionTema, mapStyleEstadoInscripcionTemaSolicitud, mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudCambioTema, mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema } from "@/features/temas/types/solicitudes/lib";
+import { RolSolicitudTemaEnum } from "../dtos/RolSolicitudTemaDto";
 import { EstadoSolicitud } from "@/features/temas/types/solicitudes/enums";
 
 
@@ -34,30 +34,14 @@ import { EstadoSolicitud } from "@/features/temas/types/solicitudes/enums";
 export interface SolicitudesInscripcionTemaTableProps {
   readonly solicitudes: readonly SolicitudInscripcionTema[];
   readonly isLoading: boolean;
-  readonly searchQuery: string;
-  readonly rolename: rolSolicitudTema;
+  readonly rolename: RolSolicitudTemaEnum;
 }
 
 export function SolicitudesInscripcionTemaTable({
   solicitudes,
   isLoading,
-  searchQuery,
   rolename
 }: SolicitudesInscripcionTemaTableProps) {
-  // Filtrar por búsqueda
-  let filtrados;
-  if (searchQuery) {
-    const query = searchQuery.toLowerCase();
-    filtrados = solicitudes.filter(
-      (sol) =>
-        sol.titulo?.toLowerCase().includes(query) ||
-        sol.tesistas?.some((t) => usuarioCoincideConBusquedaSolicitudInscripcionTema(t, query)),
-    );
-  }
-  else{
-    filtrados=solicitudes;
-  }
-
 
   let tableBodyContent;
   if (isLoading) {
@@ -71,7 +55,7 @@ export function SolicitudesInscripcionTemaTable({
         </TableCell>
       </TableRow>
     );
-  } else if (filtrados.length === 0) {
+  } else if (solicitudes.length === 0) {
     tableBodyContent = (
       <TableRow>
         <TableCell
@@ -83,7 +67,7 @@ export function SolicitudesInscripcionTemaTable({
       </TableRow>
     );
   } else {
-    tableBodyContent = filtrados.map((sol) => (
+    tableBodyContent = solicitudes.map((sol) => (
       <TableRow key={sol.id}>
         {/* Tesis */}
         <TableCell className="max-w-xs whitespace-normal">
@@ -113,9 +97,9 @@ export function SolicitudesInscripcionTemaTable({
         <TableCell>
           <Badge
             variant="outline"
-            className={mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(sol.estadoTemaNombre, sol.estadoSolicitudNombre, sol.observacionSolicitud.trim() !== "")}
+            className={mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(sol.estadoSolicitudNombre, sol.observacionSolicitud.trim() !== "")}
           >
-            {titleCase(mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(sol.estadoTemaNombre, sol.estadoSolicitudNombre, sol.observacionSolicitud.trim() !== ""))}
+            {titleCase(mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema(sol.estadoSolicitudNombre, sol.observacionSolicitud.trim() !== ""))}
           </Badge>
         </TableCell>
 

@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.*;
 
 import pucp.edu.pe.sgta.dto.EntregableAlumnoDto;
 import pucp.edu.pe.sgta.dto.EntregableDto;
-import pucp.edu.pe.sgta.dto.EntregableSubidoDto;
+import pucp.edu.pe.sgta.dto.EntregablePonderacionDto;
 import pucp.edu.pe.sgta.service.inter.EntregableService;
 
 import java.util.List;
@@ -64,6 +64,22 @@ public class EntregableController {
 
     @GetMapping("/{id}")
     public EntregableDto findById(@PathVariable Integer id) { return entregableService.findById(id); }
+
+    
+    @GetMapping("/{entregableId}/ponderaciones")
+    public List<EntregablePonderacionDto> obtenerPonderaciones(@PathVariable Integer entregableId) {
+        return entregableService.obtenerPonderaciones(entregableId);
+    }
+    
+    @PutMapping("/{entregableId}/ponderaciones")
+    public void actualizarPonderaciones(
+        @PathVariable Integer entregableId,
+        @RequestBody List<EntregablePonderacionDto> ponderaciones,
+        HttpServletRequest request
+    ) {
+        String cognitoId = jwtService.extractSubFromRequest(request);
+        entregableService.actualizarPonderaciones(entregableId, ponderaciones, cognitoId);
+    }
 
     @GetMapping("/alumno")
     public List<EntregableAlumnoDto> listarEntregablesPorAlumno(HttpServletRequest request) {

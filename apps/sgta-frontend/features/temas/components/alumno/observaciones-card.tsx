@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
 import { ObservacionV2 } from "@/features/temas/types/temas/entidades";
 import axiosInstance from "@/lib/axios/axios-instance";
 import { AlertCircle, CheckCircle, Pencil } from "lucide-react";
@@ -25,16 +26,16 @@ export function ObservacionesCard({ observaciones }: { observaciones: Observacio
   const [nuevoResumen, setNuevoResumen] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
+  useEffect(() => {  
     axiosInstance.get(
       "/temas/porUsuarioTituloAreaCarreraEstadoFecha?titulo=&areaId=&carreraId=&estadoNombre=OBSERVADO&fechaCreacionDesde=&fechaCreacionHasta="
     )
       .then((res) => res.data)
       .then((data) => {
-        if (data && data[0]) {
-          setTema({ titulo: data[0].titulo, resumen: data[0].resumen });
-          setNuevoTitulo(data[0].titulo);
-          setNuevoResumen(data[0].resumen);
+        if (data && data[0]) {        
+          setTema({ titulo: data[0].titulo, resumen: data[0]?.resumen });
+          setNuevoTitulo(data[0]?.titulo);
+          setNuevoResumen(data[0]?.resumen);
         }
       });
   }, []);
@@ -42,8 +43,8 @@ export function ObservacionesCard({ observaciones }: { observaciones: Observacio
   // Al entrar en modo edición, inicializa los campos con el tema ya cargado
   const handleSubsanar = () => {
     if (tema) {
-      setNuevoTitulo(tema.titulo);
-      setNuevoResumen(tema.resumen);
+      setNuevoTitulo(tema?.titulo || "");
+      setNuevoResumen(tema?.resumen || "");
     }
     setModoEdicion(true);
   };
@@ -56,8 +57,8 @@ export function ObservacionesCard({ observaciones }: { observaciones: Observacio
   const cambiosHechos =
     camposMostrados.every((campo) =>
       campo === "titulo"
-        ? nuevoTitulo.trim() !== (tema?.titulo.trim() ?? "")
-        : nuevoResumen.trim() !== (tema?.resumen.trim() ?? "")
+        ? (nuevoTitulo?.trim() || "") !== (tema?.titulo?.trim() ?? "")
+        : (nuevoResumen?.trim() || "") !== (tema?.resumen?.trim() ?? "")
     );
 
   // Guardar cambios
@@ -74,12 +75,12 @@ export function ObservacionesCard({ observaciones }: { observaciones: Observacio
           topic: {
             titulo:
               obs.tipo_solicitud === "Solicitud de cambio de título"
-                ? nuevoTitulo.trim()
-                : tema?.titulo.trim() ?? "",
+                ? nuevoTitulo?.trim() || ""
+                : tema?.titulo?.trim() ?? "",
             resumen:
               obs.tipo_solicitud === "Solicitud de cambio de resumen"
-                ? nuevoResumen.trim()
-                : tema?.resumen.trim() ?? "",
+                ? nuevoResumen?.trim() || ""
+                : tema?.resumen?.trim() ?? "",
           },
         },
       ],
@@ -125,30 +126,32 @@ export function ObservacionesCard({ observaciones }: { observaciones: Observacio
       <CardContent className="space-y-4">
         {observaciones.filter(item => item.tipo_solicitud === "Solicitud de cambio de título")?.length > 0 &&
           <div
-            className="bg-white border border-gray-200 rounded-lg p-4 mb-4 shadow-sm flex-col"
+              className="bg-white border border-gray-200 rounded-lg p-4 mb-4 shadow-sm"
           >
             <div className="font-semibold text-sm text-yellow-500 mb-1">
                 Observaciones de cambio de título
             </div>
             <div>
               {observaciones.filter(item => item.tipo_solicitud === "Solicitud de cambio de título").map((obs) => (
-                  <div key={obs.solicitud_id}>
-                    <div className="italic text-xs text-gray-500">
+                  <div key={obs.solicitud_id} className="mb-3">
+                    <div className="italic text-xs text-gray-500 mb-1">
                       {obs.remitente.nombres} {obs.remitente.primer_apellido} -{" "}
                       {new Date(obs.fecha_creacion).toLocaleDateString()}
                     </div>
-                    <div className="text-black text-sm mb-2 px-2 py-3 rounded-xl w-full block break-words">{obs.descripcion}</div>
+                    <div className="text-black text-sm px-3 py-2 border-2 rounded-xl w-full whitespace-pre-wrap break-words">
+                      {obs.descripcion}
+                    </div>
                   </div>
-              ))}
+                ))}
             </div>
-            <div>
-              <label className="block text-sm font-medium mb-1 mt-2">Título del Tema</label>
-              <input
-                className="border rounded-md px-2 py-1 w-full text-sm"
-                value={nuevoTitulo}
-                onChange={(e) => setNuevoTitulo(e.target.value)}
-              />
-            </div>
+            <label className="block text-sm font-medium mb-1 mt-2">Título del Tema</label>
+            <Textarea
+              id="NuevoTitulo"
+              className="text-sm min-h-[80px] disabled:opacity-100 disabled:text-black disabled:cursor-not-allowed"
+              value={nuevoTitulo}
+              onChange={(e) => setNuevoTitulo(e.target.value)}
+              disabled={!modoEdicion}
+            />
           </div>
         }
         
@@ -162,28 +165,24 @@ export function ObservacionesCard({ observaciones }: { observaciones: Observacio
             </div>
             <div>
               {observaciones.filter(item => item.tipo_solicitud === "Solicitud de cambio de resumen").map((obs) => (
-                  <div key={obs.solicitud_id}>
-                    <div className="text-sm mb-2">{obs.descripcion}</div>
-                    <div className="italic text-xs text-gray-500">
+                  <div key={obs.solicitud_id} className="mb-3">
+                    <div className="italic text-xs text-gray-500 mb-1">
                       {obs.remitente.nombres} {obs.remitente.primer_apellido} -{" "}
                       {new Date(obs.fecha_creacion).toLocaleDateString()}
                     </div>
-                    <div className="text-black text-sm mb-2 px-2 py-3 border-2 rounded-xl w-full block break-words">{obs.descripcion}</div>
+                    <div className="text-black text-sm px-3 py-2 border-2 rounded-xl w-full whitespace-pre-wrap break-words">
+                      {obs.descripcion}
+                    </div>
                   </div>
-                  
                 ))}
             </div>
             <label className="block text-sm font-medium mb-1 mt-2">Resumen del Tema</label>
-            <input
-              id={"NuevoResumen"}
-              className="border rounded-md px-2 py-1 w-full text-sm resize-none"
+            <Textarea
+              id="NuevoResumen"
+              className="text-sm min-h-[250px] disabled:opacity-100 disabled:text-black disabled:cursor-not-allowed"
               value={nuevoResumen}
               onChange={(e) => setNuevoResumen(e.target.value)}
-              onInput={(e) => {
-                const target = e.currentTarget;
-                target.style.height = "auto";
-                target.style.height = `${target.scrollHeight}px`;
-              }}
+              disabled={!modoEdicion}
             />
           </div>
         }

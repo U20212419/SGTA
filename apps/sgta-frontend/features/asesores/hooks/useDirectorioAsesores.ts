@@ -6,17 +6,23 @@ import {
   removeAdvisorRole,
   assignJuryRole,
   removeJuryRole,
+  assignCommitteeMemberRole,
+  removeCommitteeMemberRole,
+  assignCommitteeResponsibleRole,
+  removeCommitteeResponsibleRole,
 } from "@/features/asesores/hooks/AdministrarRoles-apis";
 
-const ROL_MAP: Record<"todos" | "asesor" | "jurado", string | undefined> = {
+const ROL_MAP: Record<"todos" | "asesor" | "jurado" | "miembro de comité" | "responsable de comité", string | undefined> = {
   todos: undefined,
   asesor: "Asesor",
   jurado: "Jurado",
+  ["miembro de comité"]: "Miembro de Comité",
+  ["responsable de comité"]: "Responsable de Comité",
 };
 
 export function useDirectorioAsesores() {
   const [search, setSearch] = useState("");
-  const [rolAsignado, setRolAsignado] = useState<"todos" | "asesor" | "jurado">("todos");
+  const [rolAsignado, setRolAsignado] = useState<"todos" | "asesor" | "jurado"| "miembro de comité" | "responsable de comité">("todos");
   const [profesores, setProfesores] = useState<Profesor[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -38,10 +44,12 @@ export function useDirectorioAsesores() {
             segundoApellido: string;
             correoElectronico: string;
             codigoPucp: string;
+            esCoordinador: boolean;
           };
           rolesConcat: string;
           tesisAsesorCount?: number; // <-- NUEVO
           tesisJuradoCount?: number; // <-- NUEVO
+          
         }>;
         console.log("Profesores desde API:", data);
         const mapped: Profesor[] = data.map((dto) => {
@@ -49,8 +57,10 @@ export function useDirectorioAsesores() {
             .toLowerCase()
             .split(",")
             .map((r: string) => r.trim())
-            .filter((r): r is "asesor" | "jurado" => r === "asesor" || r === "jurado");
-
+            .filter((r): r is "asesor" | "jurado" | "miembro de comité" | "responsable de comité" => r === "asesor" || r === "jurado" || r === "miembro de comité" || r === "responsable de comité");
+          if (roles.includes("miembro de comité") && dto.usuario.esCoordinador && !roles.includes("responsable de comité")) {
+            roles.push("responsable de comité");
+          }
           return {
             id: dto.usuario.id,
             nombres: dto.usuario.nombres,
@@ -61,9 +71,10 @@ export function useDirectorioAsesores() {
             rolesAsignados: roles,
             tesisAsesor: Number(dto.tesisAsesorCount ?? 0), // <-- NUEVO
             tesisJurado: Number(dto.tesisJuradoCount ?? 0), // <-- NUEVO
-            estado: "activo",
+            estado: "activo"
           };
         });
+        
         setProfesores(mapped);
       } catch (error: unknown) {
         console.error("Error al obtener profesores:", error);
@@ -78,7 +89,7 @@ export function useDirectorioAsesores() {
 
   const updateRoles = async (
     id: number,
-    nuevosRoles: ("asesor" | "jurado")[]
+    nuevosRoles: ("asesor" | "jurado" | "miembro de comité" | "responsable de comité")[]
   ): Promise<string | void> => {
     const profesor = profesores.find((p) => p.id === id);
     if (!profesor) return;
@@ -102,6 +113,23 @@ export function useDirectorioAsesores() {
       if (rolesActuales.includes("jurado") && !nuevosRoles.includes("jurado")) {
         mensaje = await removeJuryRole(id);
       }
+
+      // Miembro de Comité
+      if (!rolesActuales.includes("miembro de comité") && nuevosRoles.includes("miembro de comité")) {
+        mensaje = await assignCommitteeMemberRole(id);
+      }
+      if (rolesActuales.includes("miembro de comité") && !nuevosRoles.includes("miembro de comité")) {
+        mensaje = await removeCommitteeMemberRole(id);
+      }
+
+      // Responsable de Comité
+      if (!rolesActuales.includes("responsable de comité") && nuevosRoles.includes("responsable de comité")) {
+        mensaje = await assignCommitteeResponsibleRole(id);
+      }
+      if (rolesActuales.includes("responsable de comité") && !nuevosRoles.includes("responsable de comité")) {
+        mensaje = await removeCommitteeResponsibleRole(id);
+      }
+
 
       // Actualiza el estado local solo si todo salió bien
       setProfesores((prev) =>

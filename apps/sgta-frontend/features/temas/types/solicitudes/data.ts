@@ -1,7 +1,8 @@
 import { Carrera, Tema } from "@/features/temas/types/temas/entidades";
 import axiosInstance from "@/lib/axios/axios-instance";
 import { EstadoTemaNombre } from "../temas/enums";
-import { SolicitudDetalle, SolicitudInscripcionTema, SolicitudTema, TemaSimilar } from "./entities";
+import { SolicitudDetalle, SolicitudGeneral, SolicitudInscripcionTema, SolicitudTema, TemaSimilar } from "./entities";
+import { StatusSolicitudCambioTema } from "./enums";
 
 /**
  * 1) Obtener las carreras (y el ID implícito del usuario) de un miembro del comité
@@ -86,6 +87,22 @@ export async function listarSolicitudesInscripcionTemasPorCarrera(
       offset,
     },
   });
+  return data;
+}
+
+export async function listarSolicitudesCambioTemasPorEstadoCriterioBusqueda(
+  state: StatusSolicitudCambioTema,
+  limit: number = 100,
+  offset: number = 0
+): Promise<SolicitudGeneral[]> {
+  const { data } = await axiosInstance.get<SolicitudGeneral[]>("/temas/listSolicitudesCambioTemaPorEstado", {
+    params: {
+      estadoSolicitud: state,
+      limit,
+      offset,
+    },
+  });
+  console.log(data);
   return data;
 }
 
@@ -312,10 +329,9 @@ export async function fetchUpdateSolicitudCoordinador(
   respuesta: string,
 ) {
   try {
-    const { data } = await axiosInstance.post(
+    await axiosInstance.post(
       `/temas/updatesolicitudesCoordinador?solicitudId=${solicitudId}&respuesta=${encodeURIComponent(respuesta)}`,
     );
-    return data;
   } catch (error) {
     console.error("Error al actualizar la solicitud:", error);
     throw error;

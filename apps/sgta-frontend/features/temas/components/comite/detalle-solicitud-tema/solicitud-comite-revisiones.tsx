@@ -75,78 +75,77 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, loa
     setNuevoComentario("");
   }, [modalAbierto]);
 
-  const noContentLoadingMesaggeDisplay = loadingRevissions ? "Cargando revisiones..." : (comentariosPaginados.length === 0?"No se encontraron revisiones": "");
+  const noContentLoadingMesaggeDisplay = loadingRevissions ? "Cargando revisiones..." : (comentariosPaginados.length === 0 ? "No se encontraron revisiones" : "");
   
   return (
     <div>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex-1">
-              <CardTitle className="flex items-center gap-2">
-                <MessageSquare className="size-5" />
-                Revisiones del Comité
-              </CardTitle>
-              <CardDescription className="mt-1">
-                {loadingRevissions?"-":revissions.length} {revissions.length === 1 ? "revisión" : "revisiones"}
-              </CardDescription>
-            </div>
+          <div className="space-y-3">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <MessageSquare className="size-5 flex-shrink-0" />
+                <CardTitle className="text-base">Revisiones del Comité</CardTitle>
+              </div>
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <CardDescription>
+                  {loadingRevissions ? "-" : revissions.length} {revissions.length === 1 ? "revisión" : "revisiones"}
+                </CardDescription>
 
-            {/* Trigger del modal */}
-            { canRegisterComment && (
-            <Dialog open={modalAbierto} onOpenChange={setModalAbierto}>
-              <DialogTrigger asChild>
-                <Button size="sm">
-                  <Plus className="mr-2 size-4" />
-                  Nueva Revisión
-                </Button>
-              </DialogTrigger>
-              <DialogContent
-                  className="max-w-[600px] w-full overflow-hidden"
-                >
-                  <div className="w-full overflow-hidden [overflow-wrap:anywhere]">
-                    <DialogHeader>
-                      <DialogTitle>Registrar Nueva Revisión</DialogTitle>
-                      <DialogDescription>
-                        Agregue su comentario sobre esta solicitud (máximo 500 caracteres)
-                      </DialogDescription>
-                    </DialogHeader>
+                {/* Trigger del modal */}
+                {canRegisterComment && (
+                  <Dialog open={modalAbierto} onOpenChange={setModalAbierto}>
+                    <DialogTrigger asChild>
+                      <Button size="sm" className="whitespace-nowrap">
+                        <Plus className="mr-2 size-4" />
+                        Nueva Revisión
+                      </Button>
+                    </DialogTrigger>
+                  <DialogContent className="max-w-[600px] w-full overflow-hidden">
+                    <div className="w-full overflow-hidden [overflow-wrap:anywhere]">
+                      <DialogHeader>
+                        <DialogTitle>Registrar Nueva Revisión</DialogTitle>
+                        <DialogDescription>
+                          Agregue su comentario sobre esta solicitud (máximo 500 caracteres)
+                        </DialogDescription>
+                      </DialogHeader>
 
-                    <div className="space-y-4 py-4 w-full">
-                      <div className="space-y-2">
-                        <span className="text-sm font-medium">Comentario</span>
-                        <Textarea
-                          placeholder="Escriba su comentario..."
-                          value={nuevoComentario}
-                          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-                            setNuevoComentario(e.target.value)
-                          }
-                          className="min-h-[200px] max-h-[400px] w-full resize-none overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]"
-                          maxLength={500}
-                        />
+                      <div className="space-y-4 py-4 w-full">
+                        <div className="space-y-2">
+                          <span className="text-sm font-medium">Comentario</span>
+                          <Textarea
+                            placeholder="Escriba su comentario..."
+                            value={nuevoComentario}
+                            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                              setNuevoComentario(e.target.value)
+                            }
+                            className="min-h-[200px] max-h-[400px] w-full resize-none overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]"
+                            maxLength={500}
+                          />
 
-                        <div className="flex justify-end text-xs text-muted-foreground">
-                          <span>{nuevoComentario.length} / 500</span>
+                          <div className="flex justify-end text-xs text-muted-foreground">
+                            <span>{nuevoComentario.length} / 500</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <DialogFooter>
-                      <Button variant="outline" onClick={() => setModalAbierto(false)}>
-                        Cancelar
-                      </Button>
-                      <Button
-                        onClick={handleSubmitComentario}
-                        disabled={!nuevoComentario.trim() || caracteresRestantes < 0}
-                      >
-                        Publicar
-                      </Button>
-                    </DialogFooter>
-                  </div>
-                </DialogContent>
-              
-            </Dialog> )}
-          
+                      <DialogFooter>
+                        <Button variant="outline" onClick={() => setModalAbierto(false)}>
+                          Cancelar
+                        </Button>
+                        <Button
+                          onClick={handleSubmitComentario}
+                          disabled={!nuevoComentario.trim() || caracteresRestantes < 0}
+                        >
+                          Publicar
+                        </Button>
+                      </DialogFooter>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              )}
+            </div>
+          </div>
           </div>
         </CardHeader>
 

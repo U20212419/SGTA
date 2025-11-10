@@ -381,6 +381,7 @@ const Page = () => {
                     onTemaInscrito={fetchTemas}
                     areasDisponibles={areasDisponibles}
                     carreras={carrera}
+                    tabSelected={key}
                   />
                   {/*Paginación*/}
                   <div className="mt-6">

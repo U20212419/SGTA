@@ -14,7 +14,7 @@ import { useToast } from "@/components/ui/use-toast";
 
 type Props = {
   profesores: Profesor[];
-  onUpdateRoles: (id: number, newRoles: ("asesor" | "jurado")[]) => void;
+  onUpdateRoles: (id: number, newRoles: ("asesor" | "jurado" | "miembro de comité" | "responsable de comité")[]) => void;
 };
 
 export default function DirectorioAsesoresTable({ profesores, onUpdateRoles }: Props) {
@@ -59,7 +59,7 @@ export default function DirectorioAsesoresTable({ profesores, onUpdateRoles }: P
     setIsModalOpen(true);
   };
 
-  const handleSaveRoles = async (id: number, newRoles: ("asesor" | "jurado")[]) => {
+  const handleSaveRoles = async (id: number, newRoles: ("asesor" | "jurado" | "miembro de comité" | "responsable de comité")[]) => {
     await onUpdateRoles(id, newRoles);
     toast({
       title: "Roles actualizados",
@@ -103,13 +103,27 @@ export default function DirectorioAsesoresTable({ profesores, onUpdateRoles }: P
                   </td>
                   <td className="p-4">{p.codigo}</td>
                   <td className="p-4 text-center">
-                    <div className="flex justify-center gap-2">
-                      <Badge variant={p.rolesAsignados.includes("asesor") ? "default" : "outline"}>
-                        Asesor
-                      </Badge>
-                      <Badge variant={p.rolesAsignados.includes("jurado") ? "default" : "outline"}>
-                        Jurado
-                      </Badge>
+                    <div className="flex-col justify-between gap-2">
+                      <div className="flex justify-center gap-2">
+                        <Badge variant={p.rolesAsignados.includes("asesor") ? "default" : "outline"}>
+                          Asesor
+                        </Badge>
+                        <Badge variant={p.rolesAsignados.includes("jurado") ? "default" : "outline"}>
+                          Jurado
+                        </Badge>
+                      </div>
+                      <div className="flex justify-center gap-2">
+                        {!p.rolesAsignados.includes("responsable de comité") &&
+                          <Badge variant={p.rolesAsignados.includes("miembro de comité") ? "default" : "outline"}>
+                            Miembro de Comité
+                          </Badge>
+                        }
+                        {p.rolesAsignados.includes("responsable de comité") &&
+                        <Badge variant={p.rolesAsignados.includes("responsable de comité") ? "default" : "outline"}>
+                          Responsable de Comité
+                        </Badge>
+                        }
+                      </div>
                     </div>
                   </td>
                   <td className="p-4 text-center">

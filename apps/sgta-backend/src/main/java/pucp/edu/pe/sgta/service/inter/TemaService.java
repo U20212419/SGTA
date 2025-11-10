@@ -248,7 +248,11 @@ public interface TemaService {
 
 	String listarSolicitudesPendientesPorUsuario(String usuarioId, int offset, int limit);
 
+	String listarObservacionesPendientesPorTema(String usuarioId, int temaId);
+
 	String listAllSolicitudesCambioTemaByUsuario(String usuarioId, int offset, int limit);
+
+	String listSolicitudesCambioTemaByUsuarioEstadoSolicitud(String usuarioId, String solicitudState, String tituloTemaTipoSolicitudNombreCompletoRemitente, int offset, int limit);
 
 	String listarObservacionesAlumnoPendientes(String usuarioId, int temaId);
 
@@ -280,7 +284,15 @@ public interface TemaService {
 								  String comentario);
 
 	String listarSolicitudesPendientesTemaAlumnos(String usuarioId, int offset, int limit);
+
 	void updateSolicitudesCoordinador(String usuarioId,Integer solicitudId,String respuesta);
+
+	void rejectSolicitudesCoordinador(String usuarioId,Integer solicitudId,String respuesta);
+
+	void approveSolicitudesCeseTemaCoordinador(String usuarioId,Integer solicitudId);
+
+	void rejectSolicitudesCeseTemaCoordinador(String usuarioId,Integer solicitudId,String respuesta);
+
 	List<UsuarioDto> listarProfesoresPorSubareasConMatch(List<Integer> subareaIds);
 	
 	AsignarJuradosResponse asignarJuradosAutomatico(List<Integer> temaIds);

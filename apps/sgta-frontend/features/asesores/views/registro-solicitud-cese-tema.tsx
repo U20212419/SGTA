@@ -77,9 +77,11 @@ export default function RegistrarSolicitudCeseTemaAlumno() {
         setIsLoading(true);
         const { temaActual, asesores, roles, idCreador } =
           await getInformacionTesisPorAlumno(userId);
-        const asesoresConRol = asesores.map((asesor, index) => ({
+        const asesoresList = Array.isArray(asesores) ? asesores : [];
+        const rolesList = Array.isArray(roles) ? roles : [];
+        const asesoresConRol = asesoresList.map((asesor, index) => ({
           ...asesor,
-          rol: roles[index] || null,
+          rol: rolesList[index] || null,
         }));
         setCreadorId(idCreador);
         setTemaActual(temaActual);
@@ -140,7 +142,7 @@ export default function RegistrarSolicitudCeseTemaAlumno() {
         } else {
           setRegistroEstado("success");
           setMensajeRegistro(
-            "Su solicitud ha sido registrada exitosamente. La solicitud debe ser aceptada por la coordinadora.",
+            "Su solicitud ha sido registrada exitosamente. La solicitud debe ser aceptada por el coordinador o responsable de comité.",
           );
         }
 
@@ -196,7 +198,7 @@ export default function RegistrarSolicitudCeseTemaAlumno() {
         if (estadoTema === "inscrito" || estadoTema === "preinscrito") {
           return `¿Estás seguro que deseas dejar el tema "${temaActual?.titulo}"? Nota: El tema está en estado ${temaActual?.estadoTema}, por lo que el cese será procesado inmediatamente.`;
         } else {
-          return `¿Estás seguro que deseas dejar el tema "${temaActual?.titulo}"? La solicitud deberá ser aceptada por la coordinadora.`;
+          return `¿Estás seguro que deseas dejar el tema "${temaActual?.titulo}"? La solicitud deberá ser aceptada por el coordinador / responsable de comité.`;
         }
       case "loading":
         return "Por favor espera mientras procesamos tu solicitud...";

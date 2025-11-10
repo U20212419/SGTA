@@ -46,7 +46,8 @@ export function ObservacionesAlumnoView({ temaId }: ObservacionesAlumnoViewIntef
     const fetchObservaciones = async () => {
       try {
         const res = await axiosInstance.get(
-          "/temas/TodasSolicitudesPendientes?offset=0&limit=100"
+          "/temas/todasObservacionesPendientes",
+          {params: { temaId: temaId }}
         );
         const data: SolicitudApiResponse[] = res.data;
         const observaciones = data
@@ -100,7 +101,7 @@ export function ObservacionesAlumnoView({ temaId }: ObservacionesAlumnoViewIntef
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
-
+      
       {observaciones.length === 0 ? (
         <Alert>
           <AlertTitle>Sin observaciones</AlertTitle>

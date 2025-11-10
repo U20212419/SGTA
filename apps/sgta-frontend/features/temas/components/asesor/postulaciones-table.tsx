@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoTooltip } from "@/components/custom/info-tooltip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
@@ -277,11 +278,29 @@ export function PostulacionesTable() {
           <TableHeader>
             <TableRow>
               <TableHead>Título</TableHead>
-              <TableHead>Área</TableHead>
-              <TableHead>Código(s)</TableHead>
+              <TableHead>
+                <div className="flex items-center gap-1">
+                  Área
+                  <InfoTooltip content="Área de conocimiento relacionada al tema" />
+                </div>
+              </TableHead>
+              <TableHead>
+                <div className="flex items-center gap-1">
+                  Código(s)
+                  <InfoTooltip content="Códigos de los estudiantes" />
+                </div>
+              </TableHead>
               <TableHead>Estudiante(s)</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead>Fecha Límite</TableHead>
+              <TableHead className="flex items-center gap-1">
+                Estado
+                <InfoTooltip content="Estado actual del tema"/>
+              </TableHead>
+              <TableHead>
+                <div className="flex items-center gap-1">
+                  Fecha Límite
+                  <InfoTooltip content="Fecha hasta la que se puede postular al tema" />
+                </div>
+              </TableHead>
               <TableHead className="text-center">Acción</TableHead>
             </TableRow>
           </TableHeader>

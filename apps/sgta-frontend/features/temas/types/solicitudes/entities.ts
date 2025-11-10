@@ -1,6 +1,6 @@
 import { Tema } from "../temas/entidades";
 import { EstadoTemaNombre } from "../temas/enums";
-import { EstadoSolicitud as EstadoSolicitudNombre, TipoSolicitud } from "./enums";
+import { EstadoSolicitud as EstadoSolicitudNombre, StatusSolicitudCambioTema, TipoSolicitud } from "./enums";
 
 export interface SolicitudPendiente {
   id: number;
@@ -122,8 +122,15 @@ export interface SolicitudInscripcionTemaPages {
   current: number;
   totalCounts: number;
 }
+export interface SolicitudCambioTemaPages {
+  pages: Record<number, SolicitudGeneral[]>;
+  current: number;
+  totalCounts: number;
+}
 
 export type SolicitudInscripcionTemasPagesList = Partial<Record<EstadoTemaNombre, SolicitudInscripcionTemaPages>>;
+
+export type SolicitudCambioTemasPagesList = Partial<Record<StatusSolicitudCambioTema, SolicitudCambioTemaPages>>;
 
 export type PagesList = Partial<Record<EstadoTemaNombre, TemasPages>>;
 
@@ -137,7 +144,7 @@ export type SolicitudCambioTemaAction =
   | "Aprobada"
   | "Rechazada"
 
-export type TypeSolicitud = "titulo" | "resumen" | "no-enviar";
+export type TypeSolicitud = "titulo" | "resumen" | "no-enviar" | "titulo y resumen";
 
 export interface TemaSimilar {
   id: number;
@@ -212,7 +219,7 @@ export interface SolicitudGeneral {
   titulo: string;
   descripcion: string;
   tipo_solicitud: SolicitudType;
-  estado_solicitud: SolicitudState;
+  estado_solicitud: StatusSolicitudCambioTema;
   tema_id: number;
   fecha_creacion: string; // formato ISO
   usuarios: User[];

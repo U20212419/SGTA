@@ -50,8 +50,10 @@ public interface SolicitudService {
     RegistroCeseTemaDto registrarSolicitudCeseTema(RegistroCeseTemaDto registroDto, String cognitoId);
 
     List<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaUsuario(String cognitoId, List<String> roles);
+    
+    List<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(String cognitoId, String rolUsuario);
 
-    DetalleSolicitudCeseTema listarDetalleSolicitudCeseTema(Integer idSolicitud);
+    DetalleSolicitudCeseTema listarDetalleSolicitudCeseTema(Integer idSolicitud, String idUsuarioCognito);
 
 	void solicitarDeleteTema(Integer temaId, String cognitoId);
 }

@@ -1,0 +1,1 @@
+export type AccionKeyInscripcionTema = "aprobar" | "rechazar" | "observar" | "eliminar";
