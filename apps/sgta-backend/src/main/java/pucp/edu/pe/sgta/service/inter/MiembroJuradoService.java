@@ -110,4 +110,10 @@ public interface MiembroJuradoService {
         // Jurado - Listar mis solicitudes de postulación
         List<SolicitudJuradoDto> listarMisSolicitudesJurado(String juradoCognito);
 
+        // Verificar límite de jurados por tema
+        ResponseEntity<Map<String, Object>> verificarLimiteJuradosPorTema(String usuarioCognito, Integer temaId);
+
+        // Verificar límite de proyectos por jurado
+        ResponseEntity<Map<String, Object>> verificarLimiteProyectosPorJurado(String usuarioCognito);
+
 }

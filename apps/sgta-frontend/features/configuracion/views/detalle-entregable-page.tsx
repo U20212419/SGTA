@@ -24,10 +24,20 @@ import {
 import { EtapaFormativaXCiclo } from "../dtos/etapa-formativa-x-ciclo";
 import { toast } from "sonner";
 import AppLoading from "@/components/loading/app-loading";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface DetalleEntregablePageProps {
   etapaId: string;
   entregableId: string;
+}
+
+interface PonderacionEntregable {
+  id?: number;
+  rolId: number;
+  rolNombre: string;
+  prioridad: number;
+  peso: number;
 }
 
 const DetalleEntregablePage: React.FC<DetalleEntregablePageProps> = ({
@@ -63,6 +73,94 @@ const DetalleEntregablePage: React.FC<DetalleEntregablePageProps> = ({
   });
 
   const [criterios, setCriterios] = useState<CriterioEntregable[]>([]);
+  const [ponderaciones, setPonderaciones] = useState<PonderacionEntregable[]>([]);
+  const [isSavingPonderaciones, setIsSavingPonderaciones] = useState(false);
+  const [ponderacionError, setPonderacionError] = useState<string | null>(null);
+
+  const totalPonderacion = ponderaciones.reduce(
+    (acumulado, item) => acumulado + (item.peso ?? 0),
+    0,
+  );
+
+  const buildParticipanteLabel = (ponderacion: PonderacionEntregable) => {
+    const nombre = ponderacion.rolNombre || "Participante";
+    if (nombre.toLowerCase() === "jurado") {
+      return ponderacion.prioridad > 0
+        ? `Jurado ${ponderacion.prioridad}`
+        : "Jurado";
+    }
+    return nombre;
+  };
+
+  const handlePesoChange = (index: number, value: string) => {
+    const parsed = Number(value);
+    const sanitized = Number.isFinite(parsed)
+      ? Math.min(Math.max(parsed, 0), 1)
+      : 0;
+
+    setPonderaciones((prev) =>
+      prev.map((ponderacion, idx) =>
+        idx === index
+          ? {
+              ...ponderacion,
+              peso: Number(sanitized.toFixed(4)),
+            }
+          : ponderacion,
+      ),
+    );
+    setPonderacionError(null);
+  };
+
+  const handleGuardarPonderaciones = async () => {
+    setPonderacionError(null);
+    const total = ponderaciones.reduce(
+      (acumulado, item) => acumulado + (item.peso ?? 0),
+      0,
+    );
+
+    if (Math.abs(total - 1) > 0.001) {
+      setPonderacionError(
+        "La suma de las ponderaciones debe ser exactamente 1.00.",
+      );
+      return;
+    }
+
+    setIsSavingPonderaciones(true);
+    try {
+      const payload = ponderaciones.map((item) => ({
+        ...item,
+        peso: Number((item.peso ?? 0).toFixed(4)),
+      }));
+
+      await axiosInstance.put(
+        `/entregable/${entregableId}/ponderaciones`,
+        payload,
+      );
+
+      toast.success("Ponderaciones actualizadas correctamente.");
+
+      const response = await axiosInstance.get(
+        `/entregable/${entregableId}/ponderaciones`,
+      );
+      const data = (response.data ?? []) as PonderacionEntregable[];
+      setPonderaciones(
+        data.map((item) => ({
+          ...item,
+          peso: item.peso ?? 0,
+        })),
+      );
+    } catch (error) {
+      console.error("Error al actualizar las ponderaciones:", error);
+      const message =
+        (error as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message ??
+        "No se pudieron guardar las ponderaciones. Verifique los valores e inténtelo nuevamente.";
+      setPonderacionError(message);
+      toast.error(message);
+    } finally {
+      setIsSavingPonderaciones(false);
+    }
+  };
 
   useEffect(() => {
     const fetchEtapaFormativaXCiclo = async () => {
@@ -108,6 +206,27 @@ const DetalleEntregablePage: React.FC<DetalleEntregablePageProps> = ({
     };
 
     fetchCriterios();
+  }, [entregableId]);
+
+  useEffect(() => {
+    const fetchPonderaciones = async () => {
+      try {
+        const response = await axiosInstance.get(
+          `/entregable/${entregableId}/ponderaciones`,
+        );
+        const data = (response.data ?? []) as PonderacionEntregable[];
+        setPonderaciones(
+          data.map((item) => ({
+            ...item,
+            peso: item.peso ?? 0,
+          })),
+        );
+      } catch (error) {
+        console.error("Error al cargar las ponderaciones:", error);
+      }
+    };
+
+    fetchPonderaciones();
   }, [entregableId]);
 
   const createCriterio = async (nuevoCriterio: CriterioEntregable) => {
@@ -383,6 +502,71 @@ const DetalleEntregablePage: React.FC<DetalleEntregablePageProps> = ({
               <p>{entregable.descripcion}</p>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="mb-6">
+        <CardContent className="space-y-5 p-6">
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h2 className="text-lg font-semibold">Ponderaciones de evaluación</h2>
+              <p className="text-sm text-muted-foreground">
+                Define el peso que tendrá cada participante al calcular la nota final.
+              </p>
+            </div>
+            <Button
+              type="button"
+              onClick={handleGuardarPonderaciones}
+              disabled={isSavingPonderaciones || ponderaciones.length === 0}
+            >
+              {isSavingPonderaciones ? "Guardando..." : "Guardar ponderaciones"}
+            </Button>
+          </div>
+
+          <div className="space-y-4">
+            {ponderaciones.map((ponderacion, index) => {
+              const pesoValue = ponderacion.peso ?? 0;
+              return (
+                <div
+                  key={`${ponderacion.rolId}-${ponderacion.prioridad}`}
+                  className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
+                >
+                  <Label className="text-sm font-medium text-muted-foreground">
+                    {buildParticipanteLabel(ponderacion)}
+                  </Label>
+                  <div className="flex items-center gap-3">
+                    <Input
+                      type="number"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value={pesoValue}
+                      onChange={(event) => handlePesoChange(index, event.target.value)}
+                      className="w-24"
+                    />
+                    <span className="text-sm text-muted-foreground">
+                      {(pesoValue * 100).toFixed(0)}%
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium">Total</span>
+            <span
+              className={`font-semibold ${
+                Math.abs(totalPonderacion - 1) > 0.001 ? "text-destructive" : ""
+              }`}
+            >
+              {totalPonderacion.toFixed(2)}
+            </span>
+          </div>
+
+          {ponderacionError && (
+            <p className="text-sm text-destructive">{ponderacionError}</p>
+          )}
         </CardContent>
       </Card>
 

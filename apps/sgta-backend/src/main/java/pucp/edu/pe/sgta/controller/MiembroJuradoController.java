@@ -449,4 +449,29 @@ public class MiembroJuradoController {
         }
     }
 
+    // Jurado - Verificar límite de jurados por tema
+    @GetMapping("/temas/{temaId}/verificar-limite-jurados")
+    public ResponseEntity<Map<String, Object>> verificarLimiteJuradosPorTema(
+            HttpServletRequest request,
+            @PathVariable Integer temaId) {
+        try {
+            String usuarioCognito = jwtService.extractSubFromRequest(request);
+            return juradoService.verificarLimiteJuradosPorTema(usuarioCognito, temaId);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+    }
+
+    // Jurado - Verificar límite de proyectos por jurado
+    @GetMapping("/verificar-limite-proyectos")
+    public ResponseEntity<Map<String, Object>> verificarLimiteProyectosPorJurado(
+            HttpServletRequest request) {
+        try {
+            String usuarioCognito = jwtService.extractSubFromRequest(request);
+            return juradoService.verificarLimiteProyectosPorJurado(usuarioCognito);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+    }
+
 }
