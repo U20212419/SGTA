@@ -104,4 +104,14 @@ public interface ReporteNotasRepository extends JpaRepository<Tema, Integer> {
         @Param("entregableId") Integer entregableId,
         @Param("temaId") Integer temaId
     );
+
+    /**
+     * Obtiene todas las etapas formativas del sistema
+     */
+    @Query(value = """
+        SELECT etapa_formativa_id, nombre 
+        FROM sgtadb.etapa_formativa
+        ORDER BY etapa_formativa_id ASC
+        """, nativeQuery = true)
+    List<Object[]> findAllEtapasFormativas();
 }

@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pucp.edu.pe.sgta.dto.EtapaFormativaDto;
 import pucp.edu.pe.sgta.dto.ReporteNotasEntregablesDto;
 import pucp.edu.pe.sgta.model.Tema;
 import pucp.edu.pe.sgta.repository.ReporteNotasRepository;
@@ -23,7 +24,7 @@ public class ReporteNotasServiceImpl implements ReporteNotasService {
     @Override
     @Transactional(readOnly = true)
     public List<ReporteNotasEntregablesDto> obtenerReporteNotasPorEtapaYCiclo(
-            Integer etapaFormativaId, 
+            Integer etapaFormativaId,
             String cicloNombre) {        log.info("🔍 Iniciando generación de reporte - EtapaFormativaId: {}, CicloNombre: {}",
                 etapaFormativaId, cicloNombre);
 
@@ -137,6 +138,30 @@ public class ReporteNotasServiceImpl implements ReporteNotasService {
         } catch (Exception e) {
             log.error("❌ Error al generar reporte: {}", e.getMessage(), e);
             throw new RuntimeException("Error al generar reporte de notas", e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<EtapaFormativaDto> obtenerTodasEtapasFormativas() {
+        log.info("🔍 Obteniendo todas las etapas formativas del sistema");
+
+        try {
+            List<Object[]> resultados = reporteNotasRepository.findAllEtapasFormativas();
+            
+            List<EtapaFormativaDto> etapasFormativas = resultados.stream()
+                    .map(row -> EtapaFormativaDto.builder()
+                            .etapaFormativaId((Integer) row[0])
+                            .nombre((String) row[1])
+                            .build())
+                    .toList();
+
+            log.info("✅ Se encontraron {} etapas formativas", etapasFormativas.size());
+            return etapasFormativas;
+
+        } catch (Exception e) {
+            log.error("❌ Error al obtener etapas formativas: {}", e.getMessage(), e);
+            throw new RuntimeException("Error al obtener etapas formativas", e);
         }
     }
 }

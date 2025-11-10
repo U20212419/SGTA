@@ -1,5 +1,6 @@
 package pucp.edu.pe.sgta.service.inter;
 
+import pucp.edu.pe.sgta.dto.EtapaFormativaDto;
 import pucp.edu.pe.sgta.dto.ReporteNotasEntregablesDto;
 import java.util.List;
 
@@ -16,4 +17,11 @@ public interface ReporteNotasService {
             Integer etapaFormativaId,
             String cicloNombre
     );
+
+    /**
+     * Obtiene todas las etapas formativas del sistema
+     * 
+     * @return Lista de etapas formativas con id y nombre
+     */
+    List<EtapaFormativaDto> obtenerTodasEtapasFormativas();
 }

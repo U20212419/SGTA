@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import pucp.edu.pe.sgta.dto.EtapaFormativaDto;
 import pucp.edu.pe.sgta.dto.ReporteNotasEntregablesDto;
 import pucp.edu.pe.sgta.service.inter.ReporteNotasService;
 
@@ -47,6 +48,33 @@ public class ReporteNotasController {
             
         } catch (Exception e) {
             log.error("❌ Error al generar reporte: ", e);
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    /**
+     * Endpoint para obtener todas las etapas formativas del sistema.
+     * 
+     * @return Lista de etapas formativas con id y nombre
+     */
+    @GetMapping("/etapas-formativas")
+    public ResponseEntity<List<EtapaFormativaDto>> obtenerEtapasFormativas() {
+        
+        log.info("📚 Solicitando todas las etapas formativas");
+        
+        try {
+            List<EtapaFormativaDto> etapasFormativas = reporteNotasService.obtenerTodasEtapasFormativas();
+            
+            if (etapasFormativas.isEmpty()) {
+                log.warn("⚠️ No se encontraron etapas formativas en el sistema");
+                return ResponseEntity.noContent().build();
+            }
+            
+            log.info("✅ Se encontraron {} etapas formativas", etapasFormativas.size());
+            return ResponseEntity.ok(etapasFormativas);
+            
+        } catch (Exception e) {
+            log.error("❌ Error al obtener etapas formativas: ", e);
             return ResponseEntity.internalServerError().build();
         }
     }
