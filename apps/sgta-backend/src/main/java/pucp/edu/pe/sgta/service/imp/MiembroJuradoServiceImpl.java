@@ -2359,6 +2359,7 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
         }
 
         @Override
+        @Transactional
         public List<SolicitudPostulacionJuradoDto> listarSolicitudesPostulacionJurado(String coordinadorCognito) {
                 // Obtener el usuario coordinador
                 UsuarioDto coordinadorDto = usuarioService.findByCognitoId(coordinadorCognito);
@@ -2373,9 +2374,73 @@ public class MiembroJuradoServiceImpl implements MiembroJuradoService {
                         .findByNombre("Postulación de Jurado")
                         .orElseThrow(() -> new RuntimeException("Tipo de solicitud 'Postulación de Jurado' no encontrado"));
 
+                // Obtener el estado PENDIENTE
+                EstadoSolicitud estadoPendiente = estadoSolicitudRepository
+                        .findByNombre("PENDIENTE")
+                        .orElseThrow(() -> new RuntimeException("Estado 'PENDIENTE' no encontrado"));
+
+                // Obtener el estado INVALIDADA
+                EstadoSolicitud estadoInvalidada = estadoSolicitudRepository
+                        .findById(7) // estado_solicitud_id = 7
+                        .orElseThrow(() -> new RuntimeException("Estado 'INVALIDADA' no encontrado"));
+
                 // Obtener todas las solicitudes de este tipo que estén activas
                 List<Solicitud> solicitudes = solicitudRepository
                         .findByTipoSolicitudAndActivoTrue(tipoPostulacion);
+
+                // INVALIDAR solicitudes pendientes de jurados que alcanzaron su límite
+                for (Solicitud solicitud : solicitudes) {
+                        // Solo procesar solicitudes pendientes
+                        if (solicitud.getEstadoSolicitud() != null && 
+                            solicitud.getEstadoSolicitud().getId().equals(estadoPendiente.getId()) &&
+                            solicitud.getUsuarioCreadorId() != null) {
+                                
+                                try {
+                                        // Obtener el usuario solicitante
+                                        Optional<Usuario> solicitanteOpt = usuarioRepository.findById(solicitud.getUsuarioCreadorId());
+                                        if (solicitanteOpt.isPresent()) {
+                                                Usuario solicitante = solicitanteOpt.get();
+                                                
+                                                // Obtener la carrera del usuario
+                                                Optional<UsuarioXCarrera> usuarioCarreraOpt = usuarioXCarreraRepository
+                                                        .findByUsuarioIdAndActivoTrue(solicitante.getId())
+                                                        .stream()
+                                                        .findFirst();
+                                                
+                                                if (usuarioCarreraOpt.isPresent()) {
+                                                        Integer carreraId = usuarioCarreraOpt.get().getCarrera().getId();
+                                                        
+                                                        // Verificar límite de proyectos del jurado
+                                                        String sql = "SELECT * FROM sgtadb.verificar_limite_proyectos_x_jurado(:usuarioCarrera, :juradoId)";
+                                                        
+                                                        @SuppressWarnings("unchecked")
+                                                        List<Object[]> resultados = entityManager.createNativeQuery(sql)
+                                                                .setParameter("usuarioCarrera", carreraId)
+                                                                .setParameter("juradoId", solicitante.getId())
+                                                                .getResultList();
+                                                        
+                                                        if (!resultados.isEmpty()) {
+                                                                Object[] row = resultados.get(0);
+                                                                Boolean puedePostular = (Boolean) row[0];
+                                                                
+                                                                // Si NO puede postular, invalidar la solicitud
+                                                                if (!puedePostular) {
+                                                                        solicitud.setEstadoSolicitud(estadoInvalidada);
+                                                                        solicitudRepository.save(solicitud);
+                                                                        
+                                                                        logger.info("Solicitud {} invalidada automáticamente - Jurado {} alcanzó límite de proyectos", 
+                                                                                solicitud.getId(), solicitante.getId());
+                                                                }
+                                                        }
+                                                }
+                                        }
+                                } catch (Exception e) {
+                                        logger.error("Error al verificar límite de proyectos para solicitud {}: {}", 
+                                                solicitud.getId(), e.getMessage());
+                                        // Continuar con las demás solicitudes en caso de error
+                                }
+                        }
+                }
 
                 // Mapear a DTO
                 return solicitudes.stream()
