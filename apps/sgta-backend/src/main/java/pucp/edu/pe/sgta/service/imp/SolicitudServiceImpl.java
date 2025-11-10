@@ -1274,13 +1274,35 @@ public class SolicitudServiceImpl implements SolicitudService {
         // Necesitamos la solicitud para obtener el tema
         Solicitud solicitud = solicitudRepository.findById(idSolicitud)
                 .orElse(null); // Esto no debería ser null si la validación `existsSolicitudByIdAndEstadoSolicitud_Nombre` pasó
-        String temaTitulo = (solicitud != null && solicitud.getTema() != null) ? solicitud.getTema().getTitulo() : "sin título";
+        //String temaTitulo = (solicitud != null && solicitud.getTema() != null) ? solicitud.getTema().getTitulo() : "sin título";
+        String temaTitulo = "sin titulo";
+        Tema tema = (solicitud != null) ? solicitud.getTema() : null;
+        if(tema != null){
+            temaTitulo = tema.getTitulo();
+            String temaResumen = tema.getResumen();
+            String descripcionCambio = "Cambio de asesor";
+            
+            List<Object[]> queryResult = solicitudRepository.listarDetalleSolicitudCambioAsesor(idSolicitud);
+            if (!queryResult.isEmpty()){
+                Object[] result = queryResult.get(0);
+                int idAsesorActual = (int) result[7];
+                UsuarioSolicitudCambioAsesorDto asesorActual = getUsuarioSolicitudFromId(idAsesorActual, idSolicitud, RolSolicitudEnum.ASESOR_ACTUAL);
+                int idAsesorEntrada = (int) result[8];
+                UsuarioSolicitudCambioAsesorDto asesorEntrada = getUsuarioSolicitudFromId(idAsesorEntrada, idSolicitud , RolSolicitudEnum.ASESOR_ENTRADA);
+                String nombreAsesorActual = asesorActual.getNombres();
+                String nombreAsesorEntrada = asesorEntrada.getNombres();
+                descripcionCambio = String.format("Cambio de asesor: '%s' -> '%s'", nombreAsesorActual, nombreAsesorEntrada);
+            }
+            
+            temaServiceImpl.saveHistorialTemaChange(tema, temaTitulo, temaResumen, descripcionCambio);
+        }
 
         historialAccionService.registrarAccion(
             idCognito,
             String.format("Coordinador %s la solicitud de cambio de asesor (ID: %d) para el tema '%s' con comentario: '%s'.",
                 accionString, idSolicitud, temaTitulo, comentario)
         );
+                
         // --- FIN AUDITORÍA ---
     }
 

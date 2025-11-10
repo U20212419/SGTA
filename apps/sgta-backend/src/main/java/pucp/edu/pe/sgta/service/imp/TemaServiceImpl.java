@@ -210,7 +210,7 @@ public class TemaServiceImpl implements TemaService {
 
 	
 
-	private void saveHistorialTemaChange(Tema tema, String titulo, String resumen, String description) {
+	public void saveHistorialTemaChange(Tema tema, String titulo, String resumen, String description) {
 		HistorialTemaDto historialTemaDto = new HistorialTemaDto();
 		historialTemaDto.setId(null);
 		historialTemaDto.setTitulo(titulo);
