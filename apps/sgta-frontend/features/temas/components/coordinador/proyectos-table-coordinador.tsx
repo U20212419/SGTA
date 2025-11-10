@@ -153,6 +153,9 @@ export function ProyectosTableCoordinador({
     // salia un error porque buscaba tema.coasesores?.[0].nombres y trataba de acceder nombres vacios
     tableContent = filtrados.map((tema) => (
       <TableRow key={tema.id}>
+        <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
+          {tema.codigo}
+        </TableCell>
         <TableCell className="font-medium min-w-[200px] max-w-[300px] truncate">
           {tema.titulo}
         </TableCell>
@@ -219,6 +222,12 @@ export function ProyectosTableCoordinador({
           <Table className="min-w-full">
           <TableHeader>
             <TableRow>
+              <TableHead className="min-w-[100px] max-w-[200px]">
+                <div className="flex items-center">
+                  Código
+                  <InfoTooltip content="Código asignado al tema"/>
+                </div>
+              </TableHead>
               <TableHead className="min-w-[200px] max-w-[300px]">Título</TableHead>
               <TableHead className="min-w-[150px] max-w-[200px]">
                 <div className="flex items-center gap-1">

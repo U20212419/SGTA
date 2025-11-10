@@ -173,6 +173,9 @@ export default function ThesisTopicManagement() {
     } else {
       tableBodyContent = filtrados.map((tema) => (
         <TableRow key={tema.id}>
+          <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
+            {tema.codigo}
+          </TableCell>
           <TableCell className="font-medium min-w-[200px] max-w-[300px] truncate" title={tema.titulo}>
             {tema.titulo}
           </TableCell>
@@ -232,6 +235,12 @@ export default function ThesisTopicManagement() {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="min-w-[100px] max-w-[200px]">
+                <div className="flex items-center">
+                  Código
+                  <InfoTooltip content="Código asignado al tema"/>
+                </div>
+              </TableHead>
               <TableHead>Título</TableHead>
               <TableHead className="flex items-center">
                 Área

@@ -100,6 +100,9 @@ export function TemasTable({
   } else {
     tableBodyContent = temasData.map((tema) => (
       <TableRow key={tema.id}>
+        <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
+          {tema.codigo}
+        </TableCell>
         {/* Title */}
         <TableCell className="font-medium max-w-xs truncate">
           {tema.titulo}
@@ -258,6 +261,12 @@ export function TemasTable({
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="min-w-[100px] max-w-[200px]">
+                <div className="flex items-center">
+                  Código
+                  <InfoTooltip content="Código asignado al tema"/>
+                </div>
+              </TableHead>
               <TableHead>Título</TableHead>
               <TableHead>
                 <div className="flex items-center gap-1">
