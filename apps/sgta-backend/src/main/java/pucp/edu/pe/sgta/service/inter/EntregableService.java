@@ -2,8 +2,8 @@ package pucp.edu.pe.sgta.service.inter;
 
 import pucp.edu.pe.sgta.dto.EntregableAlumnoDto;
 import pucp.edu.pe.sgta.dto.EntregableDto;
-import pucp.edu.pe.sgta.dto.EntregableSubidoDto;
 import pucp.edu.pe.sgta.dto.EntregableXTemaDto;
+import pucp.edu.pe.sgta.dto.EntregablePonderacionDto;
 
 import java.util.List;
 
@@ -18,4 +18,11 @@ public interface EntregableService {
     List<EntregableAlumnoDto> listarEntregablesPorAlumno(String alumnoId);
     EntregableAlumnoDto obtenerDetalleXTema(Integer entregableId, Integer temaId);
     void marcarComoCorregido(Integer revisionId); // Marca el entregable como corregido basado en el ID de revisión
+    List<EntregablePonderacionDto> obtenerPonderaciones(Integer entregableId);
+
+    void actualizarPonderaciones(
+        Integer entregableId,
+        List<EntregablePonderacionDto> ponderaciones,
+        String cognitoId
+    );
 }
