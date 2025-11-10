@@ -1,17 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import AppLoading from "@/components/loading/app-loading";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -20,6 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -27,14 +19,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import axiosInstance from "@/lib/axios/axios-instance";
+import { AlertTriangle, ArrowLeft, ArrowLeftRight, ArrowUpDown, Pencil, Search, UserX, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUpDown, Search, X, Pencil, UserX, ArrowLeftRight } from "lucide-react";
-import { AlumnoXSalon } from "../dtos/alumno-x-salon";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import AppLoading from "@/components/loading/app-loading";
-import { Badge } from "@/components/ui/badge";
+import { AlumnoXSalon } from "../dtos/alumno-x-salon";
 
 interface VisualizacionSalonesPageProps {
   cursoId: number;
@@ -830,150 +828,91 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
 
       {/* Modal de Advertencia - Desasignar Revisor */}
       <Dialog open={modalDesasignarRevisorAbierto} onOpenChange={() => {}}>
-        <DialogContent 
-          className="sm:max-w-[500px] border-2 border-yellow-500"
-          onInteractOutside={(e) => e.preventDefault()}
-          onEscapeKeyDown={(e) => e.preventDefault()}
-          hideCloseButton
-        >
-          <DialogHeader>
-            <DialogTitle className="text-yellow-700 text-lg font-bold flex items-center gap-2">
-              <span className="text-2xl">⚠️</span>
-              Advertencia - Desasignar Revisor
-            </DialogTitle>
-          </DialogHeader>
-          
-          <div className="space-y-4 py-4">
-            <div className="p-4 bg-yellow-50 border border-yellow-300 rounded-md">
-              <p className="text-sm text-yellow-900 mb-2">
-                Estás a punto de desasignar a:
-              </p>
-              <p className="text-sm font-bold text-yellow-900">
-                {revisorSeleccionado?.nombreCompleto}
-              </p>
-            </div>
+      <DialogContent
+        className="sm:max-w-[420px]"
+        onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
+        hideCloseButton
+      >
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-amber-700">
+            <AlertTriangle className="h-5 w-5" />
+            Desasignar revisor
+          </DialogTitle>
+          <DialogDescription>
+            Vas a desasignar a <strong>{revisorSeleccionado?.nombreCompleto}</strong>.
+          </DialogDescription>
+        </DialogHeader>
 
-            <div className="p-4 bg-red-50 border border-red-300 rounded-md">
-              <div className="flex items-start gap-3">
-                <div className="flex-shrink-0 w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
-                  <span className="text-xl">🚫</span>
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-red-900 mb-2">
-                    IMPORTANTE:
-                  </p>
-                  <ul className="text-sm text-red-800 space-y-1 list-disc list-inside">
-                    <li>Esta acción es <strong>irreversible</strong></li>
-                    <li>El revisor <strong>NO debe tener alumnos asignados</strong> para poder ser retirado</li>
-                    <li>Si tiene alumnos asignados, la operación será rechazada</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
+        <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
+          <p className="text-sm text-amber-900">
+            Esta acción es irreversible. El revisor no debe tener alumnos asignados; de lo
+            contrario, la operación será rechazada.
+          </p>
+        </div>
 
-            <p className="text-sm text-gray-700">
-              ¿Deseas continuar con la desasignación del revisor?
-            </p>
-          </div>
-
-          <DialogFooter className="gap-3">
-            <Button 
-              variant="outline" 
-              onClick={cerrarModalesRevisor}
-              className="border-2"
-            >
-              Cancelar
-            </Button>
-            <Button 
-              onClick={continuarDesasignacion}
-              className="bg-yellow-600 hover:bg-yellow-700 text-white font-semibold"
-            >
-              Continuar
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={cerrarModalesRevisor}>Cancelar</Button>
+          <Button className="bg-amber-600 hover:bg-amber-700 text-white" onClick={continuarDesasignacion}>
+            Continuar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
 
       {/* Modal de Confirmación Final - Desasignar Revisor */}
       <Dialog open={modalConfirmacionRevisorAbierto} onOpenChange={() => {}}>
-        <DialogContent 
-          className="sm:max-w-[450px] border-4 border-red-600"
+        <DialogContent
+          className="sm:max-w-[420px]"
           onInteractOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => e.preventDefault()}
           hideCloseButton
         >
           <DialogHeader>
-            <DialogTitle className="text-red-700 text-xl font-bold flex items-center gap-2">
-              <span className="text-3xl">🛑</span>
-              CONFIRMACIÓN FINAL
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-amber-700" />
+              Confirmar desasignación
             </DialogTitle>
+            <DialogDescription>
+              Se desasignará a <strong>{revisorSeleccionado?.nombreCompleto}</strong>. Esta acción no se puede deshacer.
+            </DialogDescription>
           </DialogHeader>
-          
-          <div className="space-y-4 py-4">
-            <div className="p-4 bg-red-100 border-2 border-red-500 rounded-md">
-              <p className="text-sm text-red-900 font-bold mb-2">
-                Última oportunidad para cancelar
-              </p>
-              <p className="text-sm text-red-800">
-                Vas a desasignar permanentemente a:
-              </p>
-              <p className="text-base font-bold text-red-900 mt-2">
-                {revisorSeleccionado?.nombreCompleto}
-              </p>
-            </div>
 
-            <div className="p-3 bg-gray-100 border border-gray-300 rounded-md">
-              <p className="text-sm text-gray-800 font-medium">
-                Esta acción NO se puede deshacer. El revisor será removido del curso inmediatamente.
-              </p>
-            </div>
-
-            <p className="text-sm text-gray-900 font-bold text-center">
-              ¿Confirmas que deseas proceder?
-            </p>
-          </div>
-
-          <DialogFooter className="gap-3">
-            <Button 
-              variant="outline" 
-              onClick={cerrarModalesRevisor}
-              className="border-2 border-gray-400 font-semibold"
-            >
-              No, cancelar
-            </Button>
-            <Button 
-              onClick={confirmarDesasignacionRevisor}
-              className="bg-red-700 hover:bg-red-800 text-white font-bold"
-            >
-              Sí, desasignar definitivamente
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={cerrarModalesRevisor}>Volver</Button>
+            <Button variant="destructive" onClick={confirmarDesasignacionRevisor}>
+              Desasignar revisor
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
+
       {/* Modal de Cambiar Revisor */}
       <Dialog open={modalCambiarRevisorAbierto} onOpenChange={() => {}}>
-        <DialogContent 
-          className="max-w-4xl"
+        <DialogContent
+          className="w-[95vw] sm:max-w-[95vw] md:max-w-3xl p-0 max-h-[85vh] flex flex-col"
           onInteractOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => e.preventDefault()}
           hideCloseButton
         >
-          <DialogHeader>
-            <DialogTitle className="text-lg font-bold">
-              Cambiar Revisor
-            </DialogTitle>
-            <DialogDescription>
-              Revisor actual: <span className="font-semibold">{revisorACambiar?.nombreCompleto}</span>
-              <br />
-              <span className="text-xs text-muted-foreground">
-                Solo se muestran revisores sin salón asignado en este curso
-              </span>
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="space-y-4 py-4">
-            {/* Buscador de revisores */}
+          {/* Header fijo */}
+          <div className="px-4 sm:px-6 pt-5 pb-3 border-b">
+            <DialogHeader className="p-0">
+              <DialogTitle className="text-lg font-bold">Cambiar Revisor</DialogTitle>
+              <DialogDescription className="mt-1">
+                Revisor actual: <span className="font-semibold">{revisorACambiar?.nombreCompleto}</span>
+                <br />
+                <span className="text-xs text-muted-foreground">
+                  Solo se muestran revisores sin salón asignado en este curso
+                </span>
+              </DialogDescription>
+            </DialogHeader>
+          </div>
+
+          {/* Body scrollable */}
+          <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
+            {/* Buscador */}
             <div className="space-y-2">
               <Label>Buscar nuevo revisor:</Label>
               <Input
@@ -984,7 +923,7 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
               />
             </div>
 
-            {/* Tabla de revisores disponibles */}
+            {/* Tabla responsive */}
             <div className="border rounded-lg overflow-hidden">
               {loadingRevisores ? (
                 <div className="flex justify-center py-8">
@@ -992,29 +931,29 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
                 </div>
               ) : (
                 <>
-                  <div className="max-h-96 overflow-y-auto">
-                    <Table>
+                  <div className="max-h-[50vh] overflow-y-auto overflow-x-auto">
+                    <Table className="min-w-[720px]">
                       <TableHeader className="sticky top-0 bg-white z-10">
                         <TableRow>
                           <TableHead className="w-12"></TableHead>
                           <TableHead className="w-32">Código PUCP</TableHead>
                           <TableHead>Nombre Completo</TableHead>
-                          <TableHead>Correo</TableHead>
-                          <TableHead className="w-24">Rol</TableHead>
+                          <TableHead className="hidden md:table-cell">Correo</TableHead>
+                          <TableHead className="w-24 hidden sm:table-cell">Rol</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {revisoresFiltrados.length === 0 ? (
                           <TableRow>
                             <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                              {filtroRevisores.trim() 
+                              {filtroRevisores.trim()
                                 ? 'No se encontraron revisores con ese criterio de búsqueda.'
                                 : 'No hay revisores disponibles sin salón asignado en este curso.'}
                             </TableCell>
                           </TableRow>
                         ) : (
                           revisoresFiltrados.map((revisor) => (
-                            <TableRow 
+                            <TableRow
                               key={revisor.id}
                               className="cursor-pointer hover:bg-blue-50"
                               onClick={() => setNuevoRevisorId(revisor.id.toString())}
@@ -1027,27 +966,22 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
                                   checked={nuevoRevisorId === revisor.id.toString()}
                                   onChange={() => setNuevoRevisorId(revisor.id.toString())}
                                   className="h-4 w-4"
+                                  aria-label={`Seleccionar a ${revisor.nombres} ${revisor.primerApellido}`}
                                 />
                               </TableCell>
-                              <TableCell className="font-mono text-sm">
-                                {revisor.codigoPucp}
-                              </TableCell>
+                              <TableCell className="font-mono text-sm">{revisor.codigoPucp}</TableCell>
                               <TableCell>
                                 {revisor.nombres} {revisor.primerApellido} {revisor.segundoApellido}
                               </TableCell>
-                              <TableCell className="text-sm">
-                                {revisor.correoElectronico}
-                              </TableCell>
-                              <TableCell className="text-sm">
-                                {revisor.rolNombre}
-                              </TableCell>
+                              <TableCell className="text-sm hidden md:table-cell">{revisor.correoElectronico}</TableCell>
+                              <TableCell className="text-sm hidden sm:table-cell">{revisor.rolNombre}</TableCell>
                             </TableRow>
                           ))
                         )}
                       </TableBody>
                     </Table>
                   </div>
-                  
+
                   {revisoresFiltrados.length > 0 && (
                     <div className="px-4 py-2 bg-gray-50 border-t text-xs text-muted-foreground">
                       Mostrando {revisoresFiltrados.length} revisor(es)
@@ -1057,31 +991,29 @@ const VisualizacionSalonesPage: React.FC<VisualizacionSalonesPageProps> = ({ cur
               )}
             </div>
 
-            {/* Advertencia */}
-            <div className="p-3 bg-yellow-50 border border-yellow-300 rounded-md">
-              <p className="text-sm text-yellow-900">
-                <strong>Nota:</strong> Al cambiar el revisor, todos los alumnos permanecerán asignados al salón. El nuevo revisor asumirá la responsabilidad del grupo.
+            {/* Nota */}
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-md">
+              <p className="text-sm text-amber-900">
+                <strong>Nota:</strong> Al cambiar el revisor, todos los alumnos permanecerán asignados al salón. El nuevo
+                revisor asumirá la responsabilidad del grupo.
               </p>
             </div>
           </div>
 
-          <DialogFooter className="gap-3">
-            <Button 
-              variant="outline" 
-              onClick={cerrarModalCambiarRevisor}
-            >
-              Cancelar
-            </Button>
-            <Button 
+          {/* Footer fijo */}
+          <div className="px-4 sm:px-6 py-3 border-t flex justify-end gap-2">
+            <Button variant="outline" onClick={cerrarModalCambiarRevisor}>Cancelar</Button>
+            <Button
               onClick={confirmarCambioRevisor}
               disabled={!nuevoRevisorId}
               className="bg-blue-600 hover:bg-blue-700 text-white"
             >
               Confirmar Cambio
             </Button>
-          </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
+
     </div>
   );
 };
