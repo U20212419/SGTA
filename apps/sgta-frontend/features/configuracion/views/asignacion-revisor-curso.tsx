@@ -34,6 +34,11 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { TooltipWrapper } from "@/components/ui/tooltip-wrapper";
+import { Copy } from "lucide-react";
+import { ArrowRightCircle } from "lucide-react";
+
+
 
 const AsignacionRevisorCursoPage: React.FC = () => {
   const [loadingEtapas, setLoadingEtapas] = useState(true);
@@ -388,31 +393,75 @@ const AsignacionRevisorCursoPage: React.FC = () => {
 
   return (
     <div className="w-full px-6 py-6">
-      <div className="flex items-center mb-6 justify-between">
-        <div className="flex items-center">
+        <div className="mb-2">
           <Button
             id="btnBack"
             variant="ghost"
-            size="icon"
-            className="mr-2"
+            size="sm"
+            className="p-0 h-auto text-sm text-gray-500 hover:text-gray-700 transition-colors flex items-center gap-1"
             onClick={() => router.back()}
           >
             <ArrowLeft className="h-5 w-5" />
+            Volver
           </Button>
-          <h1 className="text-xl font-semibold">
+        </div>
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold tracking-tight mb-2">
             Asignación de revisores a cursos
           </h1>
+          <p className="text-muted-foreground">
+            Asigna revisores a los cursos activos y organiza su distribución en salones.
+          </p>
         </div>
-        <Button
-          className="bg-[#042354] text-white"
-          disabled={
-            !cursoSeleccionado || revisoresSeleccionados.length === 0 || loading
-          }
-          onClick={handleAsignarClick}
-        >
-          {loading ? "Asignando..." : "Asignar revisores"}
-        </Button>
-      </div>
+
+
+      <Card className="mb-6 bg-blue-50 border border-blue-200">
+        <CardContent className="py-3">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 md:gap-8">
+            <div className="flex items-center gap-2 w-full md:w-auto">
+              <span className="font-medium text-blue-900">Curso:</span>
+              <span className="text-sm text-muted-foreground">
+                {cursoSeleccionado
+                  ? `${cursoSeleccionado.etapaFormativaNombre} (${cursoSeleccionado.cicloNombre})`
+                  : "Ninguno seleccionado"}
+              </span>
+            </div>
+
+            <ArrowRightCircle className="text-blue-400 hidden md:block" />
+
+            <div className="flex items-center gap-2 w-full md:w-auto">
+              <span className="font-medium text-blue-900">Revisores:</span>
+              <span className="text-sm text-muted-foreground">
+                {revisoresSeleccionados.length > 0
+                  ? `${revisoresSeleccionados.length} seleccionado(s)`
+                  : "Ninguno seleccionado"}
+              </span>
+            </div>
+
+            <ArrowRightCircle className="text-blue-400 hidden md:block" />
+
+            <div className="w-full md:w-auto">
+                <TooltipWrapper
+                  content={
+                    !cursoSeleccionado
+                      ? "Selecciona un curso para activar"
+                      : revisoresSeleccionados.length === 0
+                      ? "Selecciona al menos un revisor"
+                      : "Asignar revisores"
+                  }
+                >
+                  <Button
+                    className="bg-[#042354] text-white"
+                    disabled={!cursoSeleccionado || revisoresSeleccionados.length === 0 || loading}
+                    onClick={handleAsignarClick}
+                  >
+                    {loading ? "Asignando..." : "Asignar revisores"}
+                  </Button>
+                </TooltipWrapper>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Label Selecciona un curso */}
       <div className="mb-2">
@@ -468,12 +517,14 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                         className={todosSalonesActivos ? "bg-gray-50 opacity-60" : ""}
                       >
                         <TableCell className="w-12">
-                          <Checkbox
-                            checked={cursoSeleccionado?.id === curso.id}
-                            onCheckedChange={() => handleSelectCurso(curso)}
-                            disabled={todosSalonesActivos}
-                            aria-label={`Seleccionar curso ${curso.etapaFormativaNombre} (${curso.cicloNombre})`}
-                          />
+                          <TooltipWrapper content="Selecciona este curso para asignar revisores">
+                            <Checkbox
+                              checked={cursoSeleccionado?.id === curso.id}
+                              onCheckedChange={() => handleSelectCurso(curso)}
+                              disabled={todosSalonesActivos}
+                              aria-label={`Seleccionar curso ${curso.etapaFormativaNombre} (${curso.cicloNombre})`}
+                            />
+                          </TooltipWrapper>
                         </TableCell>
                         <TableCell className="text-left">
                           {curso.etapaFormativaNombre}
@@ -528,25 +579,29 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                         </TableCell>
                         <TableCell className="text-center">
                           {todosSalonesActivos ? (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => handleVerSalones(curso)}
-                              aria-label={`Ver salones de ${curso.etapaFormativaNombre}`}
-                            >
-                              <Eye className="h-4 w-4 text-blue-600" />
-                            </Button>
+                            <TooltipWrapper content="Visualizar distribución de salones">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => handleVerSalones(curso)}
+                                aria-label={`Ver salones de ${curso.etapaFormativaNombre}`}
+                              >
+                                <Eye className="h-4 w-4 text-blue-600" />
+                              </Button>
+                            </TooltipWrapper>
                           ) : revisoresCurso.length > 0 ? (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => handleOpenGestionSalones(curso)}
-                              aria-label={`Gestionar salón para ${curso.etapaFormativaNombre}`}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
+                            <TooltipWrapper content="Asignar salones a los alumnos de este curso">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => handleOpenGestionSalones(curso)}
+                                aria-label={`Gestionar salón para ${curso.etapaFormativaNombre}`}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            </TooltipWrapper>
                           ) : (
                             <span className="text-muted-foreground text-xs">-</span>
                           )}
@@ -560,6 +615,7 @@ const AsignacionRevisorCursoPage: React.FC = () => {
           </div>
         </CardContent>
       </Card>
+
 
       {/* Input para filtrar revisores */}
       <div className="mb-2 flex items-center gap-2">
@@ -615,21 +671,37 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                   revisoresFiltrados.map((revisor) => (
                     <TableRow key={revisor.id}>
                       <TableCell className="w-12">
-                        <Checkbox
-                          checked={revisoresSeleccionados?.some(
-                            (t) => t.id === revisor.id,
-                          )}
-                          onCheckedChange={(checked) =>
-                            handleRevisorCheckbox(revisor, !!checked)
-                          }
-                          aria-label={`Seleccionar revisor ${revisor.nombres} ${revisor.primerApellido}`}
-                        />
+                        <TooltipWrapper content={`Seleccionar revisor: ${revisor.nombres} ${revisor.primerApellido}`}>
+                          <Checkbox
+                            checked={revisoresSeleccionados?.some(
+                              (t) => t.id === revisor.id,
+                            )}
+                            onCheckedChange={(checked) =>
+                              handleRevisorCheckbox(revisor, !!checked)
+                            }
+                            aria-label={`Seleccionar revisor ${revisor.nombres} ${revisor.primerApellido}`}
+                          />
+                        </TooltipWrapper>
                       </TableCell>
                       <TableCell className="w-28">{revisor.codigoPucp}</TableCell>
                       <TableCell className="truncate max-w-[120px]">{revisor.nombres}</TableCell>
                       <TableCell className="truncate max-w-[120px]">{revisor.primerApellido}</TableCell>
                       <TableCell className="truncate max-w-[120px]">{revisor.segundoApellido}</TableCell>
-                      <TableCell className="truncate max-w-[200px]">{revisor.correoElectronico}</TableCell>
+                      <TableCell className="max-w-[200px] truncate">
+                        <div className="flex items-center gap-2">
+                          <span className="truncate">{revisor.correoElectronico}</span>
+                          <button
+                            onClick={() => {
+                              navigator.clipboard.writeText(revisor.correoElectronico);
+                              toast.success("Correo copiado");
+                            }}
+                            className="text-muted-foreground hover:text-primary transition-colors"
+                            title="Copiar correo"
+                          >
+                            <Copy className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </TableCell>
                       <TableCell className="w-24">{revisor.rolNombre}</TableCell>
                       <TableCell className="truncate max-w-[150px]">{revisor.carreraNombre}</TableCell>
                     </TableRow>
@@ -653,9 +725,6 @@ const AsignacionRevisorCursoPage: React.FC = () => {
               {cursoSeleccionado?.cicloNombre})
             </b>
             ?<br />
-            <span className="text-red-600 font-semibold">
-              Esta acción no se puede revertir.
-            </span>
           </div>
           <DialogFooter>
             <Button
@@ -789,8 +858,10 @@ const AsignacionRevisorCursoPage: React.FC = () => {
                               <TableCell className="font-mono text-xs border-r border-blue-100 bg-blue-50/30 py-1.5">
                                 {alumno.codigoPucp}
                               </TableCell>
-                              <TableCell className="border-r border-blue-100 text-xs py-1.5">
-                                {alumno.apellidos}, {alumno.nombres}
+                              <TableCell className="border-r border-blue-100 text-xs py-1.5 max-w-[180px] truncate whitespace-nowrap cursor-default">
+                                <TooltipWrapper content={`${alumno.apellidos}, ${alumno.nombres}`}>
+                                  <span>{alumno.apellidos}, {alumno.nombres}</span>
+                                </TooltipWrapper>
                               </TableCell>
                               {cursoParaGestionSalones &&
                                 revisoresAsignados
