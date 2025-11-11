@@ -15,39 +15,49 @@ export const statusToBadgeStyle = (status: "Aprobado" | "Observado" | "Desaproba
 }
 
 export const exportToCSV = (
-  data: Array<{ student: string; code: string; topic: string; advisor: string; grades: Record<string, number | null> }>,
-  deliverables: Array<{ key: string; label: string; weight: number }>,
-  stage: string,
-  semester: string,
+  students: Array<{ 
+    student: string; 
+    topic: string; 
+    advisor: string; 
+    grades: Record<number, number | null>; 
+  }>,
+  deliverables: Array<{ id: number; nombre: string }>,
+  etapaLabel: string,
+  cicloNombre: string,
 ) => {
-  const headers = ["Tema", "Asesor", "Estudiante", ...deliverables.map((d) => d.label)]
-  const rows = data.map((row) => [
+  // Encabezados del CSV
+  const headers = ["Tema", "Asesor", "Estudiante", ...deliverables.map((d) => d.nombre)];
+
+  // Filas de datos
+  const rows = students.map((row) => [
     row.topic,
     row.advisor,
     row.student,
     ...deliverables.map((d) => {
-      const grade = row.grades[d.key]
-      return grade !== null ? grade.toFixed(1) : "—"
+      const grade = row.grades[d.id];
+      return grade !== null && grade !== undefined ? grade.toFixed(1) : "—";
     }),
-  ])
+  ]);
 
+  // Construcción del CSV
   const csv = [
-    `Notas de Entregables - ${stage}`,
-    `Ciclo: ${semester}`,
+    `Notas de Entregables - ${etapaLabel}`,
+    `Ciclo: ${cicloNombre}`,
     `Fecha de exportación: ${new Date().toLocaleString("es-ES")}`,
     "",
     headers.join(","),
     ...rows.map((row) => row.map((cell) => `"${cell}"`).join(",")),
-  ].join("\n")
+  ].join("\n");
 
+  // Crear blob y descargar
+  const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  link.setAttribute("href", url);
+  link.setAttribute("download", `notas-entregables-${etapaLabel}-${cicloNombre}.csv`);
+  link.style.visibility = "hidden";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+};
 
-  const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" })
-  const link = document.createElement("a")
-  const url = URL.createObjectURL(blob)
-  link.setAttribute("href", url)
-  link.setAttribute("download", `notas-entregables-${stage}-${semester}.csv`)
-  link.style.visibility = "hidden"
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-}

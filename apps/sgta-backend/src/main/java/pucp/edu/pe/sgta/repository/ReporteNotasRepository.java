@@ -109,7 +109,7 @@ public interface ReporteNotasRepository extends JpaRepository<Tema, Integer> {
      * Obtiene todas las etapas formativas del sistema
      */
     @Query(value = """
-        SELECT etapa_formativa_id, nombre 
+        SELECT etapa_formativa_id AS id, nombre
         FROM sgtadb.etapa_formativa
         ORDER BY etapa_formativa_id ASC
         """, nativeQuery = true)

@@ -151,7 +151,7 @@ public class ReporteNotasServiceImpl implements ReporteNotasService {
             
             List<EtapaFormativaDto> etapasFormativas = resultados.stream()
                     .map(row -> EtapaFormativaDto.builder()
-                            .etapaFormativaId((Integer) row[0])
+                            .id((Integer) row[0])
                             .nombre((String) row[1])
                             .build())
                     .toList();

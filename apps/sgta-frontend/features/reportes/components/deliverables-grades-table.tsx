@@ -11,6 +11,9 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ChevronUp, ChevronDown, Download, Search,FileDown  } from "lucide-react"
 import type { DeliverablesGradesTableProps, DeliverablesMatrixResponse } from "@/features/reportes/types/deliverables"
 import { exportToCSV } from "@/lib/deliverables"
+import { useEtapasFormativas } from "@/hooks/useEtapasFormativas"
+import { useReporteNotas } from "@/hooks/useReporteNotas"
+import {Entregable, Nota, Tema} from "@/hooks/useReporteNotas";
 
 
 const TableSkeleton = () => (
@@ -39,59 +42,68 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
   const [sortBy, setSortBy] = useState<"student" | "topic" | "advisor">("student")
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc")
 
-  const { data, isLoading, error } = useQuery<DeliverablesMatrixResponse>({
-    queryKey: ["deliverables-grades", semesterFilter, selectedStage],
-    queryFn: async () => {
-      const res = await fetch(`/api/reports/deliverables?semester=${semesterFilter}&stage=${selectedStage}`)
-      if (!res.ok) throw new Error("Error fetching deliverables")
-      return res.json()
-    },
-    enabled: !!selectedStage,
-  })
+  // Para obtener etapas formativas
+  const { data: etapas, isLoading: loadingEtapas } = useEtapasFormativas();
+  const [selectedEtapa, setSelectedEtapa] = useState<number | null>(null);
+
+  //Para obtener reporte de notas
+  const { data, isLoading, error } = useReporteNotas({
+    etapaFormativaId: selectedEtapa,
+    cicloNombre: semesterFilter,
+  });
 
   const processedData = useMemo(() => {
-    if (!data?.students) return { students: [], total: 0 }
+    if (!data) return { students: [], total: 0 };
 
-    let filtered = [...data.students]
+    const { temas, entregables, notas } = data;
 
-    // Aplicar búsqueda
+    const flatStudents = temas.flatMap((tema) =>
+      tema.alumnos.map((alumno) => {
+        // Buscar todas las notas de este tema
+        const grades: { [key: string]: number | null } = {};
+        entregables.forEach((entregable) => {
+          const nota = notas.find(
+            (n) => n.temaId === tema.id && n.entregableId === entregable.id
+          );
+          grades[entregable.id] = nota?.nota ?? null;
+        });
+
+        return {
+          studentId: `${tema.id}-${alumno}`, // crear un ID único por tema + alumno
+          topic: tema.titulo,
+          advisor: tema.asesor,
+          student: alumno,
+          grades,
+        };
+      })
+    );
+
+    // Búsqueda
+    let filtered = flatStudents;
     if (search) {
       filtered = filtered.filter(
-        (student) =>
-          student.student.toLowerCase().includes(search.toLowerCase()) ||
-          student.code.includes(search) ||
-          student.topic.toLowerCase().includes(search.toLowerCase()),
-      )
+        (s) =>
+          s.student.toLowerCase().includes(search.toLowerCase()) ||
+          s.topic.toLowerCase().includes(search.toLowerCase())
+      );
     }
 
-    // Aplicar ordenamiento
+    // Ordenamiento
     filtered.sort((a, b) => {
-      let aVal: string
-      let bVal: string
+      const aVal = a[sortBy].toLowerCase();
+      const bVal = b[sortBy].toLowerCase();
+      const comparison = aVal.localeCompare(bVal);
+      return sortDir === "asc" ? comparison : -comparison;
+    });
 
-      if (sortBy === "student") {
-        aVal = a.student.toLowerCase()
-        bVal = b.student.toLowerCase()
-      } else if (sortBy === "topic") {
-        aVal = a.topic.toLowerCase()
-        bVal = b.topic.toLowerCase()
-      } else {
-        aVal = a.advisor.toLowerCase()
-        bVal = b.advisor.toLowerCase()
-      }
+    const total = filtered.length;
+    const startIdx = (page - 1) * pageSize;
+    const endIdx = startIdx + pageSize;
+    const paginated = filtered.slice(startIdx, endIdx);
 
-      const comparison = aVal.localeCompare(bVal)
-      return sortDir === "asc" ? comparison : -comparison
-    })
+    return { students: paginated, total };
+  }, [data, search, sortBy, sortDir, page, pageSize]);
 
-    // Aplicar paginación
-    const total = filtered.length
-    const startIdx = (page - 1) * pageSize
-    const endIdx = startIdx + pageSize
-    const paginatedStudents = filtered.slice(startIdx, endIdx)
-
-    return { students: paginatedStudents, total }
-  }, [data?.students, search, page, pageSize, sortBy, sortDir])
 
   const toggleSort = (field: "student" | "topic" | "advisor") => {
     if (sortBy === field) {
@@ -112,9 +124,7 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
     )
   }
 
-  const deliverables = data?.deliverables || []
-  const stages = data?.stages || []
-  const currentStageLabel = stages.find((s) => s.key === selectedStage)?.label || selectedStage
+  const deliverables = data?.entregables || [];
   const maxPage = Math.ceil(processedData.total / pageSize)
 
   return (
@@ -128,23 +138,23 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <label className="text-sm font-medium">Etapa Formativa</label>
-            {stages.length === 0 ? (
+            {loadingEtapas ? (
               <Skeleton className="h-9 w-full" />
             ) : (
               <Select
-                value={selectedStage}
+                value={selectedEtapa?.toString()}
                 onValueChange={(value) => {
-                  setSelectedStage(value)
-                  setPage(1)
+                  setSelectedEtapa(parseInt(value));
+                  setPage(1);
                 }}
               >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Selecciona etapa formativa" />
                 </SelectTrigger>
                 <SelectContent>
-                  {stages.map((stage) => (
-                    <SelectItem key={stage.key} value={stage.key}>
-                      {stage.label}
+                  {etapas?.map((etapa) => (
+                    <SelectItem key={etapa.id} value={etapa.id.toString()}>
+                      {etapa.nombre}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -174,8 +184,13 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
             variant="outline"
             size="sm"
             onClick={() => {
-              if (data?.students) {
-                exportToCSV(data.students, deliverables, currentStageLabel, semesterFilter)
+              if (processedData.students.length > 0) {
+                exportToCSV(
+                  processedData.students,
+                  deliverables,
+                  etapas?.find((e) => e.id === selectedEtapa)?.nombre || "",
+                  semesterFilter
+                );
               }
             }}
           >
@@ -183,7 +198,6 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
             Descargar notas
           </Button>
         </div>
-
         {isLoading ? (
           <TableSkeleton />
         ) : error ? (
@@ -225,12 +239,11 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
                         <SortIcon field="student" />
                       </button>
                     </TableHead>
-                    {deliverables.map((deliverable) => (
-                      <TableHead key={deliverable.key} scope="col" className="text-center min-w-24">
-                        <div>{deliverable.label}</div>
-                        <div className="text-xs font-normal text-muted-foreground">({deliverable.weight}%)</div>
-                      </TableHead>
-                    ))}
+                      {deliverables.map((deliverable) => (
+                        <TableHead key={deliverable.id} scope="col" className="text-center min-w-24">
+                          <div>{deliverable.nombre}</div>
+                        </TableHead>
+                      ))}
                   </TableRow>
                 </TableHeader>
 
@@ -243,14 +256,14 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
                       <TableCell className="sticky left-40 bg-white dark:bg-slate-950 z-10">{row.advisor}</TableCell>
                       <TableCell className="sticky left-72 bg-white dark:bg-slate-950 z-10">{row.student}</TableCell>
                       {deliverables.map((deliverable) => {
-                        const grade = row.grades[deliverable.key]
+                        const grade = row.grades[deliverable.id];
                         return (
-                          <TableCell key={deliverable.key} className="text-center">
+                          <TableCell key={deliverable.id} className="text-center">
                             <span className={`px-2 py-1 rounded font-semibold text-sm ${getGradeColor(grade)}`}>
                               {grade !== null ? grade.toFixed(1) : "—"}
                             </span>
                           </TableCell>
-                        )
+                        );
                       })}
                     </TableRow>
                   ))}
