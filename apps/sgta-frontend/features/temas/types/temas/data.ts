@@ -291,3 +291,21 @@ export async function obtenerHistorialTema(idTema: number) {
     throw error;
   }
 }
+
+export async function fetchDeletedTopics(
+  offset: number = 0,
+  limit: number = 100,
+) {
+  try {
+    const { data } = await axiosInstance.get(
+      "/temas/listDeletedTopics",
+      {
+        params: { offset, limit },
+      },
+    );
+    return data;
+  } catch (error) {
+    console.error("Error fetching deleted topics:", error);
+    throw error;
+  }
+}

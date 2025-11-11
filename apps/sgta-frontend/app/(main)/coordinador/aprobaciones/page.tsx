@@ -8,24 +8,31 @@ import {
 } from "@/features/temas/types/solicitudes/entities";
 import SolicitudesPendientes from "@/features/temas/views/solicitudes-pendientes-pagination";
 import SolicitudesPendientesGeneral from "@/features/temas/views/solicitudes-pendientes-pagination-general";
+import ThesisTopicManagement from "@/features/temas/views/thesis-topic-management";
 import { usePaginationTemas } from "@/hooks/temas/coordinador/use-pagination-temas";
 import React, { useEffect, useState } from "react";
 
 enum TypeView {
   Tema = "tema",
   Solicitud = "solicitud",
+  TemasEliminados = "temas-eliminados",
 }
 
 const texts = {
   [TypeView.Tema]: {
     label: "Aprobación de temas",
-    title: "Aprobaciones",
-    description: "Gestión de solicitudes de cambios en tesis",
+    title: "Solicitudes de aprobación",
+    description: "Gestión de solicitudes de aprobación de temas de tesis",
   },
   [TypeView.Solicitud]: {
     label: "Solicitudes de cambios",
     title: "Solicitudes de cambios de tesis",
     description: "Gestión de solicitudes de cambios en tesis",
+  },
+  [TypeView.TemasEliminados]: {
+    label: "Temas eliminados",
+    title: "Gestión de temas eliminados",
+    description: "Visualiza y restaura temas de tesis eliminados",
   },
 };
 
@@ -112,6 +119,9 @@ const Page: React.FC = () => {
           state={stateGeneral}
           setState={setStateGeneral}
         />
+      </TabsContent>
+      <TabsContent value={TypeView.TemasEliminados}>
+        <ThesisTopicManagement/>
       </TabsContent>
     </Tabs>
   );

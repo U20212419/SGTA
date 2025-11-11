@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -13,9 +14,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
-import { getExposicionesTema } from "@/features/jurado/services/jurado-service";
-import { AlertCircle, CheckCircle, Loader2, Search, UserPlus } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,7 +29,11 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { ciclosService } from "@/features/configuracion/services/etapa-formativa-ciclo";
-import axiosInstance from "@/lib/axios/axios-instance";
+import { getExposicionesTema } from "@/features/jurado/services/jurado-service";
+import { getBadgeClass, getTooltipText } from "@/features/temas/components/temas-utils";
+import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
+import { titleCase } from "@/lib/utils";
+import { AlertCircle, CheckCircle, Info, Loader2, Search, UserPlus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { TemasTableCoordinador } from "../components/coordinador/temas-table-coordinador";
 
@@ -236,7 +240,7 @@ const TemasCoordinadorPage = () => {
     );
       // 1) filtra elegibles como en el back
     const elegibles = temasActuales.filter(
-      (t:any) => t.estadoTemaNombre === 'EN_PROGRESO'
+      (t:any) => t.estadoTemaNombre === "EN_PROGRESO"
     );
 
     const ids = elegibles.map((t:any) => t.id);
@@ -343,6 +347,41 @@ const TemasCoordinadorPage = () => {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
+
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="outline" title="Información sobre los estados de los temas">
+                  <Info/>
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogTitle>Estados del tema</DialogTitle>
+                {
+                  [
+                    EstadoTemaNombre.PREINSCRITO,
+                    EstadoTemaNombre.INSCRITO,
+                    EstadoTemaNombre.REGISTRADO,
+                    EstadoTemaNombre.EN_PROGRESO,
+                    EstadoTemaNombre.OBSERVADO,
+                    EstadoTemaNombre.RECHAZADO,
+                    EstadoTemaNombre.FINALIZADO,
+                  ].map((estado) => (
+                    <div key={estado} className="flex gap-2 flex-col">
+                      <Badge 
+                        variant="outline" 
+                        className={getBadgeClass(estado)}
+                        title={getTooltipText(estado)}
+                      >
+                        {titleCase((estado ?? "").replace(/_/g, " "))}
+                      </Badge>
+                      <p className="text-sm text-gray-600" >
+                        {getTooltipText(estado)}
+                      </p>
+                    </div>
+                  ))
+                }
+              </DialogContent>
+            </Dialog>
 			<div className="flex items-center gap-2">
 				<DropdownMenu>
 				  <DropdownMenuTrigger asChild>

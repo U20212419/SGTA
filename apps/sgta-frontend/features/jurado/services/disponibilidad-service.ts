@@ -7,6 +7,19 @@ import {
   RegistrarDisponibilidadJuradoPayload,
 } from "../types/disponibilidad.types";
 
+
+export interface ExposicionPorJurado {
+  exposicionId: number;
+  nombre: string;
+  descripcion: string;
+  etapaFormativaId: number;
+  etapaFormativaNombre: string;
+  cicloId: number;
+  cicloNombre: string;
+  temaId: number;
+  temaNombre: string;
+}
+
 const mapDisponibilidades = (data: DisponibilidadJurado[]) =>
   data.map((item) => ({
     ...item,
@@ -66,5 +79,30 @@ export const registrarDisponibilidadJurado = async (
 
     console.error("Error al registrar disponibilidad del jurado:", error);
     throw new Error(message);
+  }
+
+  
+};
+
+export const listarExposicionesPorJurado = async (
+  idToken: string,
+): Promise<ExposicionPorJurado[]> => {
+  try {
+    console.log(" Solicitando exposiciones asignadas al jurado...");
+
+    const response = await axiosInstance.get<ExposicionPorJurado[]>(
+      "/exposicion/listarExposicionesPorJurado",
+      {
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
+      },
+    );
+
+    console.log(" Exposiciones recibidas:", response.data);
+    return response.data;
+  } catch (error) {
+    console.error(" Error al obtener exposiciones del jurado:", error);
+    return [];
   }
 };

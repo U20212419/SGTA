@@ -17,6 +17,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { getBadgeClass, getTooltipText } from "@/features/temas/components/temas-utils";
 import { joinUsers } from "@/lib/temas/lib";
 import { titleCase } from "@/lib/utils";
 import { Eye } from "lucide-react";
@@ -165,11 +166,12 @@ const filtrados = useMemo(() => {
         )} // TODO */}
         {showEstado && (
           <TableCell>
-            <Badge
-              variant="outline"
-              className="bg-green-100 text-green-800 hover:bg-green-100"
+            <Badge 
+              variant="outline" 
+              className={getBadgeClass(tema.estadoTemaNombre)}
+              title={getTooltipText(tema.estadoTemaNombre)}
             >
-              {titleCase((tema.estadoTemaNombre || "Registrado").replace(/_/g, " "))}
+              {titleCase((tema?.estadoTemaNombre ?? "").replace(/_/g, " "))}
             </Badge>
           </TableCell>
         )}
