@@ -36,11 +36,11 @@ const getGradeColor = (grade: number | null) => {
 
 
 export default function DeliverablesGradesTable({ semesterFilter }: DeliverablesGradesTableProps) {
-  const [search, setSearch] = useState("")
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
-  const [sortBy, setSortBy] = useState<"student" | "topic" | "advisor">("student")
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc")
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [sortBy, setSortBy] = useState<"student" | "topic" | "advisor">("student");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
   // Para obtener etapas formativas
   const { data: etapas, isLoading: loadingEtapas } = useEtapasFormativas();
