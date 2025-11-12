@@ -1,28 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import axiosInstance from "@/lib/axios/axios-instance";
 
-export interface Tema {
-  id: number;
-  titulo: string;
+export interface ReporteNota {
+  temaId: number;
+  tema: string;
   asesor: string;
   alumnos: string[];
-}
-
-export interface Entregable {
-  id: number;
-  nombre: string;
-}
-
-export interface Nota {
-  temaId: number;
-  entregableId: number;
-  nota: number | null;
-}
-
-export interface ReporteNotasResponse {
-  temas: Tema[];
-  entregables: Entregable[];
-  notas: Nota[];
+  notasEntregables: Record<string, number | null>;
 }
 
 interface UseReporteNotasParams {
@@ -31,7 +15,7 @@ interface UseReporteNotasParams {
 }
 
 export const useReporteNotas = ({ etapaFormativaId, cicloNombre }: UseReporteNotasParams) => {
-  return useQuery<ReporteNotasResponse>({
+  return useQuery<ReporteNota[]>({
     queryKey: ["reporte-notas", etapaFormativaId, cicloNombre],
     queryFn: async () => {
       const response = await axiosInstance.get("/reportes/notas-entregables", {
@@ -42,6 +26,6 @@ export const useReporteNotas = ({ etapaFormativaId, cicloNombre }: UseReporteNot
       });
       return response.data;
     },
-    enabled: !!etapaFormativaId && !!cicloNombre, // solo se ejecuta si hay ambos
+    enabled: !!etapaFormativaId && !!cicloNombre,
   });
 };

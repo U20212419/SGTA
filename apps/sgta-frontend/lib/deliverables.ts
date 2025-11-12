@@ -14,19 +14,20 @@ export const statusToBadgeStyle = (status: "Aprobado" | "Observado" | "Desaproba
   }
 }
 
+
 export const exportToCSV = (
   students: Array<{ 
     student: string; 
     topic: string; 
     advisor: string; 
-    grades: Record<number, number | null>; 
+    grades: Record<string, number | null>; // clave = nombre del entregable
   }>,
-  deliverables: Array<{ id: number; nombre: string }>,
+  deliverables: Array<{ key: string; label: string; weight: number }>,
   etapaLabel: string,
   cicloNombre: string,
 ) => {
   // Encabezados del CSV
-  const headers = ["Tema", "Asesor", "Estudiante", ...deliverables.map((d) => d.nombre)];
+  const headers = ["Tema", "Asesor", "Estudiante", ...deliverables.map((d) => d.label)];
 
   // Filas de datos
   const rows = students.map((row) => [
@@ -34,7 +35,7 @@ export const exportToCSV = (
     row.advisor,
     row.student,
     ...deliverables.map((d) => {
-      const grade = row.grades[d.id];
+      const grade = row.grades[d.key];
       return grade !== null && grade !== undefined ? grade.toFixed(1) : "—";
     }),
   ]);
