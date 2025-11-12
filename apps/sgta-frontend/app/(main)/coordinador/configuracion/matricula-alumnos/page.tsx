@@ -25,9 +25,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"; // <--- 1. Importar componentes de Tabla
+} from "@/components/ui/table";
 import axiosInstance from "@/lib/axios/axios-instance";
-import { ArrowLeft, BookCheck, FileUp, Loader2, Users } from "lucide-react";
+import { ArrowLeft, BookCheck, Download, FileUp, Loader2, Users } from "lucide-react"; // <--- 1. Importar el icono Download
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast, Toaster } from "sonner";
@@ -53,16 +53,13 @@ export default function MatriculaAlumnosPage() {
   const [etapa, setEtapa] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  
-  // --- 2. Estados para la lista de alumnos ---
   const [alumnos, setAlumnos] = useState<AlumnoMatriculado[]>([]);
   const [isListLoading, setIsListLoading] = useState(true);
 
-  // --- 3. Función para obtener los alumnos matriculados ---
   const fetchMatriculados = async () => {
     setIsListLoading(true);
     try {
-      const response = await axiosInstance.get<AlumnoMatriculado[]>("/usuario/matriculados"); // Asume este endpoint
+      const response = await axiosInstance.get<AlumnoMatriculado[]>("/usuario/matriculados");
       setAlumnos(response.data);
     } catch (error) {
       console.error("Error al obtener la lista de alumnos matriculados:", error);
@@ -74,7 +71,6 @@ export default function MatriculaAlumnosPage() {
     }
   };
 
-  // --- 4. Cargar la lista de alumnos al montar el componente ---
   useEffect(() => {
     fetchMatriculados();
   }, []);
@@ -127,7 +123,6 @@ export default function MatriculaAlumnosPage() {
       const fileInput = document.getElementById('file-upload') as HTMLInputElement;
       if (fileInput) fileInput.value = "";
       
-      // --- 5. Actualizar la lista después de procesar el archivo ---
       fetchMatriculados();
 
     } catch (error: any) {
@@ -137,6 +132,12 @@ export default function MatriculaAlumnosPage() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // --- 2. Función para manejar la descarga ---
+  const handleDownloadTemplate = () => {
+    // router.push funciona para archivos en la carpeta /public
+    router.push('/plantilla_matricula.xlsx');
   };
 
   return (
@@ -157,7 +158,6 @@ export default function MatriculaAlumnosPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-             {/* Contenido del formulario (Select y File Upload) */}
             <div className="space-y-2">
               <Label htmlFor="etapa-formativa" className="flex items-center gap-2 font-semibold">
                 <BookCheck className="h-5 w-5" />
@@ -175,10 +175,18 @@ export default function MatriculaAlumnosPage() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="file-upload" className="flex items-center gap-2 font-semibold">
-                <FileUp className="h-5 w-5" />
-                2. Sube el Archivo de Matrícula
-              </Label>
+              {/* --- 3. AÑADIDO: Título de la sección con botón de descarga --- */}
+              <div className="flex justify-between items-center">
+                <Label htmlFor="file-upload" className="flex items-center gap-2 font-semibold">
+                  <FileUp className="h-5 w-5" />
+                  2. Sube el Archivo de Matrícula
+                </Label>
+                <Button variant="outline" size="sm" onClick={handleDownloadTemplate}>
+                  <Download className="mr-2 h-4 w-4" />
+                  Descargar Plantilla
+                </Button>
+              </div>
+              {/* ----------------------------------------------------------- */}
               <div className="mt-2 flex justify-center rounded-lg border border-dashed border-gray-900/25 px-6 py-10">
                 <div className="text-center">
                   <FileUp className="mx-auto h-12 w-12 text-gray-400" />
@@ -207,7 +215,6 @@ export default function MatriculaAlumnosPage() {
           </CardFooter>
         </Card>
 
-        {/* ----- 6. INICIO DE LA NUEVA SECCIÓN: LISTA DE ALUMNOS ----- */}
         <div className="mt-10">
           <Card>
             <CardHeader>
@@ -251,7 +258,6 @@ export default function MatriculaAlumnosPage() {
             </CardContent>
           </Card>
         </div>
-        {/* ----- FIN DE LA NUEVA SECCIÓN ----- */}
       </div>
       <Toaster position="bottom-right" richColors />
     </>
