@@ -166,6 +166,11 @@ const estadisticas = [
         href: "/asesor/reportes",
         icon: BarChart3, 
       },
+      { title: "Testing", 
+        description: "Testing reportes de notas", 
+        href: "/asesor/testing",
+        icon: BarChart3, 
+      },
     ],
     coordinador: [
       { title: "Proyectos", 
