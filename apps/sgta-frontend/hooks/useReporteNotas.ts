@@ -34,7 +34,7 @@ export const useReporteNotas = ({ etapaFormativaId, cicloNombre }: UseReporteNot
   return useQuery<ReporteNotasResponse>({
     queryKey: ["reporte-notas", etapaFormativaId, cicloNombre],
     queryFn: async () => {
-      const response = await axiosInstance.get("/reportes/notas", {
+      const response = await axiosInstance.get("/reportes/notas-entregables", {
         params: {
           etapaFormativaId,
           cicloNombre,
@@ -43,6 +43,5 @@ export const useReporteNotas = ({ etapaFormativaId, cicloNombre }: UseReporteNot
       return response.data;
     },
     enabled: !!etapaFormativaId && !!cicloNombre, // solo se ejecuta si hay ambos
-    staleTime: 1000 * 60 * 5,
   });
 };
