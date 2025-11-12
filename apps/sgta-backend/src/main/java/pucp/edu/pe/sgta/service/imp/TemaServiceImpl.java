@@ -1439,6 +1439,7 @@ public class TemaServiceImpl implements TemaService {
 					.objetivos((String) row[6]) // objetivo
 					.portafolioUrl((String) row[7]) // recurso / portafolioUrl
 					.activo((Boolean) row[8]) // activo
+					.codigo((String) row[14]) // código
 					.build();
 
 			// --- map timestamps (Instant → OffsetDateTime UTC) ---
@@ -1636,6 +1637,7 @@ public class TemaServiceImpl implements TemaService {
 					.objetivos((String) row[6]) // objetivo
 					.portafolioUrl((String) row[7]) // recurso / portafolioUrl
 					.activo((Boolean) row[8]) // activo
+					.codigo((String) row[14]) // código
 					.build();
 
 			// --- map timestamps (Instant → OffsetDateTime UTC) ---
@@ -3940,6 +3942,7 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 					.objetivos((String) row[6]) // objetivo
 					.portafolioUrl((String) row[7]) // recurso / portafolioUrl
 					.activo((Boolean) row[8]) // activo
+					.codigo((String) row[14]) // codigo
 					.build();
 
 			// --- map timestamps (Instant → OffsetDateTime UTC) ---

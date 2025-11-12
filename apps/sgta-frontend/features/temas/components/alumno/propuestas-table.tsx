@@ -9,8 +9,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
+  AlertDialogTitle
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -54,6 +53,7 @@ interface PropuestaAPI {
   tesistas: Usuario[];    
   coasesores: Usuario[];  
   estadoTemaNombre?: string;
+  codigo?: string | null;
 }
 
 interface PropuestasTableProps {
@@ -125,6 +125,7 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
           objetivos: item.objetivos || "",
           metodologia: item.metodologia || "",
           coasesores: item.coasesores,
+          codigo: item.codigo
         }));
 
         setPropuestas(mapped);
@@ -166,6 +167,7 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
     descripcion: p.resumen ?? "",
     objetivos: p.objetivos ?? "",
     tesistas: p.tesistas,
+    codigo: p.codigo
   }));
 
   const propuestasFiltradas = propuestas.filter((p) => {
@@ -233,6 +235,12 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="min-w-[100px] max-w-[200px]">
+                <div className="flex items-center">
+                  Código
+                  <InfoTooltip content="Código asignado al tema"/>
+                </div>
+              </TableHead>
               <TableHead>Título</TableHead>
               <TableHead>
                 <div className="flex items-center gap-1">
@@ -273,6 +281,9 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
             ) : (
               propuestasFiltradas.map((p) => (
                 <TableRow key={p.id}>
+                  <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
+                    {p.codigo}
+                  </TableCell>
                   <TableCell className="font-medium max-w-xs truncate">
                     {p.titulo}
                   </TableCell>

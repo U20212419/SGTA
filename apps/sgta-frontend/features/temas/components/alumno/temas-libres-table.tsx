@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoTooltip } from "@/components/custom/info-tooltip";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -35,7 +36,8 @@ interface TemaAPI {
   fechaLimite: string;
   resumen?: string;
   objetivos?: string;
-  requisitos?: string; 
+  requisitos?: string;
+  codigo?: string | null; 
 }
 
 interface TemaDisponible {
@@ -48,7 +50,8 @@ interface TemaDisponible {
   fechaLimite: string;
   resumen?: string;
   objetivos?: string;
-  requisitos?: string; 
+  requisitos?: string;
+  codigo?: string | null;
 }
 
 interface PropuestasTableProps {
@@ -102,6 +105,7 @@ export function PropuestasTable({
             fechaLimite: tema.fechaLimite,
             resumen: tema.resumen,
             objetivos: tema.objetivos,
+            codigo: tema.codigo
           };
         });
 
@@ -132,6 +136,12 @@ export function PropuestasTable({
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead className="min-w-[100px] max-w-[200px]">
+              <div className="flex items-center">
+                Código
+                <InfoTooltip content="Código asignado al tema"/>
+              </div>
+            </TableHead>
             <TableHead>Título</TableHead>
             <TableHead>Área</TableHead>
             <TableHead>Asesor</TableHead>
@@ -162,6 +172,9 @@ export function PropuestasTable({
           ) : (
             temasFiltrados.map((tema) => (
               <TableRow key={tema.id}>
+                <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
+                  {tema.codigo}
+                </TableCell>
                 <TableCell className="max-w-xs truncate">{tema.titulo}</TableCell>
                 <TableCell>{tema.area}</TableCell>
                 <TableCell>{tema.asesor}</TableCell>
@@ -383,7 +396,7 @@ export function PropuestasTable({
                     setComentario("");
                   } catch (error) {
                     console.error("Error en la postulación:", error);
-                    toast.error("Ya has postulado a este tema.", {
+                    toast.error("Ya has postulado a un tema.", {
                       position: "bottom-right",
                     });
                   }
