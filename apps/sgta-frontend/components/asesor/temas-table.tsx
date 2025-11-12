@@ -279,7 +279,7 @@ export function TemasTable({
               {tabSelected !== "INSCRITO" && (<TableHead>
                 <div className="flex items-center gap-1">
                   Postulaciones
-                  <InfoTooltip content="Cantidad de postulaciones de asesores" />
+                  <InfoTooltip content="Cantidad de postulaciones de alumnos" />
                 </div>
               </TableHead>)}
               <TableHead>

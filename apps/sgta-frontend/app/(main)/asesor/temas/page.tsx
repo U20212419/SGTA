@@ -92,73 +92,74 @@ const Page = () => {
     try {
       console.log("Entro a recoger los temas.", { comentario, areaFilter });
       setIsLoading(true);
-      const offset = (page - 1) * itemsPerPage;
       setError(null);
-      if (areaFilter === "all" || areaFilter === null) {
-        console.log("Entro al if de areaFilter");
-        setAreaFilter("0");
-      }
-      const dataSinFiltrar: Tema[] =
-        (await fetchTemasAPI(
-          comentario,
-          Number(areaFilter),
-          "",
-          itemsPerPage,
-          offset,
-        )) || [];
-      console.log("data traida", dataSinFiltrar);
-      let data: Tema[] = [];
+
+      const offset = (page - 1) * itemsPerPage;
+      const areaId = areaFilter === "all" || areaFilter === null ? 0 : Number(areaFilter);
+
+      // 🔽 Determinar los estados que deben buscarse
+      let estados: string[] = [];
+
       switch (estadoTema) {
         case EstadoTemaNombre.INSCRITO:
-          data = dataSinFiltrar.filter(
-            (tema) =>
-              tema.estadoTemaNombre === EstadoTemaNombre.OBSERVADO ||
-              tema.estadoTemaNombre === EstadoTemaNombre.REGISTRADO ||
-              tema.estadoTemaNombre === EstadoTemaNombre.EN_PROGRESO ||
-              tema.estadoTemaNombre === EstadoTemaNombre.INSCRITO,
-          );
+          estados = [
+            EstadoTemaNombre.OBSERVADO,
+            EstadoTemaNombre.REGISTRADO,
+            EstadoTemaNombre.EN_PROGRESO,
+            EstadoTemaNombre.INSCRITO,
+          ];
           break;
         case EstadoTemaNombre.PROPUESTO_LIBRE:
-          data = dataSinFiltrar.filter(
-            (tema) =>
-              tema.estadoTemaNombre === EstadoTemaNombre.PROPUESTO_LIBRE,
-          );
+          estados = [EstadoTemaNombre.PROPUESTO_LIBRE];
           break;
         case EstadoTemaNombre.PROPUESTO_GENERAL:
-          data = dataSinFiltrar.filter(
-            (tema) =>
-              tema.estadoTemaNombre === EstadoTemaNombre.PROPUESTO_GENERAL ||
-              tema.estadoTemaNombre === EstadoTemaNombre.PREINSCRITO,
-          );
+          estados = [EstadoTemaNombre.PROPUESTO_GENERAL, EstadoTemaNombre.PREINSCRITO];
           break;
         case EstadoTemaNombre.FINALIZADO:
-          data = dataSinFiltrar.filter(
-            (tema) => tema.estadoTemaNombre === EstadoTemaNombre.FINALIZADO,
-          );
+          estados = [EstadoTemaNombre.FINALIZADO];
           break;
         case EstadoTemaNombre.PAUSADO:
-          data = dataSinFiltrar.filter(
-            (tema) => tema.estadoTemaNombre === EstadoTemaNombre.PAUSADO,
-          );
+          estados = [EstadoTemaNombre.PAUSADO];
           break;
         case EstadoTemaNombre.PENDIENTE_ELIMINACION:
-          data = dataSinFiltrar.filter(
-            (tema) => tema.estadoTemaNombre === EstadoTemaNombre.PENDIENTE_ELIMINACION,
-          );
+          estados = [EstadoTemaNombre.PENDIENTE_ELIMINACION];
           break;
         default:
-          console.log("Entro al defaul");
+          estados = [];
           break;
       }
-      setTemasData(data);
-      console.log("consegui los temas data");
-    } catch (err: unknown) {
-      console.log(err);
+
+      let allData: Tema[] = [];
+
+      // 🔽 Si hay varios estados, hacemos varias llamadas a la API
+      for (const estado of estados) {
+        const data = await fetchTemasAPI(
+          comentario,
+          areaId,
+          estado,
+          itemsPerPage,
+          offset
+        );
+        if (Array.isArray(data)) {
+          allData = allData.concat(data);
+        }
+      }
+
+      // 🔽 Evitar duplicados (por si acaso)
+      const uniqueData = allData.filter(
+        (v, i, a) => a.findIndex(t => t.id === v.id) === i
+      );
+
+      setTemasData(uniqueData);
+      console.log("Temas traídos:", uniqueData);
+    } catch (err) {
+      console.error(err);
       setError("Error al cargar los temas");
     } finally {
       setIsLoading(false);
     }
   }, [estadoTema, comentario, areaFilter, page, itemsPerPage]);
+
 
   useEffect(() => {
     fetchTemas();
@@ -215,24 +216,65 @@ const Page = () => {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  useEffect(() => {
-    const fetchTotalItems = async () => {
-      try {
-        const total = await fetchCantidadTemas(
-          comentario,
-          Number(areaFilter),
-          "",
-          100,
-          0,
-        );
-        setTotalItems(total);
-        console.log("Total de temas:", total);
-      } catch (error) {
-        console.error("Error al obtener el total de temas:", error);
+  const fetchTotalItems = useCallback(async () => {
+    try {
+      console.log("Recogiendo total de temas...", { comentario, areaFilter });
+
+      const areaId = areaFilter === "all" || areaFilter === null ? 0 : Number(areaFilter);
+
+      // 🔽 Determinar los estados a contar
+      let estados: string[] = [];
+
+      switch (estadoTema) {
+        case EstadoTemaNombre.INSCRITO:
+          estados = [
+            EstadoTemaNombre.OBSERVADO,
+            EstadoTemaNombre.REGISTRADO,
+            EstadoTemaNombre.EN_PROGRESO,
+            EstadoTemaNombre.INSCRITO,
+          ];
+          break;
+        case EstadoTemaNombre.PROPUESTO_LIBRE:
+          estados = [EstadoTemaNombre.PROPUESTO_LIBRE];
+          break;
+        case EstadoTemaNombre.PROPUESTO_GENERAL:
+          estados = [EstadoTemaNombre.PROPUESTO_GENERAL, EstadoTemaNombre.PREINSCRITO];
+          break;
+        case EstadoTemaNombre.FINALIZADO:
+          estados = [EstadoTemaNombre.FINALIZADO];
+          break;
+        case EstadoTemaNombre.PAUSADO:
+          estados = [EstadoTemaNombre.PAUSADO];
+          break;
+        case EstadoTemaNombre.PENDIENTE_ELIMINACION:
+          estados = [EstadoTemaNombre.PENDIENTE_ELIMINACION];
+          break;
+        default:
+          estados = [];
+          break;
       }
-    };
+
+      // 🔽 Ejecutar todas las consultas al mismo tiempo
+      const resultados = await Promise.all(
+        estados.map((estado) =>
+          fetchCantidadTemas(comentario, areaId, estado, 100, 0)
+        )
+      );
+
+      // 🔽 Sumar totales
+      const total = resultados.reduce((sum, val) => sum + (val || 0), 0);
+
+      setTotalItems(total);
+      console.log("Total de temas filtrados:", total);
+    } catch (error) {
+      console.error("Error al obtener el total de temas:", error);
+    }
+  }, [estadoTema, comentario, areaFilter]);
+
+
+  useEffect(() => {
     fetchTotalItems();
-  }, [comentario, areaFilter]);
+  }, [fetchTotalItems]);
 
   //console.log({ areasDisponibles });
   return (
@@ -284,7 +326,7 @@ const Page = () => {
           {Object.entries(tableTexts)
             .filter(([, value]) => value.show)
             .map(([key, value]) => (
-              <TabsTrigger key={key} value={key}>
+              <TabsTrigger key={key} value={key} disabled={isLoading}>
                 {value.tabLabel}
               </TabsTrigger>
             ))}
