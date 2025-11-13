@@ -38,6 +38,7 @@ export const temaVacio: Tema = {
   area: [],
   cantPostulaciones: 0,
   areaConocimiento: [],
+  objetivosEspecificos: ""
 };
 
 export const coasesoresData: Coasesor[] = [
@@ -212,7 +213,8 @@ export const temaMock: Tema = {
   requisitos: "Conocimientos básicos de programación.",
   area: [], //agregado
   cantPostulaciones: 0, // agregado
-  areaConocimiento: [], // agregado
+  areaConocimiento: [],
+  objetivosEspecificos: ""
 };
 
 // export const estudiantesData: Tesista[] = [
