@@ -31,7 +31,7 @@ import { getResumenesSolicitudCeseTema } from "../services/cese-tema-services";
 
 interface SolicitudCeseTemaResumen {
   solicitudId: number;
-  fechaEnvio: string | Date;
+  fechaEnvio: string;
   estadoGlobal: string;
   estadoAccion: string;
   temaId: number;
@@ -42,7 +42,6 @@ interface SolicitudCeseTemaResumen {
 }
 
 const formatFecha = (fecha: string | Date): string => {
-  console.log("Fecha recibida:", fecha);
 
   let date: Date;
 
@@ -165,7 +164,7 @@ function TablaSolicitudesCeseTema({
                   </div>
                   <div className="flex items-center text-xs text-gray-500">
                     <Calendar className="w-3 h-3 mr-1" />
-                    {formatFecha(solicitud.fechaEnvio)}
+                    {solicitud.fechaEnvio}
                   </div>
                 </div>
               </TableCell>
@@ -216,7 +215,7 @@ function TablaSolicitudesCeseTema({
 }
 
 interface ListadoSolicitudesCeseTemasProps {
-  rol: "asesor" | "coordinador" | "alumno";
+  rol: "asesor" | "coordinador" | "alumno"| "comite";
 }
 
 export default function ListadoSolicitudesCeseTema({
@@ -236,7 +235,7 @@ export default function ListadoSolicitudesCeseTema({
       setError(null);
 
       const rolesUsuario = [];
-      console.log("rol", rol);
+      
       switch (rol) {
         case "alumno":
           rolesUsuario.push("Tesista");
@@ -245,6 +244,12 @@ export default function ListadoSolicitudesCeseTema({
           rolesUsuario.push("Asesor");
           rolesUsuario.push("Coasesor");
           break;
+        case "coordinador":
+          rolesUsuario.push("Coordinador");
+          break;
+        case "comite":
+          rolesUsuario.push("Miembro de Comité");
+          break;
       }
 
       try {
@@ -252,7 +257,7 @@ export default function ListadoSolicitudesCeseTema({
           console.log("No hay rolesUsuario");  
           return;
         }
-        const data = await getResumenesSolicitudCeseTema(rolesUsuario);
+        const data = await getResumenesSolicitudCeseTema(rol);
         setSolicitudes(data);
       } catch (err) {
         setError("No se pudieron cargar las solicitudes.");
@@ -275,6 +280,8 @@ export default function ListadoSolicitudesCeseTema({
         return "/alumno/solicitudes-academicas/cese-tema/mis-solicitudes/detalle/";
       case "coordinador":
         return "/coordinador/asesores/cese-tema/detalle/";
+      case "comite":
+        return "/comite/asesores/cese-tema/detalle/";
       case "asesor":
         return "/asesor/asesores/cese-tema/detalle/";
       default:

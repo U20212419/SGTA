@@ -1,4 +1,4 @@
-import { Solicitante, User } from "@/features/temas/types/solicitudes/entities";
+import { Solicitante, SolicitudDetalleAsesor, SolicitudDetalleTesista, SolicitudInscripcionTemaAsesores, SolicitudInscripcionTemaTesistas, User } from "@/features/temas/types/solicitudes/entities";
 import { Coasesor, Tesista } from "@/features/temas/types/temas/entidades";
 
 type UserType = Coasesor | Tesista;
@@ -17,6 +17,8 @@ export function joinUsersSolicitud(users: User[]): string {
     .join(", ");
 }
 
+
+
 export function usuarioCoincideConBusqueda(
   user: Coasesor | Tesista | Solicitante,
   searchBar: string,
@@ -29,6 +31,19 @@ export function usuarioCoincideConBusqueda(
     user?.segundoApellido?.toLowerCase().includes(query) ||
     user?.correoElectronico?.toLowerCase().includes(query) ||
     user?.codigoPucp?.toLowerCase?.().includes?.(query)
+  );
+}
+
+export function usuarioSolicitudCambioTemaCoincideConBusqueda(
+  user: User,
+  searchBar: string,
+): boolean {
+  const query = searchBar.toLowerCase();
+
+  return !!(
+    user?.nombres?.toLowerCase().includes(query) ||
+    user?.primer_apellido?.toLowerCase().includes(query) ||
+    user?.segundo_apellido?.toLowerCase().includes(query)
   );
 }
 

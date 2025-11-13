@@ -6,27 +6,38 @@ import org.springframework.stereotype.Service;
 
 import pucp.edu.pe.sgta.dto.EntregableAlumnoDto;
 import pucp.edu.pe.sgta.dto.EntregableDto;
-import pucp.edu.pe.sgta.dto.EntregableSubidoDto;
 import pucp.edu.pe.sgta.mapper.EntregableMapper;
 import pucp.edu.pe.sgta.model.Entregable;
+import pucp.edu.pe.sgta.model.EntregablePonderacion;
 import pucp.edu.pe.sgta.model.EtapaFormativaXCiclo;
+import pucp.edu.pe.sgta.model.Rol;
 import pucp.edu.pe.sgta.model.Usuario;
 import pucp.edu.pe.sgta.repository.EntregableRepository;
+import pucp.edu.pe.sgta.repository.EntregablePonderacionRepository;
 import pucp.edu.pe.sgta.repository.EntregableXTemaRepository;
+import pucp.edu.pe.sgta.repository.RolRepository;
 import pucp.edu.pe.sgta.repository.UsuarioRepository;
 import pucp.edu.pe.sgta.service.inter.EntregableService;
 import pucp.edu.pe.sgta.service.inter.HistorialAccionService;
 import pucp.edu.pe.sgta.util.EstadoActividad;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.stream.Collectors;
 
 import pucp.edu.pe.sgta.dto.EntregableXTemaDto;
+import pucp.edu.pe.sgta.dto.EntregablePonderacionDto;
 
 @Service
 public class EntregableServiceImpl implements EntregableService {
@@ -35,15 +46,21 @@ public class EntregableServiceImpl implements EntregableService {
     private final EntregableXTemaRepository entregableXTemaRepository;
     private final UsuarioRepository usuarioRepository;
     private final HistorialAccionService historialAccionService;
+    private final EntregablePonderacionRepository entregablePonderacionRepository;
+    private final RolRepository rolRepository;
 
-    public EntregableServiceImpl(EntregableRepository entregableRepository, 
+    public EntregableServiceImpl(EntregableRepository entregableRepository,
                                 EntregableXTemaRepository entregableXTemaRepository,
                                 UsuarioRepository usuarioRepository,
-                                HistorialAccionService historialAccionService) {
+                                HistorialAccionService historialAccionService,
+                                EntregablePonderacionRepository entregablePonderacionRepository,
+                                RolRepository rolRepository) {
         this.entregableRepository = entregableRepository;
         this.entregableXTemaRepository = entregableXTemaRepository;
         this.usuarioRepository = usuarioRepository;
         this.historialAccionService = historialAccionService;
+        this.entregablePonderacionRepository = entregablePonderacionRepository;
+        this.rolRepository = rolRepository;
     }
 
     @Override
@@ -182,21 +199,22 @@ public class EntregableServiceImpl implements EntregableService {
             dto.setEntregableMaximoDocumentos((Integer) row[7]);
             dto.setEntregableExtensionesPermitidas((String) row[8]);
             dto.setEntregablePesoMaximoDocumento((Integer) row[9]);
-            dto.setEtapaFormativaId((Integer) row[10]);
-            dto.setEtapaFormativaNombre((String) row[11]);
-            dto.setCicloId((Integer) row[12]);
-            dto.setCicloNombre((String) row[13]);
-            dto.setCicloAnio((Integer) row[14]);
-            dto.setCicloSemestre((String) row[15]);
-            dto.setTemaId((Integer) row[16]);
-            if (row[17] != null) {
-                dto.setEntregableFechaEnvio(((Instant) row[17]).atOffset(ZoneOffset.UTC));
+            dto.setEntregableActivo((Boolean) row[10]);
+            dto.setEtapaFormativaId((Integer) row[11]);
+            dto.setEtapaFormativaNombre((String) row[12]);
+            dto.setCicloId((Integer) row[13]);
+            dto.setCicloNombre((String) row[14]);
+            dto.setCicloAnio((Integer) row[15]);
+            dto.setCicloSemestre((String) row[16]);
+            dto.setTemaId((Integer) row[17]);
+            if (row[18] != null) {
+                dto.setEntregableFechaEnvio(((Instant) row[18]).atOffset(ZoneOffset.UTC));
             } else {
                 dto.setEntregableFechaEnvio(null);
             }
-            dto.setEntregableComentario((String) row[18]);
-            dto.setEntregableXTemaId((Integer) row[19]);
-            dto.setCorregido((Boolean) row[20]);
+            dto.setEntregableComentario((String) row[19]);
+            dto.setEntregableXTemaId((Integer) row[20]);
+            dto.setCorregido((Boolean) row[21]);
             entregables.add(dto);
         }
 
@@ -237,5 +255,163 @@ public class EntregableServiceImpl implements EntregableService {
     @Override
     public void marcarComoCorregido(Integer revisionId) {
         entregableXTemaRepository.actualizarCorregidoPorRevisionId(revisionId, true);
+    }
+
+    @Override
+    public List<EntregablePonderacionDto> obtenerPonderaciones(Integer entregableId) {
+        if (!entregableRepository.existsById(entregableId)) {
+            throw new RuntimeException("Entregable no encontrado con ID: " + entregableId);
+        }
+
+        List<EntregablePonderacion> existentes = entregablePonderacionRepository.findByEntregableId(entregableId);
+        Map<String, EntregablePonderacionDto> porClave = new HashMap<>();
+
+        for (EntregablePonderacion entidad : existentes) {
+            EntregablePonderacionDto dto = toDto(entidad);
+            porClave.put(buildKey(dto.getRolId(), dto.getPrioridad()), dto);
+        }
+
+        Rol rolAsesor = findRolOrThrow("Asesor");
+        porClave.putIfAbsent(
+            buildKey(rolAsesor.getId(), 0),
+            new EntregablePonderacionDto(null, rolAsesor.getId(), rolAsesor.getNombre(), 0, 0d)
+        );
+
+        Rol rolJurado = findRolOrThrow("Jurado");
+        porClave.putIfAbsent(
+            buildKey(rolJurado.getId(), 1),
+            new EntregablePonderacionDto(null, rolJurado.getId(), rolJurado.getNombre(), 1, 0d)
+        );
+        porClave.putIfAbsent(
+            buildKey(rolJurado.getId(), 2),
+            new EntregablePonderacionDto(null, rolJurado.getId(), rolJurado.getNombre(), 2, 0d)
+        );
+
+        return porClave.values().stream()
+            .sorted(
+                Comparator
+                    .comparing(EntregablePonderacionDto::getRolNombre, String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(dto -> dto.getPrioridad() != null ? dto.getPrioridad() : 0)
+            )
+            .collect(Collectors.toList());
+    }
+
+    @Transactional
+    @Override
+    public void actualizarPonderaciones(
+        Integer entregableId,
+        List<EntregablePonderacionDto> ponderaciones,
+        String cognitoId
+    ) {
+        Entregable entregable = entregableRepository.findById(entregableId)
+            .orElseThrow(() -> new RuntimeException("Entregable no encontrado con ID: " + entregableId));
+
+        if (ponderaciones == null || ponderaciones.isEmpty()) {
+            throw new IllegalArgumentException("Debe proporcionar al menos una ponderación");
+        }
+
+        Set<String> combinaciones = new HashSet<>();
+        BigDecimal total = BigDecimal.ZERO;
+        List<EntregablePonderacionDto> normalizados = new ArrayList<>();
+
+        for (EntregablePonderacionDto dto : ponderaciones) {
+            if (dto.getRolId() == null) {
+                throw new IllegalArgumentException("Cada ponderación debe indicar un rol válido");
+            }
+            int prioridad = dto.getPrioridad() != null ? dto.getPrioridad() : 0;
+            Double pesoDto = dto.getPeso();
+            if (pesoDto == null) {
+                throw new IllegalArgumentException("Cada ponderación debe incluir un valor de peso");
+            }
+            if (pesoDto < 0) {
+                throw new IllegalArgumentException("La ponderación no puede ser negativa");
+            }
+            BigDecimal peso = BigDecimal.valueOf(pesoDto);
+            total = total.add(peso);
+
+            String clave = buildKey(dto.getRolId(), prioridad);
+            if (!combinaciones.add(clave)) {
+                throw new IllegalArgumentException("Existen ponderaciones duplicadas para el mismo rol y prioridad");
+            }
+
+            normalizados.add(
+                new EntregablePonderacionDto(
+                    dto.getId(),
+                    dto.getRolId(),
+                    dto.getRolNombre(),
+                    prioridad,
+                    peso.setScale(4, RoundingMode.HALF_UP).doubleValue()
+                )
+            );
+        }
+
+        if (total.subtract(BigDecimal.ONE).abs().compareTo(new BigDecimal("0.0001")) > 0) {
+            throw new IllegalArgumentException("La suma de las ponderaciones debe ser igual a 1");
+        }
+
+        List<EntregablePonderacion> existentes = entregablePonderacionRepository.findByEntregableId(entregableId);
+        Map<Integer, EntregablePonderacion> existentesPorId = existentes.stream()
+            .filter(ep -> ep.getId() != null)
+            .collect(Collectors.toMap(EntregablePonderacion::getId, ep -> ep));
+
+        Map<Integer, Rol> rolesCache = new HashMap<>();
+        List<EntregablePonderacion> entidadesParaGuardar = new ArrayList<>();
+
+        for (EntregablePonderacionDto dto : normalizados) {
+            EntregablePonderacion entidad = null;
+            if (dto.getId() != null) {
+                entidad = existentesPorId.get(dto.getId());
+            }
+            if (entidad == null) {
+                entidad = new EntregablePonderacion();
+                entidad.setEntregable(entregable);
+            }
+
+            Rol rol = rolesCache.computeIfAbsent(
+                dto.getRolId(),
+                id -> rolRepository.findById(id)
+                    .orElseThrow(() -> new IllegalArgumentException("Rol no encontrado con ID: " + id))
+            );
+
+            entidad.setRol(rol);
+            entidad.setPrioridad(dto.getPrioridad() != null ? dto.getPrioridad() : 0);
+            entidad.setPeso(BigDecimal.valueOf(dto.getPeso()).setScale(4, RoundingMode.HALF_UP));
+            entidadesParaGuardar.add(entidad);
+        }
+
+        List<EntregablePonderacion> guardadas = entregablePonderacionRepository.saveAll(entidadesParaGuardar);
+        Set<Integer> idsGuardados = guardadas.stream()
+            .map(EntregablePonderacion::getId)
+            .collect(Collectors.toSet());
+
+        for (EntregablePonderacion existente : existentes) {
+            if (existente.getId() != null && !idsGuardados.contains(existente.getId())) {
+                entregablePonderacionRepository.delete(existente);
+            }
+        }
+
+        historialAccionService.registrarAccion(
+            cognitoId,
+            "Se actualizaron las ponderaciones del entregable " + entregableId
+        );
+    }
+
+    private EntregablePonderacionDto toDto(EntregablePonderacion entidad) {
+        return new EntregablePonderacionDto(
+            entidad.getId(),
+            entidad.getRol().getId(),
+            entidad.getRol().getNombre(),
+            entidad.getPrioridad(),
+            entidad.getPeso() != null ? entidad.getPeso().doubleValue() : null
+        );
+    }
+
+    private String buildKey(Integer rolId, Integer prioridad) {
+        return rolId + ":" + (prioridad != null ? prioridad : 0);
+    }
+
+    private Rol findRolOrThrow(String nombre) {
+        return rolRepository.findByNombre(nombre)
+            .orElseThrow(() -> new IllegalStateException("No se encontró el rol requerido: " + nombre));
     }
 }

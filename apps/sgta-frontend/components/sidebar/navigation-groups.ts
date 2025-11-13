@@ -7,7 +7,6 @@ interface NavigationGroup {
 
 export function getNavigationGroups(userRoles: string[]): NavigationGroup[] {
   const groups: NavigationGroup[] = [];
-
   if (navigationItems.common && navigationItems.common.length > 0) {
     groups.push({
       label: "General",

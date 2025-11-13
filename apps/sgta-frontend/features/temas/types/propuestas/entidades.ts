@@ -85,6 +85,7 @@ export interface Postulacion {
   temaId: number;
   asesorId: number;
   alumnoId: number;
+  codigo?: string | null;
 }
 
 export type Proyecto_M = {

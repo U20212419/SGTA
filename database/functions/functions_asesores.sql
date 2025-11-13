@@ -1694,8 +1694,97 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+
+CREATE OR REPLACE FUNCTION listar_solicitudes_cese_tema_resumen_carrera_usuario(
+    p_usuario_id INTEGER,
+    p_rol_usuario TEXT DEFAULT 'coordinador'
+)
+RETURNS TABLE (
+    solicitud_id INTEGER,
+    tema_id INTEGER,
+    titulo TEXT,
+    fecha_creacion TIMESTAMP WITH TIME ZONE,
+    estado_solicitud TEXT,
+    alumno_nombres TEXT,
+    alumno_apellido TEXT,
+    alumno_correo TEXT,
+    asesor_nombres TEXT,
+    asesor_apellido TEXT,
+    nombre_accion TEXT
+) AS
+$$
+BEGIN
+  RETURN QUERY
+  WITH temas_involucrado AS (
+    SELECT t.tema_id
+    FROM tema t
+    JOIN usuario_carrera uc
+    ON uc.carrera_id = t.carrera_id
+	JOIN usuario_tema ut
+	ON ut.tema_id = t.tema_id AND ut.usuario_id = uc.usuario_id
+	WHERE uc.usuario_id = p_usuario_id
+	AND uc.activo = TRUE
+	AND (((p_rol_usuario = 'asesor' OR  p_rol_usuario = 'alumno') AND ut.usuario_id = p_usuario_id AND ut.asignado = TRUE)
+	OR (p_rol_usuario = 'coordinador' OR  p_rol_usuario = 'comite'))
+  )
+  SELECT 
+    s.solicitud_id,
+    t.tema_id,
+    t.titulo::text,
+    s.fecha_creacion,
+    es.nombre::text AS estado_solicitud,
+    us_remitente.nombres::text AS alumno_nombres,
+    us_remitente.primer_apellido::text AS alumno_apellido,
+    us_remitente.correo_electronico::text AS alumno_correo,
+    us_asesor_actual.nombres::text AS asesor_nombres,
+    us_asesor_actual.primer_apellido::text AS asesor_apellido,
+    COALESCE(us_usuario_propio.nombre::text, 'SIN_ACCION') AS nombre_accion
+  FROM
+    solicitud s
+	LEFT JOIN tipo_solicitud ts ON s.tipo_solicitud_id = ts.tipo_solicitud_id
+    LEFT JOIN estado_solicitud es ON es.estado_solicitud_id = s.estado_solicitud
+    LEFT JOIN tema t ON t.tema_id = s.tema_id
+    LEFT JOIN temas_involucrado ti ON t.tema_id = ti.tema_id
+    LEFT JOIN LATERAL (
+        SELECT u.nombres, u.correo_electronico, u.primer_apellido
+        FROM usuario_solicitud us2
+        JOIN usuario u ON u.usuario_id = us2.usuario_id
+        JOIN rol_solicitud rs ON rs.rol_solicitud_id = us2.rol_solicitud
+        WHERE us2.solicitud_id = s.solicitud_id
+          AND rs.nombre = 'REMITENTE'
+        LIMIT 1
+    ) us_remitente ON true
+    LEFT JOIN LATERAL (
+        SELECT u.nombres, u.primer_apellido
+        FROM usuario_tema ut
+        JOIN usuario u ON u.usuario_id = ut.usuario_id
+        JOIN rol r ON r.rol_id = ut.rol_id
+        WHERE
+          ut.asignado = true
+          AND r.nombre = 'Asesor'
+          AND ut.tema_id = t.tema_id
+        LIMIT 1
+    ) us_asesor_actual ON true
+
+    LEFT JOIN LATERAL (
+        SELECT as2.nombre
+        FROM usuario_solicitud us3
+        JOIN accion_solicitud as2 ON as2.accion_solicitud_id = us3.accion_solicitud
+        WHERE us3.usuario_id = p_usuario_id
+          AND us3.solicitud_id = s.solicitud_id
+        LIMIT 1
+    ) us_usuario_propio ON true
+
+  WHERE
+    ts.nombre = 'Cese de tema'
+  ORDER BY s.fecha_modificacion desc;
+END;
+$$ LANGUAGE plpgsql;
+
+
 CREATE OR REPLACE FUNCTION obtener_detalle_solicitud_cese(
-    p_solicitud_id INTEGER
+    p_solicitud_id INTEGER,
+	p_usuario_id INTEGER
 )
 RETURNS TABLE (
     solicitud_id INTEGER,
@@ -1707,7 +1796,9 @@ RETURNS TABLE (
     fecha_resolucion TIMESTAMP WITH TIME ZONE,
     remitente_id INTEGER,
     coordinador_id INTEGER,
-    asesor_actual_id INTEGER
+    asesor_actual_id INTEGER,
+	can_review_as_committee_member BOOLEAN,
+	can_approve_reject	BOOLEAN
 )
 LANGUAGE sql
 AS $$
@@ -1721,7 +1812,37 @@ AS $$
         s.fecha_resolucion,
         remitente.usuario_id,
         coordinador.usuario_id,
-        asesor_actual.usuario_id
+        asesor_actual.usuario_id,
+		COALESCE(
+			EXISTS(
+				SELECT 1
+				FROM usuario_rol ur
+				LEFT JOIN rol r2 on r2.rol_id = ur.rol_id
+				WHERE ur.usuario_id = p_usuario_id
+				AND r2.nombre = 'Miembro de Comité'
+				AND ur.activo = TRUE
+			)
+			OR
+			EXISTS(
+				SELECT 1
+				FROM usuario_carrera uc
+				WHERE uc.usuario_id = p_usuario_id
+				AND uc.carrera_id = t.carrera_id
+				AND uc.es_coordinador = TRUE
+				AND uc.activo = TRUE
+			)
+			, FALSE
+		) as can_review_as_committee_member,
+		COALESCE(
+			EXISTS(
+				SELECT 1
+				FROM usuario_carrera uc
+				WHERE uc.usuario_id = p_usuario_id
+				AND uc.carrera_id = t.carrera_id
+				AND uc.es_coordinador = TRUE
+				AND uc.activo = TRUE
+			), FALSE
+		) as can_approve_reject
     FROM solicitud s
     JOIN estado_solicitud es 
         ON s.estado_solicitud = es.estado_solicitud_id
@@ -1740,7 +1861,9 @@ AS $$
         FROM usuario_solicitud us
         JOIN usuario u ON u.usuario_id = us.usuario_id
         JOIN rol_solicitud rs ON rs.rol_solicitud_id = us.rol_solicitud
-        WHERE us.solicitud_id = s.solicitud_id AND rs.nombre = 'DESTINATARIO'
+        WHERE us.solicitud_id = s.solicitud_id
+		AND us.usuario_id = p_usuario_id
+		AND rs.nombre = 'DESTINATARIO'
         LIMIT 1
     ) coordinador ON true
     LEFT JOIN LATERAL (
@@ -1844,3 +1967,144 @@ END;
 $$;
 
 
+CREATE OR REPLACE FUNCTION insertar_solicitudes_modificacion_tema(p_id_tema integer, p_usuario_id integer, p_solicitudes jsonb) RETURNS void
+    LANGUAGE plpgsql
+AS
+$$
+DECLARE
+    solicitud JSONB;
+    p_pendiente_id INT;
+    p_pendiente_accion_id INT;
+    p_remitente_id INT;
+    p_destinatario_id INT;
+    p_carrera_id INT;
+    v_solicitud_id INT;
+    v_usuario_coord_id INT;
+    p_estado_tema_id INT;
+    p_titulo TEXT;
+    p_resumen TEXT;
+    v_descripcion TEXT;
+    v_comentario TEXT;
+    tipo_id INT;
+    estado_registrado_id INT;
+    estado_en_progreso_id INT;
+	v_tipo_solicitud_cambio_titulo_id INT;
+	v_tipo_solicitud_cambio_resumen_id INT;
+	v_tipo_solicitud_cambio_objetivos_id INT;
+	v_tipo_solicitud_cambio_asesor_id INT;
+	v_tipo_solicitud_cambio_area_id INT;
+BEGIN
+    -- Cargar constantes
+    SELECT estado_solicitud_id INTO p_pendiente_id FROM estado_solicitud WHERE nombre = 'PENDIENTE';
+    SELECT accion_solicitud_id INTO p_pendiente_accion_id FROM accion_solicitud WHERE nombre = 'PENDIENTE_ACCION';
+    SELECT rol_solicitud_id INTO p_remitente_id FROM rol_solicitud WHERE nombre = 'REMITENTE';
+    SELECT rol_solicitud_id INTO p_destinatario_id FROM rol_solicitud WHERE nombre = 'DESTINATARIO';
+	SELECT tipo_solicitud_id FROM tipo_solicitud INTO v_tipo_solicitud_cambio_titulo_id WHERE nombre = 'Solicitud de cambio de título';
+	SELECT tipo_solicitud_id FROM tipo_solicitud INTO v_tipo_solicitud_cambio_resumen_id WHERE nombre = 'Solicitud de cambio de resumen';
+	SELECT tipo_solicitud_id FROM tipo_solicitud INTO v_tipo_solicitud_cambio_objetivos_id WHERE nombre = 'Solicitud de cambio de objetivos';
+	SELECT tipo_solicitud_id FROM tipo_solicitud INTO v_tipo_solicitud_cambio_asesor_id WHERE nombre = 'Cambio de asesor (por asesor)';
+	SELECT tipo_solicitud_id FROM tipo_solicitud INTO v_tipo_solicitud_cambio_area_id WHERE nombre = 'Solicitud de cambio de área';
+	
+
+    -- Obtener IDs de estados válidos para modificación
+    SELECT estado_tema_id INTO estado_registrado_id FROM estado_tema WHERE nombre = 'REGISTRADO';
+    SELECT estado_tema_id INTO estado_en_progreso_id FROM estado_tema WHERE nombre = 'EN_PROGRESO';
+
+    -- Obtener datos del tema
+    SELECT estado_tema_id, titulo, resumen, carrera_id
+    INTO p_estado_tema_id, p_titulo, p_resumen, p_carrera_id
+    FROM tema
+    WHERE tema_id = p_id_tema;
+
+    -- Verificar si el estado del tema es válido
+    IF p_estado_tema_id NOT IN (estado_registrado_id, estado_en_progreso_id) THEN
+        RAISE EXCEPTION 'No se puede modificar el tema: estado actual inválido (%). Solo se permite en estado REGISTRADO o EN_PROGRESO.', p_estado_tema_id;
+    END IF;
+
+    -- Iterar sobre solicitudes
+    FOR solicitud IN SELECT * FROM jsonb_array_elements(p_solicitudes)
+    LOOP
+        tipo_id := (solicitud ->> 'tipo_solicitud_id')::INT;
+
+		v_comentario := NULL;
+
+        -- Determinar descripción y comentario según tipo
+        CASE tipo_id
+            WHEN v_tipo_solicitud_cambio_titulo_id THEN
+                v_descripcion := 'Cambio de título';
+                v_comentario := COALESCE(solicitud ->> 'titulo_nuevo', '');
+            WHEN v_tipo_solicitud_cambio_resumen_id THEN
+                v_descripcion := 'Cambio de resumen';
+                v_comentario := COALESCE(solicitud ->> 'resumen_nuevo', '');
+            WHEN v_tipo_solicitud_cambio_asesor_id THEN
+                v_descripcion := 'Cambio de asesor';
+                v_comentario := COALESCE(solicitud ->> 'asesor_id_nuevo', '');
+            WHEN v_tipo_solicitud_cambio_objetivos_id THEN
+                v_descripcion := 'Cambio de objetivos';
+                v_comentario := COALESCE(solicitud ->> 'objetivos_nuevos', '');
+            WHEN v_tipo_solicitud_cambio_area_id THEN
+                v_descripcion := 'Cambio de área';
+                v_comentario := COALESCE(solicitud ->> 'area_nueva', '');
+            ELSE
+                CONTINUE;
+        END CASE;
+		
+        -- Insertar en tabla solicitud
+        INSERT INTO solicitud (
+            descripcion, tipo_solicitud_id, tema_id,
+            estado_solicitud, estado, activo,
+            fecha_creacion, fecha_modificacion
+        ) VALUES (
+            v_descripcion,
+            tipo_id,
+            p_id_tema,
+            p_pendiente_id,
+            1,
+            TRUE,
+            NOW(),
+            NOW()
+        )
+        RETURNING solicitud_id INTO v_solicitud_id;
+
+        -- Insertar remitente
+        INSERT INTO usuario_solicitud (
+            usuario_id, solicitud_id,
+            accion_solicitud, rol_solicitud, comentario,
+            activo, fecha_creacion, fecha_modificacion
+        ) VALUES (
+            p_usuario_id, v_solicitud_id,
+            p_pendiente_accion_id, p_remitente_id, v_comentario,
+            TRUE, NOW(), NOW()
+        );
+
+        -- Insertar coordinadores
+        FOR v_usuario_coord_id IN
+            SELECT u.usuario_id
+            FROM usuario u
+            INNER JOIN usuario_carrera uc ON u.usuario_id = uc.usuario_id
+            WHERE uc.carrera_id = p_carrera_id AND uc.es_coordinador = TRUE
+        LOOP
+            INSERT INTO usuario_solicitud (
+                usuario_id, solicitud_id,
+                accion_solicitud, rol_solicitud,
+                activo, fecha_creacion, fecha_modificacion
+            ) VALUES (
+                v_usuario_coord_id, v_solicitud_id,
+                p_pendiente_accion_id, p_destinatario_id,
+                TRUE, NOW(), NOW()
+            );
+        END LOOP;
+
+        -- Insertar historial
+        INSERT INTO historial_tema (
+            tema_id, titulo, resumen,
+            descripcion_cambio, estado_tema_id,
+            activo, fecha_creacion, fecha_modificacion, carrera_id
+        ) VALUES (
+            p_id_tema, p_titulo, p_resumen,
+            'Solicitud de ' || lower(v_descripcion),
+            p_estado_tema_id, TRUE, NOW(), NOW(), p_carrera_id
+        );
+    END LOOP;
+END;
+$$;

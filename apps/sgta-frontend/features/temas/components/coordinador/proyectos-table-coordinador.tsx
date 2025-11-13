@@ -1,6 +1,7 @@
 "use client";
 
 import DeleteTemaPopUp from "@/components/coordinador/delete-tema-pop-up";
+import { InfoTooltip } from "@/components/custom/info-tooltip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
@@ -152,6 +153,9 @@ export function ProyectosTableCoordinador({
     // salia un error porque buscaba tema.coasesores?.[0].nombres y trataba de acceder nombres vacios
     tableContent = filtrados.map((tema) => (
       <TableRow key={tema.id}>
+        <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
+          {tema.codigo}
+        </TableCell>
         <TableCell className="font-medium min-w-[200px] max-w-[300px] truncate">
           {tema.titulo}
         </TableCell>
@@ -218,12 +222,28 @@ export function ProyectosTableCoordinador({
           <Table className="min-w-full">
           <TableHeader>
             <TableRow>
+              <TableHead className="min-w-[100px] max-w-[200px]">
+                <div className="flex items-center">
+                  Código
+                  <InfoTooltip content="Código asignado al tema"/>
+                </div>
+              </TableHead>
               <TableHead className="min-w-[200px] max-w-[300px]">Título</TableHead>
-              <TableHead className="min-w-[150px] max-w-[200px]">Área</TableHead>
+              <TableHead className="min-w-[150px] max-w-[200px]">
+                <div className="flex items-center gap-1">
+                  Área
+                  <InfoTooltip content="Área de conocimiento relacionada al tema" />
+                </div>
+              </TableHead>
               <TableHead className="min-w-[120px] max-w-[180px]">Asesor</TableHead>
               <TableHead className="min-w-[150px] max-w-[250px]">Estudiante(s)</TableHead>
               {/* {showPostulaciones && <TableHead>Postulaciones</TableHead>} // TODO */}
-              {showEstado && <TableHead className="min-w-[100px]">Estado</TableHead>}
+              {showEstado && <TableHead className="min-w-[100px]">
+                  <div className="flex items-center gap-1">
+                    Estado
+                    <InfoTooltip content="Estado actual del tema" />
+                  </div>
+                </TableHead>}
               {/* {showTipo && <TableHead>Tipo</TableHead>}
               <TableHead>Ciclo</TableHead> */}
               <TableHead className="text-right min-w-[80px]">Acción</TableHead>

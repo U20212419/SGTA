@@ -7,18 +7,20 @@ interface InfoDetalleSolicitudTemaProps {
   solicitud: SolicitudPendiente;
 }
 
-export const InfoDetalleSolicitudTema: React.FC<
+export const InfoDetalleSolicitudTemaComite: React.FC<
   InfoDetalleSolicitudTemaProps
 > = ({ solicitud }) => (
   <Card>
     <CardHeader>
-      <CardTitle className="flex items-center gap-2">
-        <FileText className="w-5 h-5" />
-        Información del Tema
+      <CardTitle className="flex-row items-center gap-2">
+        <h4 className="font-semibold flex items-center gap-2">
+          <span>{solicitud.tema.titulo}</span>
+        </h4>
       </CardTitle>
     </CardHeader>
     <CardContent>
       {/* Project Summary */}
+      <Separator className="mb-3" />
       <div>
         <h4 className="font-semibold mb-2 flex items-center gap-2">
           <FileText className="w-4 h-4" />

@@ -16,11 +16,16 @@ public class TemaMapper {
         dto.setObjetivos(tema.getObjetivos());
         dto.setMetodologia(tema.getMetodologia());
         dto.setFechaCreacion(tema.getFechaCreacion());
-        dto.setFechaLimite(tema.getFechaLimite()); // Assuming fechaLimite is not set in the DTO
-        dto.setFechaFinalizacion(tema.getFechaFinalizacion()); // Assuming fechaFinalizacion is not set in the DTO
+        dto.setFechaLimite(tema.getFechaLimite());
+        dto.setFechaFinalizacion(tema.getFechaFinalizacion());
         dto.setFechaModificacion(tema.getFechaModificacion());
         dto.setPortafolioUrl(tema.getPortafolioUrl());
         dto.setRequisitos(tema.getRequisitos());
+        
+        // ----- AÑADE ESTA LÍNEA (MAPEo Inverso) -----
+        dto.setEtapaProyecto(tema.getEtapaProyecto());
+        // ---------------------------------------------
+
         if (tema.getEstadoTema() != null) {
             dto.setEstadoTemaNombre(tema.getEstadoTema().getNombre());
         }
@@ -37,10 +42,15 @@ public class TemaMapper {
         tema.setCodigo(dto.getCodigo());
         tema.setResumen(dto.getResumen());
         tema.setObjetivos(dto.getObjetivos());
+        
+        // ----- AÑADE ESTA LÍNEA (MAPEo Principal) -----
+        tema.setEtapaProyecto(dto.getEtapaProyecto());
+        // ----------------------------------------------
+
         tema.setMetodologia(dto.getMetodologia());
         tema.setFechaCreacion(dto.getFechaCreacion());
-        tema.setFechaLimite(dto.getFechaLimite()); // Assuming fechaLimite is not set in the DTO
-        tema.setFechaFinalizacion(dto.getFechaFinalizacion()); // Assuming fechaFinalizacion is not set in the DTO
+        tema.setFechaLimite(dto.getFechaLimite());
+        tema.setFechaFinalizacion(dto.getFechaFinalizacion());
         tema.setFechaModificacion(dto.getFechaModificacion());
         tema.setPortafolioUrl(dto.getPortafolioUrl());
         tema.setRequisitos(dto.getRequisitos());

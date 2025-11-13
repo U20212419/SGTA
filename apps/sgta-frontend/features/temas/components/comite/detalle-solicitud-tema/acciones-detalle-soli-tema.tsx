@@ -55,7 +55,7 @@ export const AccionesDetalleSoliTema: React.FC<
   setDialogAbierto,
   handleAccion,
   accionesConfig = defaultConfig,
-  loading,
+  loading
 }) => {
   const config = { ...defaultConfig, ...accionesConfig };
 

@@ -240,7 +240,7 @@ export async function enlazarTesistasATemaPropuestoDirecta(
   comentario: string,
 ) {
   try {
-    const response = await axiosInstance.post(
+    await axiosInstance.post(
       "/temas/enlazarTesistasATemaPropuestDirecta",
       {
         usuariosId,
@@ -248,10 +248,6 @@ export async function enlazarTesistasATemaPropuestoDirecta(
         comentario,
       }
     );
-
-    if (!response.data) {
-      throw new Error("Error al aceptar el tema.");
-    }
 
     console.log("Aceptación realizada con éxito.");
   } catch (error) {

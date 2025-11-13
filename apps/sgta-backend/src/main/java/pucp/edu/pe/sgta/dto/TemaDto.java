@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import pucp.edu.pe.sgta.util.EtapaFormativaTema;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -74,4 +75,7 @@ public class TemaDto {
     //Para controlar las postulaciones al tema libre
     private String estadoUsuarioTema;
 
+    private EtapaFormativaTema etapaProyecto;
+    
+    private List<Integer> ciclosId;
 }

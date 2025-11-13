@@ -23,6 +23,7 @@ export interface Tema {
   area: AreaConocimiento[];
   cantPostulaciones: number;
   areaConocimiento: AreaConocimiento[];
+  ciclosId?: number[] | null; // Agregado para filtrar por ciclo
 }
 
 export interface Carrera {
@@ -279,11 +280,3 @@ export type Historial = {
   asesoresSnapshot: string;
   tesistasSnapshot: string;
 };
-
-export interface TemaEliminado {
-  id: number;
-  titulo: string;
-  nombres: string;
-  primerApellido: string;
-  segundoApellido: string;
-}

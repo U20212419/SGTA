@@ -10,7 +10,9 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.Query;
 import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import pucp.edu.pe.sgta.util.EstadoTemaEnum;
+import pucp.edu.pe.sgta.util.EtapaFormativaTema;
 import pucp.edu.pe.sgta.util.RolEnum;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +27,7 @@ import pucp.edu.pe.sgta.dto.asesores.TemaConAsesorDto;
 import pucp.edu.pe.sgta.dto.asesores.TemaResumenDto;
 import pucp.edu.pe.sgta.dto.exposiciones.ExposicionTemaMiembrosDto;
 import pucp.edu.pe.sgta.dto.exposiciones.MiembroExposicionDto;
+import pucp.edu.pe.sgta.dto.temas.SolicitudTemaDto;
 import pucp.edu.pe.sgta.dto.temas.AsignarJuradosResponse;
 import pucp.edu.pe.sgta.dto.temas.TemasComprometidosDto;
 import pucp.edu.pe.sgta.exception.BusinessRuleException;
@@ -51,6 +54,7 @@ import java.util.stream.Collectors;
 import java.util.function.Function;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+@Slf4j
 @Service
 public class TemaServiceImpl implements TemaService {
 
@@ -121,6 +125,9 @@ public class TemaServiceImpl implements TemaService {
 
 	@Autowired private UsuarioXCarreraRepository usuarioXCarreraRepository; // Para validar permiso del coordinador
 	@Autowired private NotificacionService notificacionService;
+
+	@Autowired
+	private EmailService emailService;
 
 	private static final org.slf4j.Logger log = LoggerFactory.getLogger(SolicitudServiceImpl.class);
 
@@ -203,7 +210,7 @@ public class TemaServiceImpl implements TemaService {
 
 	
 
-	private void saveHistorialTemaChange(Tema tema, String titulo, String resumen, String description) {
+	public void saveHistorialTemaChange(Tema tema, String titulo, String resumen, String description) {
 		HistorialTemaDto historialTemaDto = new HistorialTemaDto();
 		historialTemaDto.setId(null);
 		historialTemaDto.setTitulo(titulo);
@@ -359,21 +366,90 @@ public class TemaServiceImpl implements TemaService {
 	}
 
 	@Override
-	public void delete(Integer id) {
-		Tema tema = temaRepository.findById(id).orElse(null);
-		if (tema != null) {
-			tema.setActivo(false);
-			temaRepository.save(tema); // Set activo to false instead of deleting
-			List<UsuarioXTema> lista = usuarioXTemaRepository
-					.findByTemaIdAndActivoTrue(id);
-
-			for (UsuarioXTema uxt : lista) {
-				uxt.setActivo(false);
-				uxt.setFechaModificacion(OffsetDateTime.now());
-			}
-			usuarioXTemaRepository.saveAll(lista);
+	@Transactional
+	public void delete(Integer temaId, String motivo, String idUsuarioCognito) {
+		// Obtener el tema
+		Optional<Tema> temaOpcional = temaRepository.findById(temaId);
+		if (temaOpcional.isEmpty()) {
+			log.warn("Se intentó eliminar un tema no existente: {}", temaId);
+            return;
 		}
 
+		// Obtener al alumno que realiza la eliminación
+		UsuarioDto alumnoQueElimina = usuarioService.findByCognitoId(idUsuarioCognito);
+		if (alumnoQueElimina == null) {
+			log.warn("Usuario {} intentó eliminar el tema {} pero no se encontró en la BD", idUsuarioCognito, temaId);
+            return;
+		}
+		Tema tema = temaOpcional.get();
+		String nombreAlumno = alumnoQueElimina.getNombres() + " " + alumnoQueElimina.getPrimerApellido() + " " + alumnoQueElimina.getSegundoApellido();
+        String tituloTema = tema.getTitulo();
+
+		// Obtener la lista de usuarios (asesores y cotesistas) antes de borrarlos
+		List<UsuarioXTema> listaUsuariosTema = usuarioXTemaRepository.findByTemaIdAndActivoTrue(temaId);
+
+		// Ejecutar el borrado lógico
+		tema.setActivo(false);
+		temaRepository.save(tema);
+
+		for (UsuarioXTema uxt : listaUsuariosTema) {
+			uxt.setActivo(false);
+			uxt.setFechaModificacion(OffsetDateTime.now());
+		}
+		usuarioXTemaRepository.saveAll(listaUsuariosTema);
+
+		log.info("Borrado lógico del tema {} completado por {}", temaId, nombreAlumno);
+
+		// Notificación por correo al asesor y coordinador
+		try {
+            // Usamos un Set para evitar enviar correos duplicados (si un asesor es coordinador)
+            Set<Usuario> destinatarios = new HashSet<>();
+
+            // Obtener los asesores/coasesores del tema
+            List<Usuario> asesores = listaUsuariosTema.stream()
+                .filter(uxt -> "ASESOR".equalsIgnoreCase(uxt.getRol().getNombre()))
+                .map(UsuarioXTema::getUsuario)
+                .collect(Collectors.toList());
+            destinatarios.addAll(asesores);
+
+            // Obtener los coordinadores de la carrera del tema
+            if (tema.getCarrera() != null) {
+                Integer carreraId = tema.getCarrera().getId();
+                List<UsuarioXCarrera> coordinadoresUxc = usuarioXCarreraRepository
+                    .findByCarreraIdAndEsCoordinadorTrueAndActivoTrue(carreraId);
+                
+                List<Usuario> coordinadores = coordinadoresUxc.stream()
+                    .map(UsuarioXCarrera::getUsuario)
+                    .collect(Collectors.toList());
+                destinatarios.addAll(coordinadores);
+            } else {
+                log.warn("El tema {} no tiene carrera, no se puede notificar a coordinadores.", temaId);
+            }
+
+            // Enviar los correos
+            if (destinatarios.isEmpty()) {
+                log.warn("No se encontraron destinatarios (asesores/coordinadores) para notificar la eliminación del tema {}", temaId);
+                return;
+            }
+
+            log.info("Notificando eliminación del tema {} a {} destinatarios...", temaId, destinatarios.size());
+            
+            for (Usuario destinatario : destinatarios) {
+                if (destinatario != null && emailService.esEmailValido(destinatario.getCorreoElectronico())) {
+                    emailService.enviarNotificacionPropuestaEliminada(
+                        destinatario.getCorreoElectronico(),
+                        destinatario.getNombreDisplay(),
+                        tituloTema,
+                        nombreAlumno,
+                        motivo
+                    );
+                }
+            }
+
+        } catch (Exception e) {
+            log.error("Error al enviar correos de notificación por eliminación del tema {}: {}", 
+                      temaId, e.getMessage(), e);
+        }
 	}
 
 	@Override
@@ -586,6 +662,21 @@ public class TemaServiceImpl implements TemaService {
 				"Solicitud de cambio de resumen para el tema con ID: " + temaId);
 	}
 
+	@Override
+	public void registrarRevisionComite(String usuarioComiteId,
+			Integer solicitudId,
+			String comentario,
+			OffsetDateTime fechaHoraRegistro) {
+		UsuarioDto usuarioDto = usuarioService.findByCognitoId(usuarioComiteId);
+		Integer idUsuarioCreador = usuarioDto.getId();
+		registrarRevisionComite(
+				solicitudId,
+				idUsuarioCreador,
+				comentario,
+				fechaHoraRegistro);
+	}
+	
+
 	@Transactional
 	private void crearSolicitudTemaCoordinadorV2(
 			Tema tema,
@@ -595,7 +686,7 @@ public class TemaServiceImpl implements TemaService {
 		try {
 			entityManager
 				.createNativeQuery(
-					"SELECT crear_solicitud_tema_coordinador(" +
+					"SELECT crear_solicitud_cambio_tema_desde_coordinador(" +
 					"    :p_tema_id, " +
 					"    :p_usuario_id, " +
 					"    :p_comentario, " +
@@ -610,6 +701,33 @@ public class TemaServiceImpl implements TemaService {
 			throw new RuntimeException(
 				"Error al crear solicitud de '" + tipoSolicitudNombre +
 				"' para tema " + tema.getId() + ": " + ex.getMessage(), ex);
+		}
+	}
+
+	@Transactional
+	private void registrarRevisionComite(
+			Integer idSolicitud,
+			Integer idUsuarioCreador,
+			String comentario,
+			OffsetDateTime fechaHoraRegistro) {
+		try {
+			entityManager
+				.createNativeQuery(
+					"SELECT registrar_revision_comite(" +
+					"    :p_solicitud_id, " +
+					"    :p_usuario_id, " +
+					"    :p_comentario," +
+					"    :p_fecha_hora_registro " +
+					")")
+				.setParameter("p_solicitud_id", idSolicitud)
+				.setParameter("p_usuario_id", idUsuarioCreador)
+				.setParameter("p_comentario", comentario)
+				.setParameter("p_fecha_hora_registro", fechaHoraRegistro)
+				.getSingleResult();
+		} catch (Exception ex) {
+			throw new RuntimeException(
+				"Error al registrar revision de comite de la solicitud '" + idSolicitud +
+				"' : " + ex.getMessage(), ex);
 		}
 	}
 
@@ -925,6 +1043,7 @@ public class TemaServiceImpl implements TemaService {
 
 			dto.setId((Integer) fila[0]); // tema_id
 			dto.setTitulo((String) fila[1]); // titulo
+			dto.setCodigo((String)fila[18]); // código
 
 			// Subáreas
 			Integer[] subareaArray = (Integer[]) fila[3];
@@ -946,7 +1065,7 @@ public class TemaServiceImpl implements TemaService {
 			dto.setFechaLimite(fila[11] != null ? ((Instant) fila[11]).atOffset(ZoneOffset.UTC) : null);
 			dto.setFechaCreacion(fila[12] != null ? ((Instant) fila[12]).atOffset(ZoneOffset.UTC) : null);
 			dto.setFechaModificacion(fila[13] != null ? ((Instant) fila[13]).atOffset(ZoneOffset.UTC) : null);
-
+			
 			// Tesista creador
 			Integer idCreador = (Integer) fila[14]; // id_creador
 			String nombreCreador = (String) fila[15]; // nombre_creador
@@ -969,6 +1088,8 @@ public class TemaServiceImpl implements TemaService {
 					dto.getTesistas().add(cotesista); // agregar co-tesistas
 				}
 			}
+
+
 
 			lista.add(dto);
 		}
@@ -1318,6 +1439,7 @@ public class TemaServiceImpl implements TemaService {
 					.objetivos((String) row[6]) // objetivo
 					.portafolioUrl((String) row[7]) // recurso / portafolioUrl
 					.activo((Boolean) row[8]) // activo
+					.codigo((String) row[14]) // código
 					.build();
 
 			// --- map timestamps (Instant → OffsetDateTime UTC) ---
@@ -1515,6 +1637,7 @@ public class TemaServiceImpl implements TemaService {
 					.objetivos((String) row[6]) // objetivo
 					.portafolioUrl((String) row[7]) // recurso / portafolioUrl
 					.activo((Boolean) row[8]) // activo
+					.codigo((String) row[14]) // código
 					.build();
 
 			// --- map timestamps (Instant → OffsetDateTime UTC) ---
@@ -1868,6 +1991,40 @@ public class TemaServiceImpl implements TemaService {
 	}
 
 	@Override
+	@Transactional
+	public List<RevisionComiteDto> listarRevisionesComitePorSolicitud(String usuarioComiteId,
+																Integer solicitudId,
+																Integer limit,
+																Integer offset){
+		@SuppressWarnings("unchecked")
+		List<Object[]> rows = entityManager
+					.createNativeQuery("SELECT * FROM listar_revisiones_por_solicitud(:p_solicitud_id, :p_offset, :p_limit)")
+					.setParameter("p_solicitud_id", solicitudId)
+					.setParameter("p_offset", offset)
+					.setParameter("p_limit", limit)
+					.getResultList();
+		
+		if (rows.isEmpty()){
+			return (new ArrayList<RevisionComiteDto>());
+		}
+		List<RevisionComiteDto> resultados = new ArrayList<>(rows.size());
+		for (Object[] r : rows) {
+			Instant instant = (Instant) r[3];
+			OffsetDateTime dateTime = instant == null ? null : instant.atOffset(ZoneOffset.UTC);
+
+			RevisionComiteDto dto = RevisionComiteDto.builder()
+				.id(((Number) r[0]).intValue())
+				.photoUrl((String) r[1])
+				.name((String) r[2])
+				.registerDateTime(dateTime)
+				.comment((String) r[4])
+				.build();
+			resultados.add(dto);
+		}
+		return resultados;
+	}
+
+	@Override
 	public List<TemaDto> listarTemasLibres(String titulo, Integer limit, Integer offset, String usuarioId,
 			Boolean myOwn) {
 		if (myOwn == null) {
@@ -2094,18 +2251,31 @@ public class TemaServiceImpl implements TemaService {
 		return resultados;
 	}
 
-private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
-    // 1) Llamada nativa sin FROM dual
-    Object raw = entityManager.createNativeQuery(
-            "SELECT es_coordinador_activo(:usuarioId, :carreraId)")
-        .setParameter("usuarioId", usuarioId)
-        .setParameter("carreraId", carreraId)
-        .getSingleResult();
+	private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
+		// 1) Llamada nativa sin FROM dual
+		Object raw = entityManager.createNativeQuery(
+				"SELECT es_coordinador_activo(:usuarioId, :carreraId)")
+			.setParameter("usuarioId", usuarioId)
+			.setParameter("carreraId", carreraId)
+			.getSingleResult();
 
-    // 2) Convertir al tipo Boolean de Java
-    //    PostgreSQL devolverá un java.lang.Boolean aquí
-    return Boolean.TRUE.equals(raw);
-}
+		// 2) Convertir al tipo Boolean de Java
+		//    PostgreSQL devolverá un java.lang.Boolean aquí
+		return Boolean.TRUE.equals(raw);
+	}
+
+	private boolean esCoordinadorResponsableComiteActivo(Integer usuarioId, Integer carreraId) {
+		// 1) Llamada nativa sin FROM dual
+		Object raw = entityManager.createNativeQuery(
+				"SELECT es_coordinador_responsable_comite_activo(:usuarioId, :carreraId)")
+			.setParameter("usuarioId", usuarioId)
+			.setParameter("carreraId", carreraId)
+			.getSingleResult();
+
+		// 2) Convertir al tipo Boolean de Java
+		//    PostgreSQL devolverá un java.lang.Boolean aquí
+		return Boolean.TRUE.equals(raw);
+	}
 
 	private void validarCoordinadorYEstado(
 			Integer temaId,
@@ -2123,6 +2293,30 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 			throw new ResponseStatusException(
 					HttpStatus.FORBIDDEN,
 					"Usuario con id " + usuarioId + " no es coordinador activo de la carrera " +
+					tema.getCarrera().getId());
+		}
+		estadoTemaRepository.findByNombre(nuevoEstadoNombre)
+				.orElseThrow(() -> new ResponseStatusException(
+						HttpStatus.NOT_FOUND,
+						"EstadoTema '" + nuevoEstadoNombre + "' no existe"));
+	}
+
+	private void validarCoordinadorResponsableDeComiteYEstado(
+			Integer temaId,
+			String nuevoEstadoNombre,
+			Integer usuarioId) {
+		// falta validar que el usuario es coordinador activo de la carrera del tema
+		// 3) Obtener el tema para extraer la carrera
+		Tema tema = temaRepository.findById(temaId)
+				.orElseThrow(() -> new ResponseStatusException(
+						HttpStatus.NOT_FOUND,
+						"Tema con id " + temaId + " no encontrado"));
+		// 4) Verificar coordinador activo usando la función PL/SQL
+		boolean esCoordinadorResponsableComiteActivo = esCoordinadorResponsableComiteActivo(usuarioId, tema.getCarrera().getId());
+		if (!esCoordinadorResponsableComiteActivo) {
+			throw new ResponseStatusException(
+					HttpStatus.FORBIDDEN,
+					"Usuario con id " + usuarioId + " no es coordinador ni responsable de comite activo de la carrera " +
 					tema.getCarrera().getId());
 		}
 		estadoTemaRepository.findByNombre(nuevoEstadoNombre)
@@ -2174,19 +2368,8 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 			Integer usuarioId,
 			String nuevoEstadoNombre,
 			String comentario) {
-		UsuarioXSolicitud uxs = usuarioXSolicitudRepository
-				.findFirstBySolicitudIdAndUsuarioIdAndActivoTrue(solicitudId, usuarioId)
-				.orElseThrow(() -> new RuntimeException(
-						"No hay registro en usuario_solicitud para la solicitud "
-								+ solicitudId + " y usuario " + usuarioId));
 
-		//RolSolicitud rolDestinatario = rolSolicitudRepository
-		//		.findByNombre(RolSolicitudEnum.DESTINATARIO.name())
-		//		.orElseThrow(() -> new RuntimeException("Rol destinatario no encontrado"));
-		// AccionSolicitud accionPendiente = accionSolicitudRepository
-		// .findByNombre(AccionSolicitudEnum.PENDIENTE_ACCION.name())
-		// .orElseThrow(() -> new RuntimeException("Accion pendiente_aprobacion no
-		// encontrado"));
+		// Buscar acciones una sola vez
 		AccionSolicitud accionAprobado = accionSolicitudRepository
 				.findByNombre(AccionSolicitudEnum.APROBADO.name())
 				.orElseThrow(() -> new RuntimeException("Accion APROBADO no encontrado"));
@@ -2194,24 +2377,53 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 				.findByNombre(AccionSolicitudEnum.RECHAZADO.name())
 				.orElseThrow(() -> new RuntimeException("Accion RECHAZADO no encontrado"));
 
+		// Buscar o crear el registro
+		UsuarioXSolicitud uxs = usuarioXSolicitudRepository
+				.findFirstBySolicitudIdAndUsuarioIdAndActivoTrue(solicitudId, usuarioId)
+				.orElseGet(() -> {
+					Usuario usuario = usuarioRepository.findById(usuarioId)
+						.orElseThrow(() -> new RuntimeException("No existe Usuario con id: " + usuarioId));
+
+					Solicitud solicitud = solicitudRepository.findById(solicitudId)
+						.orElseThrow(() -> new RuntimeException("No existe Solicitud con id: " + solicitudId));
+						
+					RolSolicitud rolDefault = rolSolicitudRepository.findByNombre(RolSolicitudEnum.DESTINATARIO.name())
+							.orElseThrow(() -> new RuntimeException("No existe RolSolicitud con nombre DESTINATARIO"));
+
+					UsuarioXSolicitud nuevo = new UsuarioXSolicitud();
+					nuevo.setUsuario(usuario);
+					nuevo.setSolicitud(solicitud);
+					nuevo.setRolSolicitud(rolDefault);
+					nuevo.setSolicitudCompletada(false);
+					nuevo.setAprobado(false);
+					nuevo.setDestinatario(false);
+					nuevo.setActivo(true);
+					nuevo.setFechaCreacion(OffsetDateTime.now());
+					
+					return nuevo;
+				});
+
+		// Actualizar campos comunes (tanto para nuevo como existente)
 		uxs.setComentario(comentario);
+		uxs.setFechaModificacion(OffsetDateTime.now());
+
+		// Determinar acción según el estado
 		switch (nuevoEstadoNombre.toUpperCase()) {
 			case "REGISTRADO":
-				//uxs.setRolSolicitud(rolDestinatario);
 				uxs.setAccionSolicitud(accionAprobado);
+				uxs.setFechaAccion(OffsetDateTime.now());
 				break;
 			case "RECHAZADO":
-				//uxs.setRolSolicitud(rolDestinatario);
-				uxs.setAccionSolicitud(accionRechazado);
-				break;
 			case "OBSERVADO":
-				//uxs.setRolSolicitud(rolDestinatario);
 				uxs.setAccionSolicitud(accionRechazado);
+				uxs.setFechaAccion(OffsetDateTime.now());
 				break;
 			default:
-				// opcional
+				// No cambiar acción si el estado no es reconocido
+				break;
 		}
-		uxs.setFechaModificacion(OffsetDateTime.now());
+
+		// Guardar una sola vez
 		return usuarioXSolicitudRepository.save(uxs);
 	}
 
@@ -2244,6 +2456,7 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 
 		solicitud.setRespuesta(comentario);
 		solicitud.setFechaModificacion(OffsetDateTime.now());
+		solicitud.setFechaResolucion(OffsetDateTime.now());
 		solicitudRepository.save(solicitud);
 	}
 
@@ -2283,14 +2496,14 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 
 		UsuarioDto usuDto = usuarioService.findByCognitoId(coordinadorId);
 		Integer usuarioId = usuDto.getId();
-		validarCoordinadorYEstado(temaId, nuevoEstadoNombre, usuarioId);
+		validarCoordinadorResponsableDeComiteYEstado(temaId, nuevoEstadoNombre, usuarioId);
 
 		actualizarTemaYHistorial(temaId, nuevoEstadoNombre, comentario);
 		historialAccionService.registrarAccion(coordinadorId, "Se cambió el estado del tema con ID: " + temaId + " a " + nuevoEstadoNombre);
 
-		// 1) Intentamos cargar SIEMPRE la solicitud
-		Solicitud solicitud = cargarSolicitud(temaId, tipoSolicitudNombre);
-		// 2) Si no existe solicitud, sólo permitimos continuar
+		// 1) Intentamos cargar SIEMPRE la solicitud, en este caso solo cargara las solicitudes pendientes
+		Solicitud solicitud = cargarSolicitud(temaId, null);
+		// 2) Si no existe solicitud pendiente, sólo permitimos continuar
 		//    cuando el nuevo estado es REGISTRADO o RECHAZADO
 		if (solicitud == null) {
 			boolean estadoPermitidoSinSolicitud =
@@ -2309,7 +2522,18 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 				usuarioId,
 				nuevoEstadoNombre,
 				comentario);
-			actualizarSolicitud(solicitud, nuevoEstadoNombre, comentario);
+			if (EstadoTemaEnum.OBSERVADO.name().equalsIgnoreCase(nuevoEstadoNombre) && (tipoSolicitudNombre.equalsIgnoreCase("resumen") || tipoSolicitudNombre.equalsIgnoreCase("titulo") || tipoSolicitudNombre.equalsIgnoreCase("titulo y resumen"))){
+				String updateCommentForRequestObservation = "Solicitud de cambio de " + tipoSolicitudNombre.toLowerCase() + "|@|" + comentario;
+				actualizarSolicitud(solicitud, nuevoEstadoNombre, updateCommentForRequestObservation);
+			}
+			else{
+				// Las solicitudes rechazadas no tendran su respuesta guardada como atributo de respuesta de cada solicitud
+				// , puesto que eso esta reservado para las solictudes observadas
+				if (EstadoTemaEnum.RECHAZADO.name().equalsIgnoreCase(nuevoEstadoNombre))
+					actualizarSolicitud(solicitud, nuevoEstadoNombre, "");
+				else
+					actualizarSolicitud(solicitud, nuevoEstadoNombre, comentario);
+			}
 		}
 
 		if (EstadoTemaEnum.RECHAZADO.name().equalsIgnoreCase(nuevoEstadoNombre)
@@ -2616,6 +2840,58 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 				"Inscripción de tema por Asesor");
 		crearSolicitudAprobacionTemaV2(tema);
 		historialAccionService.registrarAccion(idUsuario, "Se inscribió el tema preinscrito con ID: " + temaId);
+
+		// Lógica de email
+		try {
+			log.info("Inscripción de tema {} exitosa. Preparando correo para coordinador/es...", temaId);
+
+			// Obtener los coordinadores de la carrera del tema
+			if (tema.getCarrera() == null) {
+				log.error("El tema {} no tiene una carrera asociada. No se puede notificar al coordinador.", temaId);
+				return;
+			}
+			Integer carreraId = tema.getCarrera().getId();
+
+			List<UsuarioXCarrera> coordinadores = usuarioCarreraRepository
+					.findByCarreraIdAndEsCoordinadorTrueAndActivoTrue(carreraId);
+
+			if (coordinadores.isEmpty()) {
+				log.warn("No se encontraron coordinadores activos para la carrera {}. No se enviará email.", carreraId);
+				return;
+			}
+
+			// Preparar datos comunes para el email
+			String tituloTema = tema.getTitulo();
+			String nombreAsesor = usuDto.getNombres() + " " + usuDto.getPrimerApellido() + " " + usuDto.getSegundoApellido();
+			String listaAlumnos = dto.getTesistas().stream()
+					.map(alu -> alu.getNombres() + " " + alu.getPrimerApellido() + " " + alu.getSegundoApellido())
+					.collect(Collectors.joining(", "));
+
+			// Iterar y enviar correo a cada coordinador
+			for (UsuarioXCarrera uxc : coordinadores) {
+				Usuario coordinador = uxc.getUsuario();
+				
+				if (coordinador != null && emailService.esEmailValido(coordinador.getCorreoElectronico())) {
+					String emailCoordinador = coordinador.getCorreoElectronico();
+					String nombreCoordinador = coordinador.getNombreDisplay();
+
+					emailService.enviarNotificacionInscripcionAprobacion(
+						emailCoordinador,
+						nombreCoordinador,
+						tituloTema,
+						nombreAsesor,
+						listaAlumnos
+					);
+					log.info("Correo de aprobación enviado al coordinador {} ({})", nombreCoordinador, emailCoordinador);
+				
+				} else {
+					log.warn("Coordinador con ID de relación {} no tiene usuario o email válido. Omitiendo.", uxc.getId());
+				}
+			}
+		} catch (Exception e) {
+			log.error("Error al intentar enviar correo de notificación al coordinador para el tema {}: {}",
+                      temaId, e.getMessage(), e);
+        }
 	}
 
 	@Override
@@ -2858,44 +3134,90 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 	}
 
 	@Override
-	public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId) {
+public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId) {
 
-		List<Object[]> result = temaRepository.listarTemasPorAsociarPorCarrera(carreraId);
-		List<TemaPorAsociarDto> temas = new ArrayList<>();
+    System.out.println("\n--- [listarTemasPorAsociarPorCarrera] -> INICIO DEL MÉTODO ---");
+    System.out.println("[listarTemasPorAsociarPorCarrera] -> Carrera ID recibida: " + carreraId);
 
-		for (Object[] row : result) {
-			TemaPorAsociarDto dto = new TemaPorAsociarDto();
-			dto.setId((Integer) row[0]); // tema_id
-			dto.setCodigo((String) row[1]); // tema_codigo
-			dto.setTitulo((String) row[2]); // tema_titulo
-			dto.setEstadoTemaNombre((String) row[3]); // estado_tema_nombre
-			CarreraLiteDto carrera = new CarreraLiteDto();
-			carrera.setId(((Integer) row[4])); // carrera_id
-			carrera.setNombre((String) row[5]); // carrera_nombre
-			dto.setCarrera(carrera); // Set carrera
-			dto.setTesistas(new ArrayList<>());
-			temas.add(dto);
-		}
+    // Asumimos que estás llamando a la versión V2 que incluye etapa_proyecto
+    List<Object[]> result = temaRepository.listarTemasPorAsociarV2(carreraId);
+    
+    System.out.println("[listarTemasPorAsociarPorCarrera] -> La consulta a la BD devolvió " + result.size() + " resultados.");
 
-		// por cada tema cargo coasesores, tesistas y subáreas
-		for (TemaPorAsociarDto tema : temas) {
-			List<UsuarioDto> tesistas = listarUsuariosPorTemaYRol(tema.getId(), RolEnum.Tesista.name());
-			List<TesistaLiteDto> tesistasLite = tesistas.stream()
-					.map(tesista -> {
-						TesistaLiteDto lite = new TesistaLiteDto();
-						lite.setId(tesista.getId());
-						lite.setCodigoPucp(tesista.getCodigoPucp());
-						lite.setNombres(tesista.getNombres());
-						lite.setPrimerApellido(tesista.getPrimerApellido());
-						lite.setSegundoApellido(tesista.getSegundoApellido());
-						return lite;
-					})
-					.collect(Collectors.toList());
-			tema.setTesistas(tesistasLite);
-		}
+    List<TemaPorAsociarDto> temas = new ArrayList<>();
+    int contadorFilas = 0;
 
-		return temas;
-	}
+    for (Object[] row : result) {
+        contadorFilas++;
+        System.out.println("\n----------------------------------------------------");
+        System.out.println("[listarTemasPorAsociarPorCarrera] -> Procesando Fila #" + contadorFilas);
+        
+        // Imprimir el contenido completo del array de la fila
+        System.out.println("[listarTemasPorAsociarPorCarrera] -> Contenido crudo de la fila: " + java.util.Arrays.toString(row));
+
+        TemaPorAsociarDto dto = new TemaPorAsociarDto();
+        dto.setId((Integer) row[0]);
+        dto.setCodigo((String) row[1]);
+        dto.setTitulo((String) row[2]);
+        dto.setEstadoTemaNombre((String) row[3]);
+
+        // --- DEPURACIÓN DEL CAMPO `etapaProyecto` ---
+        System.out.println("[listarTemasPorAsociarPorCarrera] -> Valor crudo de etapa_proyecto (índice 6): " + row[6]);
+        
+        if (row[6] != null) {
+            String etapaDesdeDB = (String) row[6];
+            System.out.println("[listarTemasPorAsociarPorCarrera] -> String de etapaProyecto leído: '" + etapaDesdeDB + "'");
+            
+            try {
+                // Intenta convertir el String al Enum
+                EtapaFormativaTema etapaEnum = EtapaFormativaTema.valueOf(etapaDesdeDB);
+                dto.setEtapaProyecto(etapaEnum);
+                System.out.println("[listarTemasPorAsociarPorCarrera] -> CONVERSIÓN A ENUM EXITOSA. Valor asignado al DTO: " + etapaEnum.name());
+            } catch (IllegalArgumentException e) {
+                System.out.println("¡¡¡ERROR DE CONVERSIÓN!!! El valor '" + etapaDesdeDB + "' no es un miembro válido del Enum EtapaFormativaTema.");
+                // Opcionalmente, puedes asignar null o un valor por defecto si la conversión falla.
+                // dto.setEtapaProyecto(null); 
+            }
+        } else {
+            System.out.println("[listarTemasPorAsociarPorCarrera] -> El valor de etapa_proyecto es NULL en la base de datos.");
+            dto.setEtapaProyecto(null);
+        }
+        // --- FIN DE LA DEPURACIÓN ---
+
+        CarreraLiteDto carrera = new CarreraLiteDto();
+        carrera.setId(((Integer) row[4]));
+        carrera.setNombre((String) row[5]);
+        dto.setCarrera(carrera);
+        dto.setTesistas(new ArrayList<>());
+        temas.add(dto);
+        
+        System.out.println("[listarTemasPorAsociarPorCarrera] -> DTO parcialmente construido para tema ID " + dto.getId() + ". Etapa asignada: " + dto.getEtapaProyecto());
+    }
+
+    System.out.println("\n[listarTemasPorAsociarPorCarrera] -> Mapeo inicial completado. Ahora cargando tesistas para " + temas.size() + " temas.");
+
+    // por cada tema cargo tesistas
+    for (TemaPorAsociarDto tema : temas) {
+        List<UsuarioDto> tesistas = listarUsuariosPorTemaYRol(tema.getId(), RolEnum.Tesista.name());
+        List<TesistaLiteDto> tesistasLite = tesistas.stream()
+                .map(tesista -> {
+                    TesistaLiteDto lite = new TesistaLiteDto();
+                    lite.setId(tesista.getId());
+                    lite.setCodigoPucp(tesista.getCodigoPucp());
+                    lite.setNombres(tesista.getNombres());
+                    lite.setPrimerApellido(tesista.getPrimerApellido());
+                    lite.setSegundoApellido(tesista.getSegundoApellido());
+                    return lite;
+                })
+                .collect(Collectors.toList());
+        tema.setTesistas(tesistasLite);
+    }
+    
+    System.out.println("[listarTemasPorAsociarPorCarrera] -> Carga de tesistas completada.");
+    System.out.println("--- [listarTemasPorAsociarPorCarrera] -> FIN DEL MÉTODO. Devolviendo " + temas.size() + " temas. ---\n");
+
+    return temas;
+}
 
 	public void asociarTemaACurso(Integer cursoId, Integer temaId, String cognitoId) {
 		temaRepository.asociarTemaACurso(cursoId, temaId);
@@ -3131,7 +3453,8 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 			String primerApellidoUsuario,
 			String segundoApellidoUsuario,
 			Integer limit,
-			Integer offset) {
+			Integer offset,
+			Boolean activo) {
 		// 1) Normalizar parámetros para evitar nulls
 		String filtroTitulo = (titulo != null ? titulo : "");
 		String filtroEstado = (estadoNombre != null ? estadoNombre : "");
@@ -3153,7 +3476,8 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 				filtroPrimerApellido,
 				filtroSegundoApellido,
 				pagLimit,
-				pagOffset);
+				pagOffset,
+				activo);
 
 		// 3) Mapear cada Object[] a TemaDto
 		List<TemaDto> resultados = new ArrayList<>(rows.size());
@@ -3278,6 +3602,132 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 			// 24: cant_postulaciones
 			dto.setCantPostulaciones(((Number) r[24]).intValue());
 
+			// 28: ciclos_id
+			Integer[] ciclosIdsArr = (Integer[]) r[28];
+			if (ciclosIdsArr != null) {
+				List<Integer> ciclosIds = new ArrayList<>();
+				for (Integer cicloId : ciclosIdsArr) {
+					ciclosIds.add(cicloId);
+				}
+				dto.setCiclosId(ciclosIds);
+			}
+
+			resultados.add(dto);
+		}
+
+		return resultados;
+	}
+	
+	@Override
+	@Transactional
+	public List<SolicitudInscripcionTemaDto> listarCompletoSolicitudInscripcionTemas(
+			String titulo,
+			String estadoNombre,
+			Integer carreraId,
+			String nombreUsuario,
+			String primerApellidoUsuario,
+			String segundoApellidoUsuario,
+			Integer limit,
+			Integer offset) {
+		
+		// 1) Normalizar parámetros para evitar nulls
+		String filtroTitulo = (titulo != null ? titulo : "");
+		String filtroEstado = (estadoNombre != null ? estadoNombre : "");
+		String filtroNombreUsuario = (nombreUsuario != null ? nombreUsuario : "");
+		String filtroPrimerApellido = (primerApellidoUsuario != null ? primerApellidoUsuario : "");
+		String filtroSegundoApellido = (segundoApellidoUsuario != null ? segundoApellidoUsuario : "");
+		Integer filtroCarrera = carreraId; // puede ser null
+		Integer pagLimit = (limit != null ? limit : 10);
+		Integer pagOffset = (offset != null ? offset : 0);
+
+		// 2) Llamar al repositorio nativo
+		List<Object[]> rows = temaRepository.listarCompletoSolicitudInscripcionTemas(
+				filtroTitulo,
+				filtroEstado,
+				filtroCarrera,
+				filtroNombreUsuario,
+				filtroPrimerApellido,
+				filtroSegundoApellido,
+				pagLimit,
+				pagOffset);
+
+		// 3) Mapear cada Object[] a SolicitudInscripcionTemaDto
+		List<SolicitudInscripcionTemaDto> resultados = new ArrayList<>(rows.size());
+		for (Object[] r : rows) {
+			SolicitudInscripcionTemaDto dto = new SolicitudInscripcionTemaDto();
+
+			// 0: solicitud_id
+			dto.setId(((Number) r[0]).intValue());
+			
+			// 1: titulo
+			dto.setTitulo((String) r[1]);
+			
+			// 2: fecha_creacion (TIMESTAMPTZ)
+			if (r[2] != null) {
+				if (r[2] instanceof Instant) {
+					dto.setFechaCreacion(((Instant) r[2])
+							.atZone(java.time.ZoneId.systemDefault()));
+				}
+			}
+			
+			// 16: estado_tema_nombre
+			dto.setEstadoTemaNombre((String) r[16]);
+
+			// 16: estado_nombre
+			dto.setEstadoSolicitudNombre((String) r[20]);
+
+			// 17: observacion_solicitud
+			dto.setObservacionSolicitud((String) r[21]);
+
+			// 3: asesores_id, 4: asesores_nombres, 5: asesores_primerApellido, 6: asesores_segundoApellido, 7: asesores_correoElectronico, 8: asesores_codigoPucp, 9: asesor_roles, 17: asesor_asignado
+			List<SolicitudInscripcionTemaDto.AsesorInfo> listaAsesores = new ArrayList<>();
+			Integer[] asesorIdsArr = (Integer[]) r[3];
+			String[] asesorNombresArr = (String[]) r[4];
+			String[] asesorPrimerApellidosArr = (String[]) r[5];
+			String[] asesorSegundoApellidosArr = (String[]) r[6];
+			String[] asesorCorreosElectronicosArr = (String[]) r[7];
+			String[] asesorCodigosPucpArr = (String[]) r[8];
+			String[] asesorRolesArr = (String[]) r[9];
+			Boolean[] asesorAsignadoArr = (Boolean[]) r[17];
+			if (asesorIdsArr != null && asesorNombresArr != null && asesorPrimerApellidosArr != null && asesorSegundoApellidosArr != null && asesorCorreosElectronicosArr != null && asesorCodigosPucpArr != null && asesorAsignadoArr!=null) {
+				for (int i = 0; i < asesorIdsArr.length; i++) {
+					SolicitudInscripcionTemaDto.AsesorInfo asesor = new SolicitudInscripcionTemaDto.AsesorInfo();
+					asesor.setId(asesorIdsArr[i]);
+					asesor.setNombres(asesorNombresArr[i]);
+					asesor.setPrimerApellido(asesorPrimerApellidosArr[i]);
+					asesor.setSegundoApellido(asesorSegundoApellidosArr[i]);
+					asesor.setCorreoElectronico(asesorCorreosElectronicosArr[i]);
+					asesor.setCodigoPucp(asesorCodigosPucpArr[i]);
+					asesor.setRol(asesorRolesArr[i]); // "Asesor" o "Coasesor"
+					asesor.setAsignado(asesorAsignadoArr[i]);
+					listaAsesores.add(asesor);
+				}
+			}
+			dto.setAsesores(listaAsesores);
+
+			// 6: tesista_ids, 7: tesista_nombres, 10: tesista_asignado
+			List<SolicitudInscripcionTemaDto.TesistaInfo> listaTesistas = new ArrayList<>();
+			Integer[] tesistaIdsArr = (Integer[]) r[10];
+			String[] tesistaNombresArr = (String[]) r[11];
+			String[] tesistaPrimerApellidosArr = (String[]) r[12];
+			String[] tesistaSegundoApellidosArr = (String[]) r[13];
+			String[] tesistaCorreosElectronicosArr = (String[]) r[14];
+			String[] tesistaCodigosPucpArr = (String[]) r[15];
+			Boolean[] tesistaAsignadoArr = (Boolean[]) r[18];
+			if (tesistaIdsArr != null && tesistaNombresArr != null && tesistaAsignadoArr != null) {
+				for (int i = 0; i < tesistaIdsArr.length; i++) {
+					SolicitudInscripcionTemaDto.TesistaInfo tesista = new SolicitudInscripcionTemaDto.TesistaInfo();
+					tesista.setId(tesistaIdsArr[i]);
+					tesista.setNombres(tesistaNombresArr[i]);
+					tesista.setPrimerApellido(tesistaPrimerApellidosArr[i]);
+					tesista.setSegundoApellido(tesistaSegundoApellidosArr[i]);
+					tesista.setCorreoElectronico(tesistaCorreosElectronicosArr[i]);
+					tesista.setCodigoPucp(tesistaCodigosPucpArr[i]);
+					tesista.setAsignado(tesistaAsignadoArr[i]);
+					listaTesistas.add(tesista);
+				}
+			}
+			dto.setTesistas(listaTesistas);
 			resultados.add(dto);
 		}
 
@@ -3367,6 +3817,22 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 			resultados.add(dto);
 		}
 		return resultados;
+	}
+
+	@Override
+	public List<TemaDto> listarTemasActivos() {
+		List<Object[]> resultados = temaRepository.listarTemasActivos();
+
+		return resultados.stream().map(row -> {
+			TemaDto tema = new TemaDto();
+			tema.setId((Integer) row[0]);
+			tema.setTitulo((String) row[1]);
+			tema.setResumen((String) row[2]);
+			tema.setObjetivos((String) row[3]);
+			tema.setEstadoTemaNombre((String) row[4]);
+			tema.setFechaFinalizacion(row[5] != null ? ((Instant) row[5]).atOffset(ZoneOffset.UTC) : null);
+			return tema;
+		}).collect(Collectors.toList());
 	}
 
 	@Override
@@ -3476,6 +3942,7 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 					.objetivos((String) row[6]) // objetivo
 					.portafolioUrl((String) row[7]) // recurso / portafolioUrl
 					.activo((Boolean) row[8]) // activo
+					.codigo((String) row[14]) // codigo
 					.build();
 
 			// --- map timestamps (Instant → OffsetDateTime UTC) ---
@@ -3667,11 +4134,91 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
                     "Usuario no encontrado con Cognito ID: " + usuarioId);
         }
         Integer uid = usuDto.getId();
-        Object result = entityManager.createNativeQuery(
-                        "SELECT listar_solicitudes_pendientes_por_usuario(:uid, :off, :lim)")
+        // Solo una observacion de comite puede estar activa
+		Object result = entityManager.createNativeQuery(
+                        "SELECT listar_solicitudes_pendientes_por_usuario_comite(:uid, :off, :lim)")
                 .setParameter("uid", uid)
                 .setParameter("off", offset)
                 .setParameter("lim", limit)
+                .getSingleResult();
+        return result != null ? result.toString() : "[]";
+    }
+
+	    @Override
+    @Transactional()
+    public String listarObservacionesPendientesPorTema(String usuarioId, int temaId) {
+        // Si tu función espera un INTEGER para p_usuario_id, convierte o parsea según tu modelo:
+
+        UsuarioDto usuDto = usuarioService.findByCognitoId(usuarioId);
+        if (usuDto == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + usuarioId);
+        }
+        // Solo una observacion de comite puede estar activa
+		Object result = entityManager.createNativeQuery(
+                        "SELECT listar_observaciones_pendientes_por_tema(:tid)")
+                .setParameter("tid", temaId)
+                .getSingleResult();
+        return result != null ? result.toString() : "[]";
+    }
+
+	@Override
+    @Transactional()
+    public String listAllSolicitudesCambioTemaByUsuario(String usuarioId, int offset, int limit) {
+        // Si tu función espera un INTEGER para p_usuario_id, convierte o parsea según tu modelo:
+
+        UsuarioDto usuDto = usuarioService.findByCognitoId(usuarioId);
+        if (usuDto == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + usuarioId);
+        }
+        Integer uid = usuDto.getId();
+        Object result = entityManager.createNativeQuery(
+                        "SELECT listar_solicitudes_cambio_tema_por_usuario_comite(:uid, :off, :lim)")
+                .setParameter("uid", uid)
+                .setParameter("off", offset)
+                .setParameter("lim", limit)
+                .getSingleResult();
+        return result != null ? result.toString() : "[]";
+    }
+
+	@Override
+    @Transactional()
+    public String listSolicitudesCambioTemaByUsuarioEstadoSolicitud(String usuarioId, String solicitudState, String tituloTemaTipoSolicitudNombreCompletoRemitente, int offset, int limit) {
+        UsuarioDto usuDto = usuarioService.findByCognitoId(usuarioId);
+        if (usuDto == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + usuarioId);
+        }
+        Integer uid = usuDto.getId();
+        Object result = entityManager.createNativeQuery(
+                        "SELECT listar_solicitudes_cambio_tema_usuario_estado(:uid, :solicitudState, :stringCriteria, :off, :lim)")
+                .setParameter("uid", uid)
+                .setParameter("solicitudState", solicitudState)
+				.setParameter("stringCriteria", tituloTemaTipoSolicitudNombreCompletoRemitente)
+				.setParameter("off", offset)
+                .setParameter("lim", limit)
+                .getSingleResult();
+        return result != null ? result.toString() : "[]";
+    }
+
+	@Override
+    @Transactional()
+    public String listarObservacionesAlumnoPendientes(String usuarioId, int temaId) {
+
+        UsuarioDto usuDto = usuarioService.findByCognitoId(usuarioId);
+        if (usuDto == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + usuarioId);
+        }
+        Integer uid = usuDto.getId();
+        Object result = entityManager.createNativeQuery(
+                        "SELECT listar_observaciones_solicitud_inscripcion_tema_por_tema(:p_tema_id)")
+                .setParameter("p_tema_id", temaId)
                 .getSingleResult();
         return result != null ? result.toString() : "[]";
     }
@@ -3865,7 +4412,7 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 	public void updateSolicitudesCoordinador(String usuarioId, Integer solicitudId,String respuesta) {
 
 		Usuario coordinador = usuarioRepository.findByIdCognito(usuarioId)
-				.orElseThrow(() -> new ResourceNotFoundException("Coordinador no encontrado con CognitoSub: " + usuarioId));
+				.orElseThrow(() -> new ResourceNotFoundException("Coordinador/responsable de comite no encontrado con CognitoSub: " + usuarioId));
 
 		Solicitud solicitud = solicitudRepository.findWithTipoSolicitudById(solicitudId)
 				.orElseThrow(() -> new RuntimeException("Solicitud no encontrada con ID: " + solicitudId));
@@ -3878,9 +4425,10 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
                         "SELECT atender_solicitud_alumno_resumen(:solicitudId,:coordinadorId,:respuesta)";
                 case "Solicitud de cambio de título" ->
                         "SELECT atender_solicitud_alumno_titulo(:solicitudId,:coordinadorId,:respuesta)";
-                case "Solicitud de cambio de objetivos" -> "SELECT atender_solicitud_alumno_objetivos(:solicitudId,:coordinadorId,:respuesta)";
-
-				case "Solicitud de cambio de área" -> "SELECT atender_solicitud_alumno_subarea(:solicitudId,:coordinadorId,:respuesta)";
+                case "Solicitud de cambio de objetivos" ->
+						"SELECT atender_solicitud_alumno_objetivos(:solicitudId,:coordinadorId,:respuesta)";
+				case "Solicitud de cambio de área" ->
+						"SELECT atender_solicitud_alumno_subarea(:solicitudId,:coordinadorId,:respuesta)";
 
 				default -> throw new RuntimeException("Tipo de solicitud no reconocido: " + tipo);
             }; 
@@ -3897,7 +4445,7 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 			Tema temaAux = temaRepository.findById(solicitud.getTema().getId())
 					.orElseThrow(() -> new RuntimeException("Tema no encontrado con ID: " + solicitud.getTema().getId()));
 
-			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), "Solicitud de " + tipo.getNombre() + "aprobada" );
+			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), "Solicitud de " + tipo.getNombre() + " aprobada" );
 			historialAccionService.registrarAccion(usuarioId, "Se aprobó la solicitud del tipo " + tipo.getNombre()  + " del tema con ID: " + solicitud.getTema().getId());
 
 		} catch (Exception e) {
@@ -3906,6 +4454,112 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 			throw new RuntimeException("Error al procesar la solicitud", e);
 		}
 	}
+
+	@Transactional
+	@Override
+	public void rejectSolicitudesCoordinador(String usuarioId, Integer solicitudId,String respuesta) {
+
+		Usuario coordinador = usuarioRepository.findByIdCognito(usuarioId)
+				.orElseThrow(() -> new ResourceNotFoundException("Coordinador/responsable de comite no encontrado con CognitoSub: " + usuarioId));
+
+		Solicitud solicitud = solicitudRepository.findWithTipoSolicitudById(solicitudId)
+				.orElseThrow(() -> new RuntimeException("Solicitud no encontrada con ID: " + solicitudId));
+
+		TipoSolicitud tipo = solicitud.getTipoSolicitud();
+
+		try {
+			String query = "SELECT rechazar_solicitud_cambio_tema(:solicitudId,:coordinadorId,:respuesta)";
+
+            Query nativeQuery = entityManager.createNativeQuery(query)
+					.setParameter("solicitudId", solicitudId)
+					.setParameter("coordinadorId", coordinador.getId())
+					.setParameter("respuesta", respuesta);
+
+            Number result = (Number) nativeQuery.getSingleResult();
+
+			Tema temaAux = temaRepository.findById(solicitud.getTema().getId())
+					.orElseThrow(() -> new RuntimeException("Tema no encontrado con ID: " + solicitud.getTema().getId()));
+
+			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), "Solicitud de " + tipo.getNombre() + " rechazada" );
+			historialAccionService.registrarAccion(usuarioId, "Se rechazó la solicitud del tipo " + tipo.getNombre()  + " del tema con ID: " + solicitud.getTema().getId());
+
+		} catch (Exception e) {
+			Logger.getLogger(TemaServiceImpl.class.getName())
+					.severe("Error procesando solicitud tipo " + solicitudId + ": " + e.getMessage());
+			throw new RuntimeException("Error al procesar la solicitud", e);
+		}
+	}
+
+	@Transactional
+	@Override
+	public void approveSolicitudesCeseTemaCoordinador(String usuarioId, Integer solicitudId) {
+
+		Usuario coordinador = usuarioRepository.findByIdCognito(usuarioId)
+				.orElseThrow(() -> new ResourceNotFoundException("Coordinador/responsable de comite no encontrado con CognitoSub: " + usuarioId));
+
+		Solicitud solicitud = solicitudRepository.findWithTipoSolicitudById(solicitudId)
+				.orElseThrow(() -> new RuntimeException("Solicitud no encontrada con ID: " + solicitudId));
+
+		TipoSolicitud tipo = solicitud.getTipoSolicitud();
+
+		try {
+			String query = "SELECT aprobar_solicitud_cese_tema(:solicitudId,:coordinadorId)";
+
+            Query nativeQuery = entityManager.createNativeQuery(query)
+					.setParameter("solicitudId", solicitudId)
+					.setParameter("coordinadorId", coordinador.getId());
+
+            Number result = (Number) nativeQuery.getSingleResult();
+
+			Tema temaAux = temaRepository.findById(solicitud.getTema().getId())
+					.orElseThrow(() -> new RuntimeException("Tema no encontrado con ID: " + solicitud.getTema().getId()));
+
+			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), "Solicitud de " + tipo.getNombre() + " aprobada" );
+			historialAccionService.registrarAccion(usuarioId, "Se aprobó la solicitud del tipo " + tipo.getNombre()  + " del tema con ID: " + solicitud.getTema().getId());
+
+		} catch (Exception e) {
+			Logger.getLogger(TemaServiceImpl.class.getName())
+					.severe("Error procesando solicitud tipo " + solicitudId + ": " + e.getMessage());
+			throw new RuntimeException("Error al procesar la solicitud", e);
+		}
+	}
+
+
+	@Transactional
+	@Override
+	public void rejectSolicitudesCeseTemaCoordinador(String usuarioId, Integer solicitudId,String respuesta) {
+
+		Usuario coordinador = usuarioRepository.findByIdCognito(usuarioId)
+				.orElseThrow(() -> new ResourceNotFoundException("Coordinador/responsable de comite no encontrado con CognitoSub: " + usuarioId));
+
+		Solicitud solicitud = solicitudRepository.findWithTipoSolicitudById(solicitudId)
+				.orElseThrow(() -> new RuntimeException("Solicitud no encontrada con ID: " + solicitudId));
+
+		TipoSolicitud tipo = solicitud.getTipoSolicitud();
+
+		try {
+			String query = "SELECT rechazar_solicitud_cese_tema(:solicitudId,:coordinadorId,:respuesta)";
+
+            Query nativeQuery = entityManager.createNativeQuery(query)
+					.setParameter("solicitudId", solicitudId)
+					.setParameter("coordinadorId", coordinador.getId())
+					.setParameter("respuesta", respuesta);
+
+            Number result = (Number) nativeQuery.getSingleResult();
+
+			Tema temaAux = temaRepository.findById(solicitud.getTema().getId())
+					.orElseThrow(() -> new RuntimeException("Tema no encontrado con ID: " + solicitud.getTema().getId()));
+
+			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), "Solicitud de " + tipo.getNombre() + " rechazada" );
+			historialAccionService.registrarAccion(usuarioId, "Se rechazó la solicitud del tipo " + tipo.getNombre()  + " del tema con ID: " + solicitud.getTema().getId());
+
+		} catch (Exception e) {
+			Logger.getLogger(TemaServiceImpl.class.getName())
+					.severe("Error procesando solicitud tipo " + solicitudId + ": " + e.getMessage());
+			throw new RuntimeException("Error al procesar la solicitud", e);
+		}
+	}
+
 
 	@Override
 	public List<UsuarioDto> listarProfesoresPorSubareasConMatch(List<Integer> subareaIds) {
@@ -4128,11 +4782,18 @@ private boolean esCoordinadorActivo(Integer usuarioId, Integer carreraId) {
 	}
 
 
-	@Override
-	@Transactional
-	public List<TemaEliminadoDto> listDeletedTopics(Integer limit, Integer offset){
-		List<TemaEliminadoDto> deletedTopics = temaRepository.listDeletedTopics(limit, offset);
-		return deletedTopics;
-	}
+	public void restoreTemaCoordinador(Integer temaId, String coordinadorCognitoSub) {
+		Usuario coordinador = usuarioRepository.findByIdCognito(coordinadorCognitoSub)
+				.orElseThrow(() -> new ResourceNotFoundException("Coordinador no encontrado con CognitoSub: " + coordinadorCognitoSub));
 
+		Tema tema = temaRepository.findById(temaId)
+				.orElseThrow(() -> new ResourceNotFoundException("Tema no encontrado con ID: " + temaId));
+
+		// Buscar si el alumno no tiene otro tema activo e inscrito
+		List<UsuarioDto> tesistas = listarUsuariosPorTemaYRol(tema.getId(), RolEnum.Tesista.name());
+		validarTesistasSinTemaAsignado(tesistas, tema.getCarrera().getId());
+
+		tema.setActivo(true);
+		temaRepository.save(tema);
+	}
 }

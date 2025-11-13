@@ -25,6 +25,8 @@ public interface UsuarioService {
 
     List<UserDto> findAllUsers();
 
+    List<UsuarioMatriculadoDto> findMatriculados();
+
     List<UserDto> findAllUsers(String usuarioId);
 
     void updateUsuario(Integer id, UsuarioRegistroDto usuarioDto);
@@ -75,6 +77,37 @@ public interface UsuarioService {
      */
     void removeJuryRoleFromUser(Integer userId, String cognitoId);
 
+    /**
+     *
+     * @param userId El ID del usuario al que se asignará el rol
+     * @throws NoSuchElementException   Si el usuario o el rol no existen
+     * @throws IllegalArgumentException Si el usuario no es profesor
+     */
+    void assignCommitteeMemberRoleToUser(Integer userId, String cognitoId);
+
+    /**
+     *
+     * @param userId El ID del usuario al que se asignará el rol
+     * @throws NoSuchElementException   Si el usuario o el rol no existen
+     * @throws IllegalArgumentException Si el usuario no es profesor
+     */
+    void removeCommitteeMemberRoleFromUser(Integer userId, String cognitoId);
+    
+    /**
+     *
+     * @param userId El ID del usuario al que se asignará el rol
+     * @throws NoSuchElementException   Si el usuario o el rol no existen
+     * @throws IllegalArgumentException Si el usuario no es profesor
+     */
+    void assignCommitteeResponsibleRoleToUser(Integer userId, String cognitoId, List<Integer> carrerasIds);
+
+    /**
+     *
+     * @param userId El ID del usuario al que se asignará el rol
+     * @throws NoSuchElementException   Si el usuario o el rol no existen
+     * @throws IllegalArgumentException Si el usuario no es profesor
+     */
+    void removeCommitteeResponsibleRoleFromUser(Integer userId, String cognitoId, List<Integer> carrerasIds);
     /**
      * HU05: Obtiene la lista de profesores con sus roles asignados
      *

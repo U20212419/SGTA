@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -175,6 +176,94 @@ public class UsuarioController {
             return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
         } catch (Exception e) {
             return new ResponseEntity<>("Error al remover el rol de Jurado: " + e.getMessage(),
+                    HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+    
+    /**
+     * @param userId ID del profesor
+     * @return ResponseEntity con mensaje de éxito o error
+     */
+    @PostMapping("/{userId}/assign-committee-member-role")
+    public ResponseEntity<?> assignCommitteeMemberRole(@PathVariable Integer userId, HttpServletRequest request) {
+        try {
+            String cognitoId = jwtService.extractSubFromRequest(request);
+            usuarioService.assignCommitteeMemberRoleToUser(userId, cognitoId);
+            return new ResponseEntity<>("Rol de Miembro de Comité asignado exitosamente", HttpStatus.OK);
+        } catch (NoSuchElementException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
+        } catch (IllegalArgumentException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
+        } catch (Exception e) {
+            return new ResponseEntity<>("Error al asignar el rol de Miembro de Comité: " + e.getMessage(),
+                    HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * 
+     * @param userId ID del profesor
+     * @return ResponseEntity con mensaje de éxito o error
+     */
+    @PostMapping("/{userId}/remove-committee-member-role")
+    public ResponseEntity<?> removeCommitteeMemberRole(@PathVariable Integer userId, HttpServletRequest request) {
+        try {
+            String cognitoId = jwtService.extractSubFromRequest(request);
+            usuarioService.removeCommitteeMemberRoleFromUser(userId, cognitoId);
+            return new ResponseEntity<>("Rol de Miembro de Comité removido exitosamente", HttpStatus.OK);
+        } catch (NoSuchElementException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
+        } catch (IllegalArgumentException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
+        } catch (Exception e) {
+            return new ResponseEntity<>("Error al remover el rol de Miembro de Comité: " + e.getMessage(),
+                    HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * @param userId ID del profesor
+     * @return ResponseEntity con mensaje de éxito o error
+     */
+    @PostMapping("/{userId}/assign-committee-responsible-role")
+    public ResponseEntity<?> assignCommitteeResponsibleRole(@PathVariable Integer userId, HttpServletRequest request) {
+        try {
+            String cognitoId = jwtService.extractSubFromRequest(request);
+            Integer usuarioEmisorId = usuarioService.obtenerIdUsuarioPorCognito(cognitoId);
+            List<CarreraDto> carreras = carreraService.getCarrerasByUsuario(usuarioEmisorId);
+            List<Integer> carrerasIds = carreras.stream().map(CarreraDto::getId).toList();
+            usuarioService.assignCommitteeResponsibleRoleToUser(userId, cognitoId, carrerasIds);
+            return new ResponseEntity<>("Rol de Miembro de Responsable de Comité asignado exitosamente", HttpStatus.OK);
+        } catch (NoSuchElementException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
+        } catch (IllegalArgumentException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
+        } catch (Exception e) {
+            return new ResponseEntity<>("Error al asignar el rol de Responsable de Comité: " + e.getMessage(),
+                    HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * 
+     * @param userId ID del profesor
+     * @return ResponseEntity con mensaje de éxito o error
+     */
+    @PostMapping("/{userId}/remove-committee-responsible-role")
+    public ResponseEntity<?> removeCommitteeResponsibleRole(@PathVariable Integer userId, HttpServletRequest request) {
+        try {
+            String cognitoId = jwtService.extractSubFromRequest(request);
+            Integer usuarioEmisorId = usuarioService.obtenerIdUsuarioPorCognito(cognitoId);
+            List<CarreraDto> carreras = carreraService.getCarrerasByUsuario(usuarioEmisorId);
+            List<Integer> carrerasIds = carreras.stream().map(CarreraDto::getId).toList();
+            usuarioService.removeCommitteeResponsibleRoleFromUser(userId, cognitoId, carrerasIds);
+            return new ResponseEntity<>("Rol de Responsable de Comité removido exitosamente", HttpStatus.OK);
+        } catch (NoSuchElementException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
+        } catch (IllegalArgumentException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
+        } catch (Exception e) {
+            return new ResponseEntity<>("Error al remover el rol de Responsable de Comité: " + e.getMessage(),
                     HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
@@ -413,5 +502,11 @@ public class UsuarioController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
         }
+    }
+
+    @GetMapping("/matriculados")
+    public ResponseEntity<List<UsuarioMatriculadoDto>> getUsuariosMatriculados() {
+        List<UsuarioMatriculadoDto> matriculados = usuarioService.findMatriculados();
+        return ResponseEntity.ok(matriculados);
     }
 }

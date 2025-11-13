@@ -165,3 +165,34 @@ export async function listarTemasInteres(
     throw error;
   }
 }
+
+// Nueva interfaz para el DTO
+export interface PerfilPrivacidadDto {
+  mostrarExperiencia: boolean;
+  mostrarEnlaces: boolean;
+  mostrarOrcid: boolean;
+  mostrarEmail: boolean;
+  mostrarEstadisticas: boolean;
+}
+
+// OBTENER la configuración de privacidad para un asesor específico
+export async function getPrivacidadPerfil(usuarioId: number): Promise<PerfilPrivacidadDto> {
+  try {
+    const response = await axiosInstance.get(`/perfil/privacidad/${usuarioId}`); // Endpoint que busca por ID
+    return response.data;
+  } catch (error) {
+    console.error("Error al obtener la configuración de privacidad:", error);
+    throw error;
+  }
+}
+
+// GUARDAR la configuración de privacidad del usuario logueado
+export async function updatePrivacidadPerfil(settings: PerfilPrivacidadDto) {
+  try {
+    const response = await axiosInstance.put("/perfil/privacidad", settings); // Endpoint que guarda para el usuario logueado
+    return response.data;
+  } catch (error) {
+    console.error("Error al actualizar la configuración de privacidad:", error);
+    throw error;
+  }
+}

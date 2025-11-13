@@ -1,7 +1,12 @@
 package pucp.edu.pe.sgta.service.imp;
 
+import java.sql.Array;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -420,6 +425,431 @@ public class SolicitudServiceImpl implements SolicitudService {
         return new SolicitudTemaDto(requestList, totalPages);
     }
 
+    @Override
+    public SolicitudTemaDetalleDto findInformacionSolicitudTemaPorSolicitud(Integer solicitudId, Integer usuarioId) {
+        // La función SQL siempre retorna máximo 1 resultado (tiene LIMIT 1)
+        List<Object[]> solicitudesData = solicitudRepository.findInformacionSolicitudTemaPorSolicitudWithProcedure(solicitudId, usuarioId);
+        
+        // Validar si no hay resultados
+        if (solicitudesData == null || solicitudesData.isEmpty()) {
+            throw new ResourceNotFoundException(
+                "No se encontró solicitud de inscripción para el tema con ID: " + solicitudId
+            );
+        }
+        
+        // Como la función retorna un solo registro, obtenemos el primer elemento
+        Object[] row = (Object[]) solicitudesData.get(0);
+
+        Integer solicitudIdC = (Integer) row[0];
+        Integer temaId = (Integer) row[30];
+        String codigo = (String) row[1];
+        String titulo = (String) row[2];
+        String resumen = (String) row[3];
+        String objetivos = (String) row[4];
+        String requisitos = row[5] != null ? (String) row[5] : "";
+        String observacionSolicitud = (String) row[34];
+        LocalDate fechaLimite = row[7] != null ? ((java.sql.Date) row[7]).toLocalDate() : null;
+        Integer carreraId = (Integer) row[8];
+        String cambio = (String) row[9];
+        String justificacion = (String) row[10];
+        String estadoSolicitud = (String) row[11];
+        String tipoSolicitud = (String) row[12];
+        String estadoTema = (String) row[31];
+        boolean realizaAprobaciones = (boolean) row[32];
+        String respuestaSolicitud = (String) row[35];
+        String nombreApellidoRevisorSolicitud = (String) row[36];
+        ZonedDateTime fechaCreacion = null;
+        ZonedDateTime fechaModificacion = null;
+        ZonedDateTime fechaHoraRespuestaSolicitud = null;
+
+        // Inicializar arrays vacíos por defecto
+        Integer[] subareaIds = new Integer[0];
+        String[] subareaNombres = new String[0];
+        Integer[] asesorIds = new Integer[0];
+        String[] asesorNombres = new String[0];
+        String[] asesorPrimerApellido = new String[0];
+        String[] asesorSegundoApellido = new String[0];
+        String[] asesorCorreoElectronico = new String[0];
+        String[] asesorCodigos = new String[0];
+        String[] asesorRoles = new String[0];
+        Boolean[] asesorAsignado = new Boolean[0];
+        Integer[] tesistaIds = new Integer[0];
+        String[] tesistaNombres = new String[0];
+        String[] tesistaPrimerApellido = new String[0];
+        String[] tesistaSegundoApellido = new String[0];
+        String[] tesistaCorreoElectronico = new String[0];
+        String[] tesistaCodigos = new String[0];
+        Boolean[] tesistaAsignado = new Boolean[0];
+
+        try {
+            // Extraer subarea_ids
+            if (row[13] != null) {
+                if (row[13] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[13]).getArray();
+                    subareaIds = Arrays.stream(arr)
+                            .map(obj -> obj != null ? ((Number) obj).intValue() : null)
+                            .toArray(Integer[]::new);
+                } else {
+                    // Ya es un array nativo de Java
+                    Object[] arr = (Object[]) row[13];
+                    subareaIds = Arrays.stream(arr)
+                            .map(obj -> obj != null ? ((Number) obj).intValue() : null)
+                            .toArray(Integer[]::new);
+                }
+            }
+            
+            // Extraer subarea_nombres
+            if (row[14] != null) {
+                if (row[14] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[14]).getArray();
+                    subareaNombres = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                } else {
+                    Object[] arr = (Object[]) row[14];
+                    subareaNombres = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                }
+            }
+            
+            // Extraer asesor_ids
+            if (row[15] != null) {
+                if (row[15] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[15]).getArray();
+                    asesorIds = Arrays.stream(arr)
+                            .map(obj -> obj != null ? ((Number) obj).intValue() : null)
+                            .toArray(Integer[]::new);
+                } else {
+                    Object[] arr = (Object[]) row[15];
+                    asesorIds = Arrays.stream(arr)
+                            .map(obj -> obj != null ? ((Number) obj).intValue() : null)
+                            .toArray(Integer[]::new);
+                }
+            }
+            
+            // Extraer asesor_nombres
+            if (row[16] != null) {
+                if (row[16] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[16]).getArray();
+                    asesorNombres = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                } else {
+                    Object[] arr = (Object[]) row[16];
+                    asesorNombres = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                }
+            }
+
+            // Extraer asesores_primerApellido
+            if (row[17] != null) {
+                if (row[17] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[17]).getArray();
+                    asesorPrimerApellido = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                } else {
+                    Object[] arr = (Object[]) row[17];
+                    asesorPrimerApellido = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                }
+            }
+
+            // Extraer asesores_segundoApellido
+            if (row[18] != null) {
+                if (row[18] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[18]).getArray();
+                    asesorSegundoApellido = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                } else {
+                    Object[] arr = (Object[]) row[18];
+                    asesorSegundoApellido = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                }
+            }
+
+            // Extraer asesores_correoElectronico
+            if (row[19] != null) {
+                if (row[19] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[19]).getArray();
+                    asesorCorreoElectronico = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                } else {
+                    Object[] arr = (Object[]) row[19];
+                    asesorCorreoElectronico = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                }
+            }
+            
+            // Extraer asesores_codigoPucp
+            if (row[20] != null) {
+                if (row[20] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[20]).getArray();
+                    asesorCodigos = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                } else {
+                    Object[] arr = (Object[]) row[20];
+                    asesorCodigos = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                }
+            }
+            
+            // Extraer asesor_roles
+            if (row[21] != null) {
+                if (row[21] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[21]).getArray();
+                    asesorRoles = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                } else {
+                    Object[] arr = (Object[]) row[21];
+                    asesorRoles = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                }
+            }
+            
+            // Extraer asesor_asignado
+            if (row[22] != null) {
+                if (row[22] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[22]).getArray();
+                    asesorAsignado = Arrays.stream(arr)
+                            .map(obj -> obj != null ? (Boolean) obj : false)
+                            .toArray(Boolean[]::new);
+                } else {
+                    Object[] arr = (Object[]) row[22];
+                    asesorAsignado = Arrays.stream(arr)
+                            .map(obj -> obj != null ? (Boolean) obj : false)
+                            .toArray(Boolean[]::new);
+                }
+            }
+            
+            // Extraer tesista_ids
+            if (row[23] != null) {
+                if (row[23] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[23]).getArray();
+                    tesistaIds = Arrays.stream(arr)
+                            .map(obj -> obj != null ? ((Number) obj).intValue() : null)
+                            .toArray(Integer[]::new);
+                } else {
+                    Object[] arr = (Object[]) row[23];
+                    tesistaIds = Arrays.stream(arr)
+                            .map(obj -> obj != null ? ((Number) obj).intValue() : null)
+                            .toArray(Integer[]::new);
+                }
+            }
+            
+            // Extraer tesista_nombres
+            if (row[24] != null) {
+                if (row[24] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[24]).getArray();
+                    tesistaNombres = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                } else {
+                    Object[] arr = (Object[]) row[24];
+                    tesistaNombres = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                }
+            }
+
+            // Extraer tesistas_primerApellido
+            if (row[25] != null) {
+                if (row[25] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[25]).getArray();
+                    tesistaPrimerApellido = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                } else {
+                    Object[] arr = (Object[]) row[25];
+                    tesistaPrimerApellido = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                }
+            }
+
+            // Extraer tesistas_segundoApellido
+            if (row[26] != null) {
+                if (row[26] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[26]).getArray();
+                    tesistaSegundoApellido = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                } else {
+                    Object[] arr = (Object[]) row[26];
+                    tesistaSegundoApellido = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                }
+            }
+
+            // Extraer tesistas_correoElectronico
+            if (row[27] != null) {
+                if (row[27] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[27]).getArray();
+                    tesistaCorreoElectronico = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                } else {
+                    Object[] arr = (Object[]) row[27];
+                    tesistaCorreoElectronico = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                }
+            }
+
+            // Extraer tesistas_codigoPucp
+            if (row[28] != null) {
+                if (row[28] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[28]).getArray();
+                    tesistaCodigos = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                } else {
+                    Object[] arr = (Object[]) row[28];
+                    tesistaCodigos = Arrays.stream(arr)
+                            .map(obj -> (String) obj)
+                            .toArray(String[]::new);
+                }
+            }
+            
+            // Extraer tesista_asignado
+            if (row[29] != null) {
+                if (row[29] instanceof java.sql.Array) {
+                    Object[] arr = (Object[]) ((java.sql.Array) row[29]).getArray();
+                    tesistaAsignado = Arrays.stream(arr)
+                            .map(obj -> obj != null ? (Boolean) obj : false)
+                            .toArray(Boolean[]::new);
+                } else {
+                    Object[] arr = (Object[]) row[29];
+                    tesistaAsignado = Arrays.stream(arr)
+                            .map(obj -> obj != null ? (Boolean) obj : false)
+                            .toArray(Boolean[]::new);
+                }
+            }
+
+            if (row[6] != null) {
+                if (row[6] instanceof java.time.Instant) {
+                    // Convertir Instant a ZonedDateTime con zona horaria del sistema
+                    fechaCreacion = ((java.time.Instant) row[6])
+                            .atZone(java.time.ZoneId.systemDefault());
+                }
+            }
+            
+            if (row[33] != null) {
+                if (row[33] instanceof java.time.Instant) {
+                    // Convertir Instant a ZonedDateTime con zona horaria del sistema
+                    fechaModificacion = ((java.time.Instant) row[33])
+                            .atZone(java.time.ZoneId.systemDefault());
+                }
+            }
+
+            if (row[37] != null) {
+                if (row[37] instanceof java.time.Instant) {
+                    // Convertir Instant a ZonedDateTime con zona horaria del sistema
+                    fechaHoraRespuestaSolicitud = ((java.time.Instant) row[37])
+                            .atZone(java.time.ZoneId.systemDefault());
+                }
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Error al extraer arrays de la solicitud de inscripción", e);
+        }
+            
+        // Construir lista de subáreas
+        List<SolicitudTemaDetalleDto.SubareaInfo> subareas = new ArrayList<>();
+        if (subareaIds != null && subareaNombres != null && subareaIds.length == subareaNombres.length) {
+            for (int i = 0; i < subareaIds.length; i++) {
+                subareas.add(SolicitudTemaDetalleDto.SubareaInfo.builder()
+                        .id(subareaIds[i])
+                        .nombre(subareaNombres[i])
+                        .build());
+            }
+        }
+    
+        // Construir lista de asesores
+        List<SolicitudTemaDetalleDto.AsesorInfo> asesores = new ArrayList<>();
+        if (asesorIds != null && asesorNombres != null && asesorCodigos != null && 
+            asesorRoles != null && asesorAsignado != null) {
+            int length = Math.min(asesorIds.length, 
+                        Math.min(asesorNombres.length, 
+                        Math.min(asesorCodigos.length, 
+                        Math.min(asesorRoles.length, asesorAsignado.length))));
+            
+            for (int i = 0; i < length; i++) {
+                asesores.add(SolicitudTemaDetalleDto.AsesorInfo.builder()
+                        .id(asesorIds[i])
+                        .nombres(asesorNombres[i])
+                        .primerApellido(asesorPrimerApellido[i])
+                        .segundoApellido(asesorSegundoApellido[i])
+                        .correoElectronico(asesorCorreoElectronico[i])
+                        .codigoPucp(asesorCodigos[i])
+                        .rol(asesorRoles[i])
+                        .asignado(asesorAsignado[i])
+                        .build());
+            }
+        }
+    
+        // Construir lista de tesistas
+        List<SolicitudTemaDetalleDto.TesistaInfo> tesistas = new ArrayList<>();
+        if (tesistaIds != null && tesistaNombres != null && tesistaAsignado != null) {
+            int length = Math.min(tesistaIds.length, 
+                        Math.min(tesistaNombres.length, tesistaAsignado.length));
+            
+            for (int i = 0; i < length; i++) {
+                tesistas.add(SolicitudTemaDetalleDto.TesistaInfo.builder()
+                        .id(tesistaIds[i])
+                        .nombres(tesistaNombres[i])
+                        .primerApellido(tesistaPrimerApellido[i])
+                        .segundoApellido(tesistaSegundoApellido[i])
+                        .correoElectronico(tesistaCorreoElectronico[i])
+                        .codigoPucp(tesistaCodigos[i])
+                        .asignado(tesistaAsignado[i])
+                        .build());
+            }
+        }
+    
+        // Construir y retornar el DTO completo
+        return SolicitudTemaDetalleDto.builder()
+                .solicitudId(solicitudIdC)
+                .temaId(temaId)
+                .codigo(codigo)
+                .titulo(titulo)
+                .resumen(resumen)
+                .metodologia("")
+                .objetivos(objetivos)
+                .fechaCreacion(fechaCreacion)
+                .fechaLimite(fechaLimite)
+                .fechaModificacion(fechaModificacion)
+                .requisitos(requisitos)
+                .carreraId(carreraId)
+                .cambio(cambio)
+                .justificacion(justificacion)
+                .estadoSolicitud(estadoSolicitud)
+                .estadoTema(estadoTema)
+                .tipoSolicitud(tipoSolicitud)
+                .subareas(subareas)
+                .asesores(asesores)
+                .tesistas(tesistas)
+                .fechaModificacion(fechaCreacion)
+                .realizaAprobaciones(realizaAprobaciones)
+                .observacionSolicitud(observacionSolicitud)
+                .respuestaSolicitud(respuestaSolicitud)
+                .nombreApellidoRevisorSolicitud(nombreApellidoRevisorSolicitud)
+                .fechaHoraRespuestaSolicitud(fechaHoraRespuestaSolicitud)
+                .build();
+    }
+
     /**
      * Process a thesis topic request by invoking a database stored procedure.
      * This method extracts the necessary information from the DTO and calls
@@ -647,6 +1077,7 @@ public class SolicitudServiceImpl implements SolicitudService {
         return solicitudes;
     }
 
+    @Transactional
     @Override
     public RegistroCeseTemaDto registrarSolicitudCeseTema(RegistroCeseTemaDto registroDto, String cognitoId) {
         //Revisamos que el estado tema llegue valido y corroboramos en la BD
@@ -722,8 +1153,25 @@ public class SolicitudServiceImpl implements SolicitudService {
     }
 
     @Override
-    public DetalleSolicitudCeseTema listarDetalleSolicitudCeseTema(Integer idSolicitud) {
-        List<Object[]> queryRes = solicitudRepository.listarDetalleSolicitudCeseTema(idSolicitud);
+    public List<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(String cognitoId, String rolUsuario) {
+        Integer usuarioId = usuarioServiceImpl.obtenerIdUsuarioPorCognito(cognitoId);
+
+        List<Object[]> queryRes = solicitudRepository.listarResumenSolicitudCeseTemaPorCarrerasUsuario(usuarioId, rolUsuario);
+
+        List<SolicitudCeseTemaResumenDto> solicitudes = new ArrayList<>();
+        for(Object[] res : queryRes){
+            SolicitudCeseTemaResumenDto sol = SolicitudCeseTemaResumenDto.fromQuery(res);
+            solicitudes.add(sol);
+        }
+
+        return solicitudes;
+    }
+
+    @Override
+    public DetalleSolicitudCeseTema listarDetalleSolicitudCeseTema(Integer idSolicitud, String idUsuarioCognito) {
+        Integer usuarioId = usuarioServiceImpl.obtenerIdUsuarioPorCognito(idUsuarioCognito);
+        List<Object[]> queryRes = solicitudRepository.listarDetalleSolicitudCeseTema(idSolicitud, usuarioId);
+        
         Object[] result = queryRes.get(0);
         if(result == null) return null;
         DetalleSolicitudCeseTema detalle = DetalleSolicitudCeseTema.fromQuery(result);
@@ -735,7 +1183,7 @@ public class SolicitudServiceImpl implements SolicitudService {
             destinatario = getUsuarioSolicitudFromId(idDestinatario, idSolicitud, RolSolicitudEnum.DESTINATARIO);
         }
         Integer idAsesor = (Integer) result[9];
-        AsesorSolicitudCeseDto asesor = getAsesorCeseFromId(idAsesor);
+        AsesorSolicitudCeseDto asesor = idAsesor != null ? getAsesorCeseFromId(idAsesor) : null;
 
         detalle.setSolicitante(remitente);
         detalle.setAsesorActual(asesor);
@@ -826,13 +1274,35 @@ public class SolicitudServiceImpl implements SolicitudService {
         // Necesitamos la solicitud para obtener el tema
         Solicitud solicitud = solicitudRepository.findById(idSolicitud)
                 .orElse(null); // Esto no debería ser null si la validación `existsSolicitudByIdAndEstadoSolicitud_Nombre` pasó
-        String temaTitulo = (solicitud != null && solicitud.getTema() != null) ? solicitud.getTema().getTitulo() : "sin título";
+        //String temaTitulo = (solicitud != null && solicitud.getTema() != null) ? solicitud.getTema().getTitulo() : "sin título";
+        String temaTitulo = "sin titulo";
+        Tema tema = (solicitud != null) ? solicitud.getTema() : null;
+        if(tema != null){
+            temaTitulo = tema.getTitulo();
+            String temaResumen = tema.getResumen();
+            String descripcionCambio = "Cambio de asesor";
+            
+            List<Object[]> queryResult = solicitudRepository.listarDetalleSolicitudCambioAsesor(idSolicitud);
+            if (!queryResult.isEmpty()){
+                Object[] result = queryResult.get(0);
+                int idAsesorActual = (int) result[7];
+                UsuarioSolicitudCambioAsesorDto asesorActual = getUsuarioSolicitudFromId(idAsesorActual, idSolicitud, RolSolicitudEnum.ASESOR_ACTUAL);
+                int idAsesorEntrada = (int) result[8];
+                UsuarioSolicitudCambioAsesorDto asesorEntrada = getUsuarioSolicitudFromId(idAsesorEntrada, idSolicitud , RolSolicitudEnum.ASESOR_ENTRADA);
+                String nombreAsesorActual = asesorActual.getNombres();
+                String nombreAsesorEntrada = asesorEntrada.getNombres();
+                descripcionCambio = String.format("Cambio de asesor: '%s' -> '%s'", nombreAsesorActual, nombreAsesorEntrada);
+            }
+            
+            temaServiceImpl.saveHistorialTemaChange(tema, temaTitulo, temaResumen, descripcionCambio);
+        }
 
         historialAccionService.registrarAccion(
             idCognito,
             String.format("Coordinador %s la solicitud de cambio de asesor (ID: %d) para el tema '%s' con comentario: '%s'.",
                 accionString, idSolicitud, temaTitulo, comentario)
         );
+                
         // --- FIN AUDITORÍA ---
     }
 
@@ -1133,6 +1603,8 @@ public class SolicitudServiceImpl implements SolicitudService {
         Usuario coordinador = usuarioRepository.findByIdCognito(coordinatorCognitoSub)
                 .orElseThrow(() -> new UsernameNotFoundException("Coordinador no encontrado con ID de Cognito: " + coordinatorCognitoSub));
 
+        boolean isCoordinator = usuarioXRolRepository.existsByUsuario_IdAndRol_Id(coordinador.getId(), 7); // coordinator rol ID = 7
+                
         List<UsuarioXCarrera> coordinadorCarreras = usuarioXCarreraRepository.findByUsuarioIdAndActivoTrue(coordinador.getId());
         if (coordinadorCarreras.isEmpty()) {
             log.warn("Coordinador ID {} no tiene carreras activas asignadas.", coordinador.getId());
@@ -1251,7 +1723,8 @@ public class SolicitudServiceImpl implements SolicitudService {
                     responseTimeString,
                     assessorDto,
                     studentsDto,
-                    temaPrincipalDto
+                    temaPrincipalDto,
+                    isCoordinator
             );
         }).collect(Collectors.toList());
 

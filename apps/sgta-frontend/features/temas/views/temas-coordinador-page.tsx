@@ -26,16 +26,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { ciclosService } from "@/features/configuracion/services/etapa-formativa-ciclo";
 import { getExposicionesTema } from "@/features/jurado/services/jurado-service";
 import { getBadgeClass, getTooltipText } from "@/features/temas/components/temas-utils";
 import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
+import axiosInstance from "@/lib/axios/axios-instance";
 import { titleCase } from "@/lib/utils";
 import { AlertCircle, CheckCircle, Info, Loader2, Search, UserPlus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { TemasTableCoordinador } from "../components/coordinador/temas-table-coordinador";
+import ThesisTopicManagement from "./thesis-topic-management";
 
 enum TabValues {
   TODOS = "todos",
@@ -126,17 +129,11 @@ const TemasCoordinadorPage = () => {
           console.error("No authentication token available");
           return;
         }
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/areaConocimiento/listarPorUsuarioSub`,
-          {
-            headers: {
-              "Authorization": `Bearer ${idToken}`,
-              "Content-Type": "application/json"
-            }
-          }
+        const res = await axiosInstance.get(
+          "/areaConocimiento/listarPorUsuarioSub"
         );
-        if (!res.ok) throw new Error("Error loading áreas");
-        const data: Array<{ id: number; nombre: string }> = await res.json();
+        if (!res.data) throw new Error("Error loading áreas");
+        const data: Array<{ id: number; nombre: string }> = res.data;
         setAreas(data);
       } catch (error) {
         console.error("Error al cargar áreas:", error);
@@ -158,11 +155,11 @@ const TemasCoordinadorPage = () => {
       }
 
       try {
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/subAreaConocimiento/list/${selectedArea}`
+        const res = await axiosInstance.get(
+          `/subAreaConocimiento/list/${selectedArea}`
         );
-        if (!res.ok) throw new Error("Error loading subareas");
-        const subareas: Array<{ id: number; nombre: string }> = await res.json();
+        if (!res.data) throw new Error("Error loading subareas");
+        const subareas: Array<{ id: number; nombre: string }> = res.data;
         const subareaIds = subareas.map(s => s.id);
         setSubareasForSelectedArea(subareaIds);
       } catch (error) {
@@ -323,15 +320,61 @@ const TemasCoordinadorPage = () => {
       setIsAssigning(false);
     }
   };
+
+  enum TypeView {
+    TemasInscritos = "temas-inscritos",
+    TemasEliminados = "temas-eliminados",
+  }
+
+  const texts = {
+    [TypeView.TemasInscritos]: {
+      label: "Temas Inscritos",
+      title: "Temas Inscritos",
+      description: "Gestión de temas de tesis inscritos en el sistema",
+    },
+    [TypeView.TemasEliminados]: {
+      label: "Temas eliminados",
+      title: "Temas eliminados",
+      description: "Visualiza y restaura temas de tesis eliminados",
+    },
+  };
+
+  const [selectedTab, setSelectedTab] = useState<TypeView>(TypeView.TemasInscritos);
+  
+  const onTabChange = (tab: TypeView) => {
+    setSelectedTab(tab);
+  };
+
   return (
-    <div className="space-y-8 mt-4">
-      <div>
-        <h1 className="text-3xl font-bold text-[#042354]">Temas Inscritos</h1>
+    <div>
+      <Tabs
+      value={selectedTab}
+      onValueChange={(tab) => onTabChange(tab as TypeView)}
+      className="w-full"
+    >
+      {/* Tabs List */}
+      <TabsList className="w-full mb-2">
+        {Object.entries(texts).map(([tab, { label }]) => (
+          <TabsTrigger key={tab} value={tab}>
+            <span className="flex items-center gap-2">
+              <span>{label}</span>
+            </span>
+          </TabsTrigger>
+        ))}
+      </TabsList>
+
+      {/* Título general */}
+      <div className="mb-4">
+        <h1 className="text-3xl font-bold text-[#042354]">
+          {texts[selectedTab].title}
+        </h1>
         <p className="text-muted-foreground">
-          Gestión de temas de tesis inscritos en el sistema
+          {texts[selectedTab].description}
         </p>
       </div>
-
+      
+      {/* Content */}
+      <TabsContent value={TypeView.TemasInscritos}>
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -600,6 +643,11 @@ const TemasCoordinadorPage = () => {
         </DialogContent>
       </Dialog>
       )}
+      </TabsContent>
+      <TabsContent value={TypeView.TemasEliminados}>
+        <ThesisTopicManagement /> 
+      </TabsContent>
+      </Tabs>
     </div>
   );
 };

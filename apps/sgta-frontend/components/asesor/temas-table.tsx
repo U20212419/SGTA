@@ -25,6 +25,7 @@ import { AreaConocimiento } from "@/features/temas/types/postulaciones/entidades
 import { EliminarTema } from "@/features/temas/types/temas/data";
 import { useState } from "react";
 import { toast } from "sonner";
+import { InfoTooltip } from "../custom/info-tooltip";
 import { Dialog, DialogTrigger } from "../ui/dialog";
 import DeleteTemaPopUp from "./delete-tema-pop-up";
 import { TemaDetailsDialog } from "./tema-details-modal";
@@ -38,6 +39,7 @@ interface PropuestasTableProps {
   onTemaInscrito?: () => void;
   areasDisponibles: AreaConocimiento[];
   carreras?: Carrera[];
+  tabSelected?: string;
 }
 
 /**
@@ -53,6 +55,7 @@ export function TemasTable({
   onTemaInscrito,
   areasDisponibles,
   carreras,
+  tabSelected,
 }: Readonly<PropuestasTableProps>) {
   const [isEditarTemaDialogOpen, setIsEditarTemaDialogOpen] = useState(false);
   const [temaSeleccionado, setTemaSeleccionado] = useState<Tema | null>(null);
@@ -97,6 +100,9 @@ export function TemasTable({
   } else {
     tableBodyContent = temasData.map((tema) => (
       <TableRow key={tema.id}>
+        <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
+          {tema.codigo}
+        </TableCell>
         {/* Title */}
         <TableCell className="font-medium max-w-xs truncate">
           {tema.titulo}
@@ -137,7 +143,7 @@ export function TemasTable({
         </TableCell>
 
         {/* Postulaciones */}
-        <TableCell>
+        {tabSelected !== "INSCRITO" && (<TableCell>
           {!tema.tesistas || tema.tesistas.length === 0 ? (
             <p>{tema.cantPostulaciones}</p>
           ) : (
@@ -152,7 +158,7 @@ export function TemasTable({
               );
             })()
           )}
-        </TableCell>
+        </TableCell>)}
 
         {/* Tipo */}
         <TableCell>
@@ -166,7 +172,7 @@ export function TemasTable({
         </TableCell>
 
         {/* Estado */}
-        <TableCell>
+        {/*<TableCell>
           {(() => {
             let estadoLabel = "";
             if (
@@ -198,7 +204,7 @@ export function TemasTable({
               </Badge>
             );
           })()}
-        </TableCell>
+        </TableCell>*/}
 
         {/* Actions */}
         <TableCell className="text-right">
@@ -255,19 +261,40 @@ export function TemasTable({
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="min-w-[100px] max-w-[200px]">
+                <div className="flex items-center">
+                  Código
+                  <InfoTooltip content="Código asignado al tema"/>
+                </div>
+              </TableHead>
               <TableHead>Título</TableHead>
-              <TableHead>Área</TableHead>
+              <TableHead>
+                <div className="flex items-center gap-1">
+                  Área
+                  <InfoTooltip content="Área de conocimiento relacionada al tema" />
+                </div>
+              </TableHead>
               <TableHead>Coasesor(es)</TableHead>
               <TableHead>Estudiante(s)</TableHead>
-              <TableHead>Postulaciones</TableHead>
-              <TableHead>Tipo</TableHead>
-              <TableHead>Estado</TableHead>
+              {tabSelected !== "INSCRITO" && (<TableHead>
+                <div className="flex items-center gap-1">
+                  Postulaciones
+                  <InfoTooltip content="Cantidad de postulaciones de alumnos" />
+                </div>
+              </TableHead>)}
+              <TableHead>
+                <div className="flex items-center gap-1">
+                  Estado
+                  <InfoTooltip content="Estado actual del tema" />
+                </div>
+              </TableHead>
               <TableHead className="text-center">Acción</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>{tableBodyContent}</TableBody>
         </Table>
       </div>
+
 
       <Dialog
         open={isEditarTemaDialogOpen}

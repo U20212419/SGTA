@@ -88,6 +88,7 @@ export default function FormularioPropuestaPage() {
       titulo: data.titulo,
       resumen: data.descripcion,
       objetivos: data.objetivos,
+      etapaProyecto: data.etapaProyecto, // <--- ESTA ES LA LÍNEA QUE AÑADES
       portafolioUrl:
         "https://miuniversidad.edu/repos/" +
         data.titulo.toLowerCase().replace(/ /g, "-"),
@@ -110,6 +111,7 @@ export default function FormularioPropuestaPage() {
         `/temas/createPropuesta?tipoPropuesta=${tipoPropuesta}`,
         payload
       );
+      console.log(res);
       if (!res.data) throw new Error("API error");
       const dataRes = res.data;
       const temaId = typeof dataRes === "number" ? dataRes : dataRes.id;
@@ -123,11 +125,11 @@ export default function FormularioPropuestaPage() {
 
         console.log("Payload para guardarSimilitudes:", similitudesPayload);
 
-        const resSim = await axiosInstance.post(
+        await axiosInstance.post(
           "/temas/guardarSimilitudes",
           similitudesPayload
         );
-        if (!resSim.data) throw new Error("Error al guardar similitudes");
+        //if (!resSim.data) throw new Error("Error al guardar similitudes");
       }
 
       toast.success("Propuesta registrada", {
@@ -165,7 +167,6 @@ export default function FormularioPropuestaPage() {
         <FormularioPropuesta loading={loading} onSubmit={handleSubmit} />
       </div>
 
-      {}
       <Toaster position="bottom-right" richColors />
     </>
   );

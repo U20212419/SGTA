@@ -1,6 +1,8 @@
 package pucp.edu.pe.sgta.repository;
 
 import org.springframework.data.jpa.repository.*;
+
+import pucp.edu.pe.sgta.dto.SolicitudTemaDetalleDto;
 import pucp.edu.pe.sgta.model.EstadoSolicitud;
 import pucp.edu.pe.sgta.model.Solicitud;
 import pucp.edu.pe.sgta.model.Tema;
@@ -32,6 +34,9 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Integer>, 
     List<Object[]> findSolicitudesByTemaWithProcedure(@Param("input_tema_id") Integer temaId,
             @Param("offset_val") Integer offset,
             @Param("limit_val") Integer limit);
+    
+    @Query(value = "SELECT * FROM buscar_informacion_solicitud_por_solicitud_id(:p_solicitud_id, :p_usuario_id)", nativeQuery = true)
+    List<Object[]> findInformacionSolicitudTemaPorSolicitudWithProcedure(@Param("p_solicitud_id") Integer solicitudId, @Param("p_usuario_id") Integer usuarioId);
 
     @Query(value = "SELECT COUNT(*) FROM get_solicitudes_by_tema_count(:temaId)", nativeQuery = true)
     Integer countSolicitudesByTema(@Param("temaId") Integer temaId);
@@ -101,10 +106,14 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Integer>, 
     nativeQuery = true)
     List<Object[]> listarResumenSolicitudCeseTemaUsuario(@Param("idUsuario") Integer idUsuario,
                                                         @Param("roles") String roles);
+    
+    @Query(value = "SELECT * FROM listar_solicitudes_cese_tema_resumen_carrera_usuario(:idUsuario, :rolUsuario)",
+    nativeQuery = true)
+    List<Object[]> listarResumenSolicitudCeseTemaPorCarrerasUsuario(@Param("idUsuario") Integer idUsuario, @Param("rolUsuario") String rolUsuario);
 
-    @Query(value = "SELECT * FROM obtener_detalle_solicitud_cese(:idSolicitud)",
+    @Query(value = "SELECT * FROM obtener_detalle_solicitud_cese(:idSolicitud, :idUsuario)",
             nativeQuery = true)
-    List<Object[]> listarDetalleSolicitudCeseTema(@Param("idSolicitud") Integer idSolicitud);
+    List<Object[]> listarDetalleSolicitudCeseTema(@Param("idSolicitud") Integer idSolicitud, @Param("idUsuario") Integer idUsuario);
 
     @Query(value = "SELECT * FROM obtener_perfil_asesor_cese(:idUsuario)",
             nativeQuery = true)

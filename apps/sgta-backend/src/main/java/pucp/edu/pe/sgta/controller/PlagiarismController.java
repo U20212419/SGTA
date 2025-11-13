@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
+import lombok.extern.slf4j.Slf4j;
 import pucp.edu.pe.sgta.model.RevisionDocumento;
 import pucp.edu.pe.sgta.model.RevisionXDocumento;
 import pucp.edu.pe.sgta.model.VersionXDocumento;
@@ -22,6 +23,7 @@ import pucp.edu.pe.sgta.repository.VersionXDocumentoRepository;
 import pucp.edu.pe.sgta.service.imp.PlagiarismServiceImpl;
 import pucp.edu.pe.sgta.service.inter.S3DownloadService;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/plagiarism")
 public class PlagiarismController {
@@ -75,6 +77,7 @@ public class PlagiarismController {
             //downloadService.guardarJsonEnS3(jsonKey.replace(".json", "_ia.json"), result_IA);
             return ResponseEntity.ok("Análisis de plagio iniciado para la revisión con ID: " + revisionId);
         } catch (Exception e) {
+            log.error("Error al analizar plagio: {}", e.getMessage());
             return ResponseEntity.status(500).body("Error al analizar plagio: " + e.getMessage());
         }
     }
@@ -128,6 +131,7 @@ public class PlagiarismController {
                 versionDocumentoRepository.save(versionDocumento);
             }
             e.printStackTrace(); // Manejar el error de manera adecuada
+            log.error("Error during asynchronous analysis: {}", e.getMessage());
         }
     }
     @GetMapping("/check-async/status/{revisionId}")

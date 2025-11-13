@@ -10,6 +10,8 @@ import AlertaValidacionDialog from "../components/perfil/modal-alerta-validacion
 import EliminarAreaDialog from "../components/perfil/modal-eliminar-area-con-temas";
 import TesisDirigidasResumen from "../components/perfil/tesis-dirigidas-resumen";
 
+import { useAuth } from "@/features/auth"; // Necesitamos el hook de autenticación
+
 import {
   editarAsesor,
   getFotoUsuario,
@@ -18,6 +20,8 @@ import {
   getPerfilAsesorEnlaces,
   listarAreasTematicas,
   listarTemasInteres,
+  getPrivacidadPerfil,
+  updatePrivacidadPerfil
 } from "@/features/asesores/services/perfil-services";
 
 import {
@@ -26,6 +30,7 @@ import {
   Proyecto,
   TemaInteres,
   Tesis,
+  PerfilPrivacidadDto
 } from "../types/perfil/entidades";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -39,9 +44,11 @@ interface Props {
 }
 
 export default function PerfilAsesor({ userId, editable }: Readonly<Props>) {
+  const { user } = useAuth(); // Obtenemos el usuario logueado
   const router = useRouter();
 
   const [asesor, setAsesor] = useState<AsesorPerfil | null>(null);
+  const [privacidad, setPrivacidad] = useState<PerfilPrivacidadDto | null>(null);
   const [areasDisponibles, setAreasDisponibles] = useState<AreaTematica[]>([]);
   const [temasDisponibles, setTemasDisponibles] = useState<TemaInteres[]>([]);
   const [tesis, setTesis] = useState<Tesis[]>([]);
@@ -75,6 +82,20 @@ export default function PerfilAsesor({ userId, editable }: Readonly<Props>) {
 
   // Estado para la pestaña activa
   const [activeTab, setActiveTab] = useState("overview");
+
+  // Verificación rol de coordinador
+  const esCoordinador = user?.roles?.includes("coordinador") ?? false;
+  // El usuario puede ver todas las pestañas si está editando su propio perfil O si es un coordinador.
+  const canViewAllTabs = editable || esCoordinador;
+  const esVistaPublica = !editable && !esCoordinador;
+
+  useEffect(() => {
+    if (esVistaPublica) {
+      getPrivacidadPerfil(userId)
+        .then(setPrivacidad)
+        .catch(console.error);
+    }
+  }, [userId, esVistaPublica]);
 
   useEffect(() => {
     getPerfilAsesorEnlaces(userId).then(setAsesor).catch(console.error);
@@ -166,12 +187,23 @@ export default function PerfilAsesor({ userId, editable }: Readonly<Props>) {
   };
 
   const confirmSave = async () => {
+     // Si no hay datos para editar O si los datos de privacidad no se han cargado, no continuamos.
+    if (!editedData || !editedData.privacidad) {
+        toast.error("Faltan datos de configuración de privacidad para guardar. Por favor, recargue la página.");
+        return;
+    }
+    
     try {
       setIsLoading(true);
+      const { privacidad, ...perfilData } = editedData; // Separamos los datos
 
       console.log("Saving edited data:", editedData);
 
-      await editarAsesor(editedData);
+       // Guardamos ambos en paralelo
+      await Promise.all([
+        editarAsesor(perfilData as AsesorPerfil),
+        updatePrivacidadPerfil(privacidad) // Llamada al nuevo endpoint PUT
+      ]);
 
       toast.success("Cambios guardados con éxito", {
         description: "Tu perfil ha sido actualizado.",
@@ -377,24 +409,30 @@ export default function PerfilAsesor({ userId, editable }: Readonly<Props>) {
           className="w-full mb-6"
         >
           <TabsList className="w-full justify-start border-b rounded-none h-auto p-0 bg-transparent">
+            {/* La pestaña de Información General siempre es visible */}
             <TabsTrigger
               value="overview"
               className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-3 px-4"
             >
               Información General
             </TabsTrigger>
-            <TabsTrigger
-              value="tesis"
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-3 px-4"
-            >
-              Tesis Asesoradas
-            </TabsTrigger>
-            <TabsTrigger
-              value="proyectos"
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-3 px-4"
-            >
-              Proyectos
-            </TabsTrigger>
+            {/* Solo mostramos estas pestañas si el usuario tiene permiso */}
+            {canViewAllTabs && (
+              <>
+                <TabsTrigger
+                  value="tesis"
+                  className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-3 px-4"
+                >
+                  Tesis Asesoradas
+                </TabsTrigger>
+                <TabsTrigger
+                  value="proyectos"
+                  className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-3 px-4"
+                >
+                  Proyectos
+                </TabsTrigger>
+              </>
+            )}            
           </TabsList>
 
           {/* Contenido de las tabs */}
@@ -424,6 +462,8 @@ export default function PerfilAsesor({ userId, editable }: Readonly<Props>) {
               removeTemaInteres={removeTemaInteres}
               isAsesor={true}
               onFotoChange={handleFotoChange}
+              privacidadSettings={privacidad} // Pasamos la configuración de privacidad
+              esVistaPublica={esVistaPublica} // Le decimos al componente si debe aplicar los filtros
             />
           </TabsContent>
 
@@ -460,6 +500,8 @@ export default function PerfilAsesor({ userId, editable }: Readonly<Props>) {
           initiateAreaDelete={initiateAreaDelete}
           removeTemaInteres={removeTemaInteres}
           isAsesor={false}
+          privacidadSettings={privacidad} // Pasamos la configuración de privacidad
+          esVistaPublica={esVistaPublica} // Le decimos al componente si debe aplicar los filtros
         />
       )}
 

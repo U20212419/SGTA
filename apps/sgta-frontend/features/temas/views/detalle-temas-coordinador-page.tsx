@@ -8,7 +8,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import React from "react";
 import { Tema } from "../types/temas/entidades";
 
+import { Button } from "@/components/ui/button";
 import { TemasDetalleExposiciones } from "@/features/jurado/components/temas-detalle-exposiciones";
+import { ArrowLeft } from "lucide-react";
 import { DetalleTema } from "../components/asesor/detalle-tema-card";
 import HistorialTemaCard from "../components/asesor/historial-tema-card";
 import { EstadoTemaNombre } from "../types/temas/enums";
@@ -32,7 +34,10 @@ const DetalleTemasCoordinadorPage: React.FC<
 
   return (
     <div className="space-y-8 mt-4">
-      <div>
+      <div className="flex items-center gap-4">
+        <Button variant="outline" size="icon" onClick={() => window.history.back()}>
+            <ArrowLeft className="h-4 w-4" />
+        </Button>
         <h1 className="text-3xl font-bold text-[#042354]">Detalles del tema</h1>
       </div>
 

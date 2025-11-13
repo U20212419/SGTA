@@ -18,12 +18,13 @@ import {
 } from "@/components/ui/tooltip";
 import { joinUsersSolicitud } from "@/lib/temas/lib";
 import { titleCase } from "@/lib/utils";
-import { Eye } from "lucide-react";
+import { Eye, PenBox } from "lucide-react";
 import Link from "next/link";
 import {
   SolicitudGeneral,
   SolicitudState,
 } from "../../types/solicitudes/entities";
+import { StatusSolicitudCambioTema } from "../../types/solicitudes/enums";
 
 export function mapEstadoSolToClassName(estado: SolicitudState): string {
   switch (estado) {
@@ -31,8 +32,6 @@ export function mapEstadoSolToClassName(estado: SolicitudState): string {
       return "bg-purple-100 text-purple-800 hover:bg-purple-100";
     case "ACEPTADA":
       return "bg-green-100 text-green-800 hover:bg-green-100";
-    // case EstadoTemaNombre.OBSERVADO:
-    //   return "bg-yellow-100 text-yellow-800 hover:bg-yellow-100";
     case "RECHAZADA":
       return "bg-red-100 text-red-800 hover:bg-red-100";
     default:
@@ -42,32 +41,24 @@ export function mapEstadoSolToClassName(estado: SolicitudState): string {
 
 const texts = {
   tooltips: {
-    goDetails: "Ver y editar tema",
-    doAction: "Editar Tema",
+    goDetails: "Visualizar solicitud",
+    doAction: "Editar Solicitud",
   },
 };
 
 export interface SolicitudesTableProps {
   readonly solicitudes: readonly SolicitudGeneral[];
   readonly loading: boolean;
-  readonly searchQuery: string;
+  readonly roleName: string;
 }
 
 export function SolicitudesTableGeneral({
   solicitudes,
   loading,
-  searchQuery,
+  roleName
 }: SolicitudesTableProps) {
-  // Filtrar por búsqueda
-  let filtrados = solicitudes;
-  if (searchQuery) {
-    const query = searchQuery.toLowerCase();
-    filtrados = filtrados.filter((solicitud) =>
-      solicitud?.descripcion?.toLowerCase().includes(query),
-    );
-  }
-
   let tableBodyContent;
+
   if (loading) {
     tableBodyContent = (
       <TableRow>
@@ -79,7 +70,7 @@ export function SolicitudesTableGeneral({
         </TableCell>
       </TableRow>
     );
-  } else if (filtrados.length === 0) {
+  } else if (solicitudes.length === 0) {
     tableBodyContent = (
       <TableRow>
         <TableCell
@@ -91,15 +82,15 @@ export function SolicitudesTableGeneral({
       </TableRow>
     );
   } else {
-    tableBodyContent = filtrados.map((sol) => (
+    tableBodyContent = solicitudes.map((sol) => (
       <TableRow key={sol.solicitud_id}>
         {/* Description */}
         <TableCell className="max-w-xs whitespace-normal">
-          {sol.tipo_solicitud}
+          {sol.titulo}
         </TableCell>
         {/* Description */}
         <TableCell className="max-w-xs whitespace-normal">
-          {sol.descripcion}
+          {sol.tipo_solicitud}
         </TableCell>
 
         {/* Remitente */}
@@ -132,19 +123,34 @@ export function SolicitudesTableGeneral({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Link
-                    href={`/coordinador/aprobaciones/${sol.tema_id}`}
+                    href={`/${roleName}/aprobaciones/${sol.solicitud_id}`}
                     passHref
                   >
                     <Button variant="ghost" size="icon">
-                      <Eye className="h-4 w-4" />
-                      <span className="sr-only">
-                        {texts.tooltips.goDetails}
-                      </span>
+                      {sol.estado_solicitud === StatusSolicitudCambioTema.PENDIENTE ?
+                      (
+                      <>
+                        <PenBox className="h-4 w-4" />
+                        <span className="sr-only">
+                          {texts.tooltips.goDetails}
+                        </span>
+                      </>
+                      )
+                      :
+                      (
+                      <>
+                        <Eye className="h-4 w-4" />
+                        <span className="sr-only">
+                          {texts.tooltips.doAction}
+                        </span>
+                      </>
+                      )
+                      }
                     </Button>
                   </Link>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>{texts.tooltips.goDetails}</p>
+                  <p>{sol.estado_solicitud === StatusSolicitudCambioTema.PENDIENTE ? texts.tooltips.goDetails : texts.tooltips.doAction}</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
@@ -159,10 +165,10 @@ export function SolicitudesTableGeneral({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Tipo Solicitud</TableHead>
-            <TableHead>Descripción</TableHead>
+            <TableHead>Tema de tesis</TableHead>
+            <TableHead>Tipo de solicitud</TableHead>
             <TableHead>Remitente</TableHead>
-            <TableHead>Fecha</TableHead>
+            <TableHead>Fecha de Registro</TableHead>
             <TableHead>Estado</TableHead>
             <TableHead className="text-right">Acción</TableHead>
           </TableRow>

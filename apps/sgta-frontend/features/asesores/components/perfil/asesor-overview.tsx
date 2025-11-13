@@ -29,6 +29,9 @@ import { cn } from "@/lib/utils";
 import { Check, ChevronsUpDown, Mail, Pencil, Plus, X } from "lucide-react";
 import { useState } from "react";
 
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+
 import {
   AreaTematica,
   AsesorPerfil,
@@ -37,6 +40,7 @@ import {
   Proyecto,
   TemaInteres,
   Tesis,
+  PerfilPrivacidadDto
 } from "../../types/perfil/entidades";
 import { EstadisticasAsesorCard } from "./indicadores-asesor";
 import { ItemCopiable } from "./item-copia";
@@ -68,6 +72,8 @@ interface Props {
   removeTemaInteres: (idTema: number) => void;
   isAsesor: boolean;
   onFotoChange?: (nuevaFoto: string | null) => void;
+  privacidadSettings: PerfilPrivacidadDto | null;
+  esVistaPublica: boolean;
 }
 
 export default function OverviewSection({
@@ -95,7 +101,17 @@ export default function OverviewSection({
   removeTemaInteres,
   isAsesor,
   onFotoChange,
+  privacidadSettings,
+  esVistaPublica,
 }: Readonly<Props>) {
+
+  // --- Lógica de visibilidad ---
+  const showExperiencia = !esVistaPublica || (privacidadSettings?.mostrarExperiencia ?? true);
+  const showEnlaces = !esVistaPublica || (privacidadSettings?.mostrarEnlaces ?? true);
+  const showOrcid = !esVistaPublica || (privacidadSettings?.mostrarOrcid ?? true);
+  const showEmail = !esVistaPublica || (privacidadSettings?.mostrarEmail ?? true);
+  const showEstadisticas = !esVistaPublica || (privacidadSettings?.mostrarEstadisticas ?? true);
+
   const [newEnlace, setNewEnlace] = useState<{
     nombrePlataforma?: PlataformaType;
     plataforma: string;
@@ -312,263 +328,377 @@ export default function OverviewSection({
       <div className="lg:col-span-6">
         <div className="space-y-8">
           {/* Expertise Section */}
-          <div>
-            <h3 className="text-2xl font-bold mb-4">Experiencia</h3>
-            <div className="bg-white rounded-lg shadow p-6">
-              {isEditing ? (
-                <Textarea
-                  value={editedData.biografia ?? ""}
-                  onChange={(e) =>
-                    setEditedData({ ...editedData, biografia: e.target.value })
-                  }
-                  className="min-h-[150px] w-full"
-                  placeholder="Describe tu experiencia y especialización..."
-                />
-              ) : (
-                <p className="text-gray-700 leading-relaxed">
-                  {editedData.biografia ||
-                    "No hay información de experiencia disponible."}
-                </p>
-              )}
+          {showExperiencia && (
+            <div>
+              <h3 className="text-2xl font-bold mb-4">Experiencia</h3>
+              <div className="bg-white rounded-lg shadow p-6">
+                {isEditing ? (
+                  <Textarea
+                    value={editedData.biografia ?? ""}
+                    onChange={(e) =>
+                      setEditedData({ ...editedData, biografia: e.target.value })
+                    }
+                    className="min-h-[150px] w-full"
+                    placeholder="Describe tu experiencia y especialización..."
+                  />
+                ) : (
+                  <p className="text-gray-700 leading-relaxed">
+                    {editedData.biografia ||
+                      "No hay información de experiencia disponible."}
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Links Section */}
-          <div>
-            <h3 className="text-2xl font-bold mb-4">Enlaces</h3>
-            <div className="bg-white rounded-lg shadow p-4 md:p-6">
-              {isEditing ? (
-                <div className="space-y-4">
-                  {/* Enlaces existentes */}
-                  {editedData.enlaces.map((enlace, index) => (
-                    <div key={index} className="space-y-3 md:space-y-0">
-                      {/* Layout responsive: stack en móvil, grid en desktop */}
-                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start md:items-center">
-                        {/* Tipo de plataforma - 3 columnas en desktop */}
-                        <div className="md:col-span-3">
-                          <label className="block text-sm font-medium text-gray-700 mb-1 md:hidden">
-                            Tipo de plataforma
-                          </label>
-                          <div className="flex items-center gap-2">
-                            <Select
-                              value={enlace.nombrePlataforma ?? "Otras"}
-                              onValueChange={(value: PlataformaType) =>
-                                updateEnlace(index, "nombrePlataforma", value)
-                              }
-                            >
-                              <SelectTrigger className="w-full">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {PLATAFORMAS_DISPONIBLES.map((plataforma) => (
-                                  <SelectItem
-                                    key={plataforma}
-                                    value={plataforma}
-                                  >
-                                    <div className="flex items-center gap-2">
-                                      <PlatformIcon
-                                        nombrePlataforma={plataforma}
-                                        plataforma={plataforma}
-                                      />
-                                      <span>{plataforma}</span>
-                                    </div>
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+          {showEnlaces && (
+            <div>
+              <h3 className="text-2xl font-bold mb-4">Enlaces</h3>
+              <div className="bg-white rounded-lg shadow p-4 md:p-6">
+                {isEditing ? (
+                  <div className="space-y-4">
+                    {/* Enlaces existentes */}
+                    {editedData.enlaces.map((enlace, index) => (
+                      <div key={index} className="space-y-3 md:space-y-0">
+                        {/* Layout responsive: stack en móvil, grid en desktop */}
+                        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start md:items-center">
+                          {/* Tipo de plataforma - 3 columnas en desktop */}
+                          <div className="md:col-span-3">
+                            <label className="block text-sm font-medium text-gray-700 mb-1 md:hidden">
+                              Tipo de plataforma
+                            </label>
+                            <div className="flex items-center gap-2">
+                              <Select
+                                value={enlace.nombrePlataforma ?? "Otras"}
+                                onValueChange={(value: PlataformaType) =>
+                                  updateEnlace(index, "nombrePlataforma", value)
+                                }
+                              >
+                                <SelectTrigger className="w-full">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {PLATAFORMAS_DISPONIBLES.map((plataforma) => (
+                                    <SelectItem
+                                      key={plataforma}
+                                      value={plataforma}
+                                    >
+                                      <div className="flex items-center gap-2">
+                                        <PlatformIcon
+                                          nombrePlataforma={plataforma}
+                                          plataforma={plataforma}
+                                        />
+                                        <span>{plataforma}</span>
+                                      </div>
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
                           </div>
-                        </div>
 
-                        {/* Nombre de plataforma - 4 columnas en desktop */}
-                        <div className="md:col-span-4">
-                          <label className="block text-sm font-medium text-gray-700 mb-1 md:hidden">
-                            Nombre de la plataforma
-                          </label>
-                          <Input
-                            placeholder="Nombre de la plataforma"
-                            value={enlace.plataforma}
-                            onChange={(e) =>
-                              updateEnlace(index, "plataforma", e.target.value)
-                            }
-                            className="w-full"
-                            disabled={
-                              enlace.nombrePlataforma !== undefined &&
-                              enlace.nombrePlataforma !== "Otras"
-                            }
-                          />
-                        </div>
+                          {/* Nombre de plataforma - 4 columnas en desktop */}
+                          <div className="md:col-span-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-1 md:hidden">
+                              Nombre de la plataforma
+                            </label>
+                            <Input
+                              placeholder="Nombre de la plataforma"
+                              value={enlace.plataforma}
+                              onChange={(e) =>
+                                updateEnlace(index, "plataforma", e.target.value)
+                              }
+                              className="w-full"
+                              disabled={
+                                enlace.nombrePlataforma !== undefined &&
+                                enlace.nombrePlataforma !== "Otras"
+                              }
+                            />
+                          </div>
 
-                        {/* Enlace - 4 columnas en desktop */}
-                        <div className="md:col-span-4">
-                          <label className="block text-sm font-medium text-gray-700 mb-1 md:hidden">
-                            Enlace
-                          </label>
-                          <Input
-                            placeholder="https://..."
-                            value={enlace.enlace}
-                            onChange={(e) =>
-                              updateEnlace(index, "enlace", e.target.value)
-                            }
-                            className="w-full"
-                          />
-                        </div>
+                          {/* Enlace - 4 columnas en desktop */}
+                          <div className="md:col-span-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-1 md:hidden">
+                              Enlace
+                            </label>
+                            <Input
+                              placeholder="https://..."
+                              value={enlace.enlace}
+                              onChange={(e) =>
+                                updateEnlace(index, "enlace", e.target.value)
+                              }
+                              className="w-full"
+                            />
+                          </div>
 
-                        {/* Botón eliminar - 1 columna en desktop */}
-                        <div className="md:col-span-1 flex justify-end">
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={() => removeEnlace(index)}
-                            className="shrink-0"
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
+                          {/* Botón eliminar - 1 columna en desktop */}
+                          <div className="md:col-span-1 flex justify-end">
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              onClick={() => removeEnlace(index)}
+                              className="shrink-0"
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
 
-                  {/* Formulario para nuevo enlace */}
-                  <div className="pt-4 border-t border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-3">
-                      Agregar nuevo enlace
-                    </h4>
-                    <div className="space-y-3 md:space-y-0">
-                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start md:items-center">
-                        {/* Tipo de plataforma */}
-                        <div className="md:col-span-3">
-                          <label className="block text-sm font-medium text-gray-700 mb-1 md:hidden">
-                            Tipo de plataforma
-                          </label>
-                          <div className="flex items-center gap-2">
-                            {newEnlace.nombrePlataforma && (
-                              <PlatformIcon
-                                nombrePlataforma={newEnlace.nombrePlataforma}
-                                plataforma={newEnlace.plataforma}
-                              />
-                            )}
-                            <Select
-                              value={newEnlace.nombrePlataforma}
-                              onValueChange={handlePlatformTypeChange}
-                            >
-                              <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Seleccionar..." />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {PLATAFORMAS_DISPONIBLES.map((plataforma) => (
-                                  <SelectItem
-                                    key={plataforma}
-                                    value={plataforma}
-                                  >
-                                    <div className="flex items-center gap-2">
-                                      <PlatformIcon
-                                        nombrePlataforma={plataforma}
-                                        plataforma={plataforma}
-                                      />
-                                      {plataforma}
-                                    </div>
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                    {/* Formulario para nuevo enlace */}
+                    <div className="pt-4 border-t border-gray-200">
+                      <h4 className="text-sm font-medium text-gray-700 mb-3">
+                        Agregar nuevo enlace
+                      </h4>
+                      <div className="space-y-3 md:space-y-0">
+                        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start md:items-center">
+                          {/* Tipo de plataforma */}
+                          <div className="md:col-span-3">
+                            <label className="block text-sm font-medium text-gray-700 mb-1 md:hidden">
+                              Tipo de plataforma
+                            </label>
+                            <div className="flex items-center gap-2">
+                              {newEnlace.nombrePlataforma && (
+                                <PlatformIcon
+                                  nombrePlataforma={newEnlace.nombrePlataforma}
+                                  plataforma={newEnlace.plataforma}
+                                />
+                              )}
+                              <Select
+                                value={newEnlace.nombrePlataforma}
+                                onValueChange={handlePlatformTypeChange}
+                              >
+                                <SelectTrigger className="w-full">
+                                  <SelectValue placeholder="Seleccionar..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {PLATAFORMAS_DISPONIBLES.map((plataforma) => (
+                                    <SelectItem
+                                      key={plataforma}
+                                      value={plataforma}
+                                    >
+                                      <div className="flex items-center gap-2">
+                                        <PlatformIcon
+                                          nombrePlataforma={plataforma}
+                                          plataforma={plataforma}
+                                        />
+                                        {plataforma}
+                                      </div>
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
                           </div>
-                        </div>
 
-                        {/* Nombre de plataforma */}
-                        <div className="md:col-span-4">
-                          <label className="block text-sm font-medium text-gray-700 mb-1 md:hidden">
-                            Nombre de la plataforma
-                          </label>
-                          <Input
-                            placeholder="Nombre de la plataforma"
-                            value={newEnlace.plataforma}
-                            onChange={(e) =>
-                              setNewEnlace({
-                                ...newEnlace,
-                                plataforma: e.target.value,
-                              })
-                            }
-                            className="w-full"
-                            disabled={
-                              newEnlace.nombrePlataforma !== undefined &&
-                              newEnlace.nombrePlataforma !== "Otras"
-                            }
-                          />
-                        </div>
+                          {/* Nombre de plataforma */}
+                          <div className="md:col-span-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-1 md:hidden">
+                              Nombre de la plataforma
+                            </label>
+                            <Input
+                              placeholder="Nombre de la plataforma"
+                              value={newEnlace.plataforma}
+                              onChange={(e) =>
+                                setNewEnlace({
+                                  ...newEnlace,
+                                  plataforma: e.target.value,
+                                })
+                              }
+                              className="w-full"
+                              disabled={
+                                newEnlace.nombrePlataforma !== undefined &&
+                                newEnlace.nombrePlataforma !== "Otras"
+                              }
+                            />
+                          </div>
 
-                        {/* Enlace */}
-                        <div className="md:col-span-4">
-                          <label className="block text-sm font-medium text-gray-700 mb-1 md:hidden">
-                            Enlace
-                          </label>
-                          <Input
-                            placeholder="https://..."
-                            value={newEnlace.enlace}
-                            onChange={(e) =>
-                              setNewEnlace({
-                                ...newEnlace,
-                                enlace: e.target.value,
-                              })
-                            }
-                            className="w-full"
-                          />
-                        </div>
+                          {/* Enlace */}
+                          <div className="md:col-span-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-1 md:hidden">
+                              Enlace
+                            </label>
+                            <Input
+                              placeholder="https://..."
+                              value={newEnlace.enlace}
+                              onChange={(e) =>
+                                setNewEnlace({
+                                  ...newEnlace,
+                                  enlace: e.target.value,
+                                })
+                              }
+                              className="w-full"
+                            />
+                          </div>
 
-                        {/* Botón agregar */}
-                        <div className="md:col-span-1 flex justify-end">
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={addEnlace}
-                            disabled={
-                              !newEnlace.plataforma.trim() ||
-                              !newEnlace.enlace.trim()
-                            }
-                            className="shrink-0"
-                          >
-                            <Plus className="h-4 w-4" />
-                          </Button>
+                          {/* Botón agregar */}
+                          <div className="md:col-span-1 flex justify-end">
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              onClick={addEnlace}
+                              disabled={
+                                !newEnlace.plataforma.trim() ||
+                                !newEnlace.enlace.trim()
+                              }
+                              className="shrink-0"
+                            >
+                              <Plus className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {enlacesSinOrcid.length > 0 ? (
-                    enlacesSinOrcid.map((enlace, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg"
-                      >
-                        <PlatformIcon
-                          nombrePlataforma={enlace.nombrePlataforma}
-                          plataforma={enlace.plataforma}
-                        />
-                        <div className="flex-1 min-w-0">
-                          <div className="font-medium text-gray-900 truncate">
-                            {enlace.plataforma}
+                ) : (
+                  <div className="space-y-3">
+                    {enlacesSinOrcid.length > 0 ? (
+                      enlacesSinOrcid.map((enlace, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg"
+                        >
+                          <PlatformIcon
+                            nombrePlataforma={enlace.nombrePlataforma}
+                            plataforma={enlace.plataforma}
+                          />
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium text-gray-900 truncate">
+                              {enlace.plataforma}
+                            </div>
+                            <a
+                              href={enlace.enlace}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-sm text-blue-600 hover:text-blue-800 hover:underline truncate block"
+                            >
+                              {enlace.enlace}
+                            </a>
                           </div>
-                          <a
-                            href={enlace.enlace}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-sm text-blue-600 hover:text-blue-800 hover:underline truncate block"
-                          >
-                            {enlace.enlace}
-                          </a>
                         </div>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-gray-500 text-center py-8">
-                      No hay enlaces registrados
-                    </p>
-                  )}
-                </div>
-              )}
+                      ))
+                    ) : (
+                      <p className="text-gray-500 text-center py-8">
+                        No hay enlaces registrados
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* Sección de Configuración (Solo en modo edición) */}
+          {isEditing && (
+            <div>
+              <h3 className="text-2xl font-bold mb-4">Configuración de Visibilidad</h3>
+              <div className="bg-white rounded-lg shadow p-6 space-y-4">
+                  
+                  {/* --- CÓDIGO CORREGIDO CON VERIFICACIÓN PREVIA --- */}
+
+                  <div className="flex items-center justify-between">
+                      <Label htmlFor="switch-experiencia" className="font-normal">Mostrar sección de Experiencia</Label>
+                      <Switch
+                          id="switch-experiencia"
+                          // Usamos optional chaining para la lectura segura
+                          checked={editedData?.privacidad?.mostrarExperiencia ?? false}
+                          onCheckedChange={(checked) => {
+                              // Comprobación previa: solo actualizamos si editedData existe
+                              if (editedData) {
+                                  setEditedData({
+                                      ...editedData,
+                                      privacidad: {
+                                          // Hacemos una copia del objeto de privacidad
+                                          ...(editedData.privacidad as PerfilPrivacidadDto),
+                                          // Actualizamos solo el campo que cambió
+                                          mostrarExperiencia: checked,
+                                      },
+                                  });
+                              }
+                          }}
+                      />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                      <Label htmlFor="switch-enlaces" className="font-normal">Mostrar sección de Enlaces</Label>
+                      <Switch
+                          id="switch-enlaces"
+                          checked={editedData?.privacidad?.mostrarEnlaces ?? false}
+                          onCheckedChange={(checked) => {
+                              if (editedData) {
+                                  setEditedData({
+                                      ...editedData,
+                                      privacidad: {
+                                          ...(editedData.privacidad as PerfilPrivacidadDto),
+                                          mostrarEnlaces: checked,
+                                      },
+                                  });
+                              }
+                          }}
+                      />
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                      <Label htmlFor="switch-orcid" className="font-normal">Mostrar ID de ORCID</Label>
+                      <Switch
+                          id="switch-orcid"
+                          checked={editedData?.privacidad?.mostrarOrcid ?? false}
+                          onCheckedChange={(checked) => {
+                              if (editedData) {
+                                  setEditedData({
+                                      ...editedData,
+                                      privacidad: {
+                                          ...(editedData.privacidad as PerfilPrivacidadDto),
+                                          mostrarOrcid: checked,
+                                      },
+                                  });
+                              }
+                          }}
+                      />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                      <Label htmlFor="switch-email" className="font-normal">Mostrar Correo Electrónico</Label>
+                      <Switch
+                          id="switch-email"
+                          checked={editedData?.privacidad?.mostrarEmail ?? false}
+                          onCheckedChange={(checked) => {
+                              if (editedData) {
+                                  setEditedData({
+                                      ...editedData,
+                                      privacidad: {
+                                          ...(editedData.privacidad as PerfilPrivacidadDto),
+                                          mostrarEmail: checked,
+                                      },
+                                  });
+                              }
+                          }}
+                      />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                      <Label htmlFor="switch-estadisticas" className="font-normal">Mostrar Estadísticas</Label>
+                      <Switch
+                          id="switch-estadisticas"
+                          checked={editedData?.privacidad?.mostrarEstadisticas ?? false}
+                          onCheckedChange={(checked) => {
+                              if (editedData) {
+                                  setEditedData({
+                                      ...editedData,
+                                      privacidad: {
+                                          ...(editedData.privacidad as PerfilPrivacidadDto),
+                                          mostrarEstadisticas: checked,
+                                      },
+                                  });
+                              }
+                          }}
+                      />
+                  </div>
+              </div>
+            </div>
+        )}
 
           {/* Areas y Temas de Interés - Solo en modo edición */}
           {isEditing && isAsesor && (
@@ -790,65 +920,69 @@ export default function OverviewSection({
       <div className="lg:col-span-3">
         <div className="space-y-6">
           {/* Global ID (ORCID) */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <h4 className="font-semibold text-gray-900 mb-3">ORCID</h4>
-            <div className="space-y-2">
-              {orcidEnlace ? (
-                <div className="flex items-center gap-2">
-                  <PlatformIcon
-                    nombrePlataforma="ORCID"
-                    plataforma="ORCID"
-                    className="h-5 w-5"
+          {showOrcid && (
+            <div className="bg-white rounded-lg shadow p-6">
+              <h4 className="font-semibold text-gray-900 mb-3">ORCID</h4>
+              <div className="space-y-2">
+                {orcidEnlace ? (
+                  <div className="flex items-center gap-2">
+                    <PlatformIcon
+                      nombrePlataforma="ORCID"
+                      plataforma="ORCID"
+                      className="h-5 w-5"
+                    />
+                    <a
+                      href={orcidEnlace.enlace}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:text-blue-800 hover:underline font-mono text-sm"
+                    >
+                      {orcidEnlace.enlace.replace("https://orcid.org/", "")}
+                    </a>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 text-gray-500">
+                    <PlatformIcon
+                      nombrePlataforma="ORCID"
+                      plataforma="ORCID"
+                      className="h-5 w-5"
+                    />
+                    <span className="text-sm">No registrado</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Email */}
+          {showEmail && (
+            <div className="bg-white rounded-lg shadow p-6">
+              <h4 className="font-semibold text-gray-900 mb-3">Email</h4>
+              {isEditing ? (
+                <div className="flex items-center">
+                  <Mail className="h-4 w-4 mr-2 text-gray-500" />
+                  <Input
+                    value={editedData.email}
+                    onChange={(e) =>
+                      setEditedData({ ...editedData, email: e.target.value })
+                    }
+                    className="flex-1"
                   />
-                  <a
-                    href={orcidEnlace.enlace}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-600 hover:text-blue-800 hover:underline font-mono text-sm"
-                  >
-                    {orcidEnlace.enlace.replace("https://orcid.org/", "")}
-                  </a>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 text-gray-500">
-                  <PlatformIcon
-                    nombrePlataforma="ORCID"
-                    plataforma="ORCID"
-                    className="h-5 w-5"
+                <div className="flex items-center gap-2">
+                  <Mail className="h-4 w-4 text-gray-500" />
+                  <ItemCopiable
+                    valor={editedData.email}
+                    nombre="correo electrónico"
                   />
-                  <span className="text-sm">No registrado</span>
                 </div>
               )}
             </div>
-          </div>
-
-          {/* Email */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <h4 className="font-semibold text-gray-900 mb-3">Email</h4>
-            {isEditing ? (
-              <div className="flex items-center">
-                <Mail className="h-4 w-4 mr-2 text-gray-500" />
-                <Input
-                  value={editedData.email}
-                  onChange={(e) =>
-                    setEditedData({ ...editedData, email: e.target.value })
-                  }
-                  className="flex-1"
-                />
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-gray-500" />
-                <ItemCopiable
-                  valor={editedData.email}
-                  nombre="correo electrónico"
-                />
-              </div>
-            )}
-          </div>
+          )}
 
           {/* Estadísticas */}
-          {isAsesor && (
+          {showEstadisticas && isAsesor && (
             <EstadisticasAsesorCard
               tesisEnProceso={tesisEnProceso}
               totalProyectos={totalProyectos}

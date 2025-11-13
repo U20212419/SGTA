@@ -538,17 +538,7 @@ const observacionesFiltradas = useMemo(() => {
             })}
 
             {/* Nota final */}
-            <div className="pt-3 text-xs">
-              <h4 className="font-semibold mb-1">Nota Final</h4>
-              <div className="text-muted-foreground text-base font-bold">
-                {Object.keys(criteriosAgrupadosPorUsuario).length > 0
-                ? (
-                    criterios.reduce((acc, crit) => acc + (crit.nota || 0), 0) /
-                    Object.keys(criteriosAgrupadosPorUsuario).length
-                  ).toFixed(2)
-                : "Sin nota"}
-              </div>
-            </div>
+            
           </div>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>

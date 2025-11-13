@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoTooltip } from "@/components/custom/info-tooltip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -299,15 +300,36 @@ export function PropuestasTable({
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="min-w-[100px] max-w-[200px]">
+                    <div className="flex items-center">
+                      Código
+                      <InfoTooltip content="Código asignado al tema"/>
+                    </div>
+                  </TableHead>
                   <TableHead>Título</TableHead>
-                  <TableHead>Área</TableHead>
+                  <TableHead>
+                    <div className="flex items-center gap-1">
+                      Área
+                      <InfoTooltip content="Área de conocimiento relacionada al tema" />
+                    </div>
+                  </TableHead>
                   <TableHead>Estudiante(s)</TableHead>
                   {propuestasData && propuestasData.length > 0 && propuestasData[0].tipo === "general" ? (
-                    <TableHead>Postulaciones</TableHead>
+                    <TableHead>
+                      <div className="flex items-center gap-1">
+                        Postulaciones
+                        <InfoTooltip content="Cantidad de postulaciones de asesores" />
+                      </div>
+                    </TableHead>
                   ) : (
                     <></>
                   )}
-                  <TableHead>Fecha límite</TableHead>
+                  <TableHead>
+                    <div className="flex items-center gap-1">
+                      Fecha Límite
+                      <InfoTooltip content="Fecha hasta la que se puede postular al tema" />
+                    </div>
+                  </TableHead>
                   {/*<TableHead>Tipo</TableHead>*/}
                   <TableHead className="text-center">Acción</TableHead>
                 </TableRow>
@@ -325,6 +347,9 @@ export function PropuestasTable({
                 ) : (
                   propuestasFiltradas?.map((propuesta) => (
                     <TableRow key={propuesta.id}>
+                      <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
+                        {propuesta.codigo}
+                      </TableCell>
                       <TableCell className="font-medium max-w-xs truncate" title={propuesta.titulo}>
                         {propuesta.titulo}
                       </TableCell>

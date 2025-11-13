@@ -80,7 +80,8 @@ public class Usuario {
 	@Column(name = "fecha_modificacion", insertable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
 	private OffsetDateTime fechaModificacion;
 
-
+	@Column(name = "matriculado", nullable = false, columnDefinition = "BOOLEAN DEFAULT FALSE")
+	private Boolean matriculado = false;
 
 	public String getNombreDisplay() {
 		String nombreDisplay = "";

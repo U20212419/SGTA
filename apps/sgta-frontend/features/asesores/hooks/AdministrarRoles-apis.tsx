@@ -56,3 +56,59 @@ export async function removeJuryRole(userId: number): Promise<string> {
     throw new Error(msg);
   }
 }
+
+// Asignar rol de Miembro de comité
+export async function assignCommitteeMemberRole(userId: number): Promise<string> {
+  try {
+    const response = await axiosInstance.post(`/usuario/${userId}/assign-committee-member-role`);
+    return response.data; // Mensaje de éxito del backend
+  } catch (error: unknown) {
+    let msg = "Error al asignar el rol de Miembro de Comité.";
+    if (axios.isAxiosError(error)) {
+      msg = error.response?.data || msg;
+    }
+    throw new Error(msg);
+  }
+}
+
+// Quitar rol de Miembro de Comité
+export async function removeCommitteeMemberRole(userId: number): Promise<string> {
+  try {
+    const response = await axiosInstance.post(`/usuario/${userId}/remove-committee-member-role`);
+    return response.data;
+  } catch (error: unknown) {
+    let msg = "Error al quitar el rol de Miembro de Comité.";
+    if (axios.isAxiosError(error)) {
+      msg = error.response?.data || msg;
+    }
+    throw new Error(msg);
+  }
+}
+
+// Asignar rol de Miembro de comité
+export async function assignCommitteeResponsibleRole(userId: number): Promise<string> {
+  try {
+    const response = await axiosInstance.post(`/usuario/${userId}/assign-committee-responsible-role`);
+    return response.data; // Mensaje de éxito del backend
+  } catch (error: unknown) {
+    let msg = "Error al asignar el rol de Responsable de Comité.";
+    if (axios.isAxiosError(error)) {
+      msg = error.response?.data || msg;
+    }
+    throw new Error(msg);
+  }
+}
+
+// Quitar rol de Miembro de Comité
+export async function removeCommitteeResponsibleRole(userId: number): Promise<string> {
+  try {
+    const response = await axiosInstance.post(`/usuario/${userId}/remove-committee-responsible-role`);
+    return response.data;
+  } catch (error: unknown) {
+    let msg = "Error al quitar el rol de Responsable de Comité.";
+    if (axios.isAxiosError(error)) {
+      msg = error.response?.data || msg;
+    }
+    throw new Error(msg);
+  }
+}

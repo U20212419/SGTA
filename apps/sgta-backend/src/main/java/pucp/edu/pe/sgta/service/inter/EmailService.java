@@ -56,4 +56,14 @@ public interface EmailService {
      * Envía una notificación al asesor cuando se corrige una observación.
      */
     void enviarNotificacionCorreccionObservación(String emailAsesor, String nombreAsesor, String listaAlumnos, String nombreEntregable, String nombreDocumento);
+
+    /**
+     * Envía una notificación al coordinador cuando un nuevo tema es inscrito.
+     */
+    void enviarNotificacionInscripcionAprobacion(String emailCoordinador, String nombreCoordinador, String tituloTema, String nombreAsesor, String listaAlumnos);
+
+    /**
+     * Envía una notificación al asesor y coordinador cuando una propuesta fue eliminada por un alumno.
+     */
+    void enviarNotificacionPropuestaEliminada(String emailDestinatario, String nombreDestinatario, String tituloTema, String nombreAlumno, String motivo);
 }

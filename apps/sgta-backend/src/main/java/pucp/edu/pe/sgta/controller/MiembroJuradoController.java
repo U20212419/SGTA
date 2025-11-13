@@ -399,6 +399,15 @@ public class MiembroJuradoController {
         }
     }
 
+    // Listar disponibilidades del jurado por id
+    @GetMapping("/disponibilidad/{juradoId}/exposicion/{exposicionId}")
+    public ResponseEntity<List<DisponibilidadJuradoDto>> listarDisponibilidadesPorJuradoId(
+            @PathVariable Integer juradoId,
+            @PathVariable Integer exposicionId) {
+        List<DisponibilidadJuradoDto> disponibilidades = juradoService.listarDisponibilidadesPorJuradoId(juradoId, exposicionId);
+        return ResponseEntity.ok(disponibilidades);
+    }
+
     @GetMapping("/disponibilidad/exposicion/{exposicionId}")
     public ResponseEntity<List<DisponibilidadJuradoDto>> listarDisponibilidadesPorExposicion(
             HttpServletRequest request,
@@ -435,6 +444,31 @@ public class MiembroJuradoController {
             String usuarioCognito = jwtService.extractSubFromRequest(request);
             List<SolicitudJuradoDto> solicitudes = juradoService.listarMisSolicitudesJurado(usuarioCognito);
             return ResponseEntity.ok(solicitudes);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+    }
+
+    // Jurado - Verificar límite de jurados por tema
+    @GetMapping("/temas/{temaId}/verificar-limite-jurados")
+    public ResponseEntity<Map<String, Object>> verificarLimiteJuradosPorTema(
+            HttpServletRequest request,
+            @PathVariable Integer temaId) {
+        try {
+            String usuarioCognito = jwtService.extractSubFromRequest(request);
+            return juradoService.verificarLimiteJuradosPorTema(usuarioCognito, temaId);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+        }
+    }
+
+    // Jurado - Verificar límite de proyectos por jurado
+    @GetMapping("/verificar-limite-proyectos")
+    public ResponseEntity<Map<String, Object>> verificarLimiteProyectosPorJurado(
+            HttpServletRequest request) {
+        try {
+            String usuarioCognito = jwtService.extractSubFromRequest(request);
+            return juradoService.verificarLimiteProyectosPorJurado(usuarioCognito);
         } catch (RuntimeException e) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
         }

@@ -14,6 +14,8 @@ public interface DisponibilidadJuradoRepository extends JpaRepository<Disponibil
 
     List<DisponibilidadJurado> findByJurado_IdAndActivoTrueOrderByFechaAscHoraInicioAsc(Integer juradoId);
 
+    List<DisponibilidadJurado> findByJurado_IdAndExposicion_Id(Integer juradoId,Integer exposicionId);
+
     List<DisponibilidadJurado> findByExposicion_Id(Integer exposicionId);
 
     List<DisponibilidadJurado> findByExposicion_IdAndActivoTrue(Integer exposicionId);

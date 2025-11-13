@@ -86,6 +86,9 @@ public interface MiembroJuradoService {
 
         List<DisponibilidadJuradoDto> listarDisponibilidadesPorJurado(String usuarioCognito);
 
+        //Coordinador obtiene disponiblidad de un jurado
+        List<DisponibilidadJuradoDto> listarDisponibilidadesPorJuradoId(Integer usuarioId, Integer exposicionId);
+
         List<DisponibilidadJuradoDto> listarDisponibilidadesPorExposicion(String usuarioCognito, Integer exposicionId, LocalDate fechaInicio, LocalDate fechaFin);
 
         ResponseEntity<?> actualizarEstadoDisponibilidad(String usuarioCognito, Integer disponibiladId, ActualizarEstadoDisponibilidadRequest request);
@@ -106,5 +109,11 @@ public interface MiembroJuradoService {
 
         // Jurado - Listar mis solicitudes de postulación
         List<SolicitudJuradoDto> listarMisSolicitudesJurado(String juradoCognito);
+
+        // Verificar límite de jurados por tema
+        ResponseEntity<Map<String, Object>> verificarLimiteJuradosPorTema(String usuarioCognito, Integer temaId);
+
+        // Verificar límite de proyectos por jurado
+        ResponseEntity<Map<String, Object>> verificarLimiteProyectosPorJurado(String usuarioCognito);
 
 }
