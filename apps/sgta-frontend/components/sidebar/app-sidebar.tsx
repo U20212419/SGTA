@@ -16,7 +16,7 @@ import { getNavigationGroups } from "./navigation-groups";
 export function AppSidebar() {
   const { user } = useAuth();
   const pathname = usePathname();
-  const groups = getNavigationGroups((user?.roles ?? []).filter(role => !role.toLowerCase().startsWith('us-east')));
+  const groups = getNavigationGroups((user?.roles ?? []).filter(role => !role.toLowerCase().startsWith("us-east")));
 
   if (!user) {
     return null;

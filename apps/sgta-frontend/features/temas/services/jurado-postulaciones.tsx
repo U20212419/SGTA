@@ -59,7 +59,7 @@ export async function verificarLimiteJuradosPorTema(
 export async function verificarLimiteProyectosPorJurado(): Promise<VerificarLimiteProyectosJuradoResponse> {
   try {
     const response = await axiosInstance.get<VerificarLimiteProyectosJuradoResponse>(
-      `/jurado/verificar-limite-proyectos`
+      "/jurado/verificar-limite-proyectos"
     );
     return response.data;
   } catch (error) {

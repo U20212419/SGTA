@@ -44,8 +44,12 @@ export const RolesList = forwardRef<RolesListRef>(({}, ref) => {
       const sortedData = data.sort((a, b) => a.id - b.id);
       setRoles(sortedData);
 
-    } catch (err: any) {
-      setError(`No se pudieron cargar los roles. Error: ${err.message}`);
+    }catch (err) { 
+      let errorMessage = "No se pudieron cargar los roles. Error: desconocido";
+      if (err instanceof Error) {
+        errorMessage = `No se pudieron cargar los roles. Error: ${err.message}`;
+      }
+      setError(errorMessage);
       console.error("Error al obtener roles:", err);
     } finally {
       setIsLoading(false);

@@ -23,7 +23,7 @@ export default function SimilitudTemasPage() {
     setLoading(true);
     try {
       const res = await axiosInstance.post(
-        `/temas/initializeFaiss`
+        "/temas/initializeFaiss"
       );
       if (!res.data) throw new Error("Error al inicializar embeddings");
       toast.success("Embeddings inicializados correctamente");
@@ -39,7 +39,7 @@ export default function SimilitudTemasPage() {
     setLoading(true);
     try {
       const res = await axiosInstance.post(
-        `/temas/clearFaiss`
+        "/temas/clearFaiss"
       );
       if (!res.data) throw new Error("Error al eliminar embeddings");
       toast.success("Todos los embeddings fueron eliminados correctamente");

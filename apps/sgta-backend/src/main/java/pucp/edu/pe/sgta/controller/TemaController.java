@@ -25,6 +25,7 @@ import pucp.edu.pe.sgta.model.Solicitud;
 import pucp.edu.pe.sgta.model.UsuarioXCarrera;
 import pucp.edu.pe.sgta.repository.UsuarioRepository;
 import pucp.edu.pe.sgta.service.imp.TemaServiceImpl;
+import pucp.edu.pe.sgta.service.inter.AuditoriaPropuestasService;
 import pucp.edu.pe.sgta.service.inter.EmailService;
 import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.SimilarityService;
@@ -73,6 +74,9 @@ public class TemaController {
 	SimilarityService similarityService;
 
 	@Autowired
+	AuditoriaPropuestasService auditoriaService;
+
+	@Autowired
 	pucp.edu.pe.sgta.service.inter.HistorialTemaService historialTemaService;
 
 	@Autowired
@@ -97,74 +101,27 @@ public class TemaController {
 			HttpServletRequest request) {
 		try {
 			String idUsuarioCreador = jwtService.extractSubFromRequest(request);
-
-			// Crear la propuesta de tema
-			Integer nuevoTemaId = temaService.createTemaPropuesta(dto, idUsuarioCreador, tipoPropuesta);
+			Integer temaId = temaService.createTemaPropuesta(dto, idUsuarioCreador, tipoPropuesta);
 			
-			// Verificar si es propuesta directa (tipo 1) para enviar correo
-			if (tipoPropuesta == 1) {
-				log.info("Propuesta directa detectada (tipo 1). Id de tema: {}. Iniciando envío de correo.", nuevoTemaId);
-
-				// Obtener datos de la propuesta
-				String tituloPropuesta = dto.getTitulo();
-				String resumenPropuesta = dto.getResumen();
-				
-				// Obtener tesistas
-				String listaAlumnos = "N/A";
-                if (dto.getTesistas() != null && !dto.getTesistas().isEmpty()) {
-					// Obtener los perfiles de usuario de los tesistas y crear la lista de alumnos
-					for (UsuarioDto tesista : dto.getTesistas()) {
-						if (listaAlumnos.equals("N/A")) {
-							listaAlumnos = "";
-						} else {
-							listaAlumnos += ", ";
-						}
-						List<Object[]> queryResult = usuarioRepository.obtenerPerfilUsuario(tesista.getId());
-						if (queryResult.isEmpty()) {
-							throw new RuntimeException("No se encontró al tesista con ID: " + tesista.getId());
-						}
-						PerfilUsuarioDto dtoPerfilTesista = PerfilUsuarioDto.fromMainQuery(queryResult.get(0));
-						listaAlumnos += dtoPerfilTesista.getNombre();
-					}
-				}
-
-				// Obtener asesores y enviar correos
-				List<UsuarioDto> asesores = dto.getCoasesores();
-
-				if (asesores == null || asesores.isEmpty()) {
-                    log.warn("Propuesta directa {} no tiene asesores en la lista 'coasesores'. No se enviarán correos.", nuevoTemaId);
-                    return nuevoTemaId;
-                }
-
-				for (UsuarioDto asesor : asesores) {
-					List<Object[]> queryResult = usuarioRepository.obtenerPerfilUsuario(asesor.getId());
-					if(queryResult.isEmpty()) {
-						throw new RuntimeException("No se encontró al asesor con ID: " + asesor.getId());
-					}
-					PerfilUsuarioDto dtoPerfilAsesor = PerfilUsuarioDto.fromMainQuery(queryResult.get(0));
-
-                    if (asesor != null && dtoPerfilAsesor.getEmail() != null && emailService.esEmailValido(dtoPerfilAsesor.getEmail())) {
-
-                        String emailAsesor = dtoPerfilAsesor.getEmail();
-                        String nombreAsesor = dtoPerfilAsesor.getNombre();
-
-                        // Llamar al servicio de email
-                        emailService.enviarNotificacionPropuestaDirecta(
-                            emailAsesor,
-                            nombreAsesor,
-                            tituloPropuesta,
-                            listaAlumnos,
-                            resumenPropuesta
-                        );
-                        log.info("Correo de propuesta directa enviado a {}", emailAsesor);
-
-                    } else {
-                        log.warn("Asesor con ID {} no tiene correo válido o es nulo ({}). Omitiendo.", asesor.getId(), dtoPerfilAsesor.getEmail());
-                    }
-                }
+			// ⭐ REGISTRAR EN AUDITORÍA
+			try {
+				auditoriaService.registrarAccion(
+					idUsuarioCreador,
+					"Usuario Alumno", // Usar nombre genérico o obtener de otro lado si está disponible
+					"ALUMNO",
+					"CREAR_PROPUESTA",
+					"Alumno creó una nueva propuesta de tesis",
+					temaId,
+					dto.getTitulo(),
+					null,
+					null,
+					"Tipo propuesta: " + tipoPropuesta
+				);
+			} catch (Exception auditError) {
+				// No propagar el error - la auditoría es secundaria
 			}
-
-			return nuevoTemaId;
+			
+			return temaId;
 		} catch (RuntimeException e) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
 		} catch (Exception e) {
@@ -238,6 +195,25 @@ public class TemaController {
 			String asesorId = jwtService.extractSubFromRequest(request);
 			temaService.postularAsesorTemaPropuestoGeneral(idAlumno, asesorId, idTema, comentario);
 
+			// ⭐ REGISTRAR EN AUDITORÍA
+			try {
+				TemaDto tema = temaService.findById(idTema);
+				auditoriaService.registrarAccion(
+					asesorId,
+					"Asesor",
+					"ASESOR",
+					"POSTULAR_ASESOR",
+					"Asesor se postuló para dirigir la propuesta",
+					idTema,
+					tema != null ? tema.getTitulo() : "Propuesta",
+					idAlumno,
+					"Alumno",
+					comentario
+				);
+			} catch (Exception auditError) {
+				// No propagar el error - la auditoría es secundaria
+			}
+
 		} catch (RuntimeException e) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
 		}
@@ -279,10 +255,41 @@ public class TemaController {
 	public void rechazarTema(
 			@RequestParam("alumnoId") Integer alumnoId,
 			@RequestParam("comentario") String comentario,
-			@RequestParam("temaId") Integer temaId) {
+			@RequestParam("temaId") Integer temaId,
+			HttpServletRequest request) {
 
-		temaService.rechazarTemaPropuestaDirecta(alumnoId, comentario, temaId);
-
+		try {
+			// 1. Ejecutar la lógica de negocio
+			temaService.rechazarTemaPropuestaDirecta(alumnoId, comentario, temaId);
+			
+			// 2. ⭐ REGISTRAR EN AUDITORÍA
+			try {
+				// Obtener ID del asesor que rechaza (del JWT)
+				String asesorId = jwtService.extractSubFromRequest(request);
+				TemaDto tema = temaService.findById(temaId);
+				
+				auditoriaService.registrarAccion(
+					asesorId,
+					"Asesor",
+					"ASESOR",
+					"RECHAZAR_POSTULACION",
+					"Asesor rechazó la propuesta directa del alumno",
+					temaId,
+					tema != null ? tema.getTitulo() : "Propuesta Directa",
+					alumnoId,
+					"Alumno",
+					"Motivo de rechazo: " + comentario
+				);
+				
+				System.out.println("✅ AUDITORÍA REGISTRADA: Asesor rechazó propuesta tema ID " + temaId);
+			} catch (Exception auditError) {
+				System.err.println("❌ Error al registrar auditoría: " + auditError.getMessage());
+				auditError.printStackTrace();
+				// No propagar el error - la auditoría es secundaria
+			}
+		} catch (RuntimeException e) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
+		}
 	}
 
 	@GetMapping("/listarPropuestasPorTesista")
@@ -343,6 +350,25 @@ public class TemaController {
 		try {
 			String alumnoId = jwtService.extractSubFromRequest(request);
 			temaService.aprobarPostulacionAPropuestaGeneral(temaId, asesorId, alumnoId);
+			
+			// ⭐ REGISTRAR EN AUDITORÍA
+			try {
+				TemaDto tema = temaService.findById(temaId);
+				auditoriaService.registrarAccion(
+					alumnoId,
+					"Alumno",
+					"ALUMNO",
+					"ACEPTAR_POSTULACION",
+					"Alumno aceptó la postulación del asesor",
+					temaId,
+					tema != null ? tema.getTitulo() : "Propuesta",
+					asesorId,
+					"Asesor",
+					"Postulación aceptada por el alumno"
+				);
+			} catch (Exception auditError) {
+				// No propagar el error - la auditoría es secundaria
+			}
 		} catch (RuntimeException e) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
 		}
@@ -355,6 +381,25 @@ public class TemaController {
 		try {
 			String alumnoId = jwtService.extractSubFromRequest(request);
 			temaService.rechazarPostulacionAPropuestaGeneral(temaId, asesorId, alumnoId);
+			
+			// ⭐ REGISTRAR EN AUDITORÍA
+			try {
+				TemaDto tema = temaService.findById(temaId);
+				auditoriaService.registrarAccion(
+					alumnoId,
+					"Alumno",
+					"ALUMNO",
+					"RECHAZAR_POSTULACION",
+					"Alumno rechazó la postulación del asesor",
+					temaId,
+					tema != null ? tema.getTitulo() : "Propuesta",
+					asesorId,
+					"Asesor",
+					"Postulación rechazada por el alumno"
+				);
+			} catch (Exception auditError) {
+				// No propagar el error - la auditoría es secundaria
+			}
 		} catch (RuntimeException e) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
 		}
@@ -524,7 +569,31 @@ public class TemaController {
 			HttpServletRequest request) {
 		try {
 			String tesistaId = jwtService.extractSubFromRequest(request);
+			
+			// 1. Ejecutar la lógica de negocio
 			temaService.postularTemaLibre(temaId, tesistaId, comentario);
+			
+			// ⭐ 2. REGISTRAR EN AUDITORÍA
+			try {
+				TemaDto tema = temaService.findById(temaId);
+				
+				auditoriaService.registrarAccion(
+					tesistaId,
+					"Alumno",
+					"ALUMNO",
+					"POSTULAR_ASESOR",
+					"Alumno se postuló al tema libre",
+					temaId,
+					tema != null ? tema.getTitulo() : "Tema Libre",
+					null, // Asesor recibirá la notificación pero no es "afectado" directamente
+					"Asesor del tema",
+					"Comentario de postulación: " + comentario
+				);
+				System.out.println("✅ AUDITORÍA REGISTRADA: Alumno postuló a tema libre ID " + temaId);
+			} catch (Exception auditError) {
+				System.err.println("❌ Error al registrar auditoría: " + auditError.getMessage());
+				// No propagar el error - la auditoría es secundaria
+			}
 		} catch (RuntimeException e) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
 		}
@@ -613,6 +682,25 @@ public class TemaController {
 					usuarioTemaDto.getUsuarioId(),
 					asesorId,
 					usuarioTemaDto.getComentario());
+			
+			// ⭐ REGISTRAR EN AUDITORÍA
+			try {
+				TemaDto tema = temaService.findById(usuarioTemaDto.getTemaId());
+				auditoriaService.registrarAccion(
+					asesorId,
+					"Asesor",
+					"ASESOR",
+					"ACEPTAR_POSTULACION",
+					"Asesor aceptó la postulación del alumno al tema libre",
+					usuarioTemaDto.getTemaId(),
+					tema != null ? tema.getTitulo() : "Tema Libre",
+					usuarioTemaDto.getUsuarioId(),
+					"Alumno",
+					usuarioTemaDto.getComentario()
+				);
+			} catch (Exception auditError) {
+				// No propagar el error - la auditoría es secundaria
+			}
 		} catch (RuntimeException e) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
 		}
@@ -628,6 +716,25 @@ public class TemaController {
 					usuarioTemaDto.getUsuarioId(),
 					asesorId,
 					usuarioTemaDto.getComentario());
+			
+			// ⭐ REGISTRAR EN AUDITORÍA
+			try {
+				TemaDto tema = temaService.findById(usuarioTemaDto.getTemaId());
+				auditoriaService.registrarAccion(
+					asesorId,
+					"Asesor",
+					"ASESOR",
+					"RECHAZAR_POSTULACION",
+					"Asesor rechazó la postulación del alumno al tema libre",
+					usuarioTemaDto.getTemaId(),
+					tema != null ? tema.getTitulo() : "Tema Libre",
+					usuarioTemaDto.getUsuarioId(),
+					"Alumno",
+					"Motivo: " + usuarioTemaDto.getComentario()
+				);
+			} catch (Exception auditError) {
+				// No propagar el error - la auditoría es secundaria
+			}
 		} catch (RuntimeException e) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
 		}
