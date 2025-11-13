@@ -20,6 +20,9 @@ public class SolicitudCeseTemaResumenDto {
     String nombreSolicitante;
     String correoSolicitante;
     String nombreAsesorActual;
+    String temaCodigo;
+    Integer cantidadElementos;
+
 
     public static SolicitudCeseTemaResumenDto fromQuery(Object[] result){
         SolicitudCeseTemaResumenDto dto = new SolicitudCeseTemaResumenDto();
@@ -28,7 +31,7 @@ public class SolicitudCeseTemaResumenDto {
         dto.temaTitulo = (String) result[2];
 
         Instant fechaEnvio = (Instant) result[3];
-        dto.fechaEnvio = Utils.formatDateTimeWithInstantHourMinute(fechaEnvio);
+        dto.fechaEnvio = Utils.formatearInstant(fechaEnvio);
 
         dto.estadoGlobal = (String) result[4];
         String solicitanteNombres = (String) result[5];
@@ -41,6 +44,8 @@ public class SolicitudCeseTemaResumenDto {
         dto.nombreAsesorActual = Utils.normalizarNombre(asesorNombre, asesorApellido);
 
         dto.estadoAccion = (String) result[10];
+        dto.temaCodigo = (String) result[11];
+        dto.cantidadElementos = (Integer) result[13];
         return dto;
     }
 }

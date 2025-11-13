@@ -178,12 +178,9 @@ List<Object[]> listarTemasPorAsociarV2(@Param("carreraId") Integer carreraId);
     value = """
       SELECT *
         FROM listar_solicitudes_inscripcion_temas_filtrado_completo(
-          :titulo,
-          :estadoNombre,
-          :carreraId,
-          :nombreUsuario,
-          :primerApellidoUsuario,
-          :segundoApellidoUsuario,
+          :usuario_id,
+          :criterio_busqueda,
+          :estado_nombre,
           :limit,
           :offset
         )
@@ -191,14 +188,35 @@ List<Object[]> listarTemasPorAsociarV2(@Param("carreraId") Integer carreraId);
     nativeQuery = true
   )
   List<Object[]> listarCompletoSolicitudInscripcionTemas(
-      @Param("titulo")                 String titulo,
-      @Param("estadoNombre")           String estadoNombre,
-      @Param("carreraId")              Integer carreraId,
-      @Param("nombreUsuario")          String nombreUsuario,
-      @Param("primerApellidoUsuario")  String primerApellidoUsuario,
-      @Param("segundoApellidoUsuario") String segundoApellidoUsuario,
-      @Param("limit")                  Integer limit,
-      @Param("offset")                 Integer offset
+      @Param("usuario_id")        Integer usuarioId,
+      @Param("criterio_busqueda") String criterioBusqueda,
+      @Param("estado_nombre")     String estadoNombre,
+      @Param("limit")             Integer limit,
+      @Param("offset")            Integer offset
+  );
+  
+
+  @Query(
+    value = """
+      SELECT *
+        FROM listar_solicitudes_cambio_tema_usuario_estado_tipo(
+          :usuario_id,
+          :tipo_solicitud,
+          :solicitud_state,
+          :criterio_busqueda,
+          :limit,
+          :offset
+        )
+      """,
+    nativeQuery = true
+  )
+  List<Object[]> listSolicitudesCambioTemaByUsuarioEstadoTipoSolicitud(
+      @Param("usuario_id")        Integer usuarioId,
+      @Param("tipo_solicitud")    String tipoSolicitud,
+      @Param("solicitud_state")   String solicitudState,
+      @Param("criterio_busqueda") String criterioBusqueda,
+      @Param("limit")             Integer limit,
+      @Param("offset")            Integer offset
   );
 
   @Query(value = "SELECT * FROM listar_temas_activos()", nativeQuery = true)

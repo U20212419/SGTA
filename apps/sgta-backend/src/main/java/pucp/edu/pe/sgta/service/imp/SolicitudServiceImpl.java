@@ -1153,10 +1153,11 @@ public class SolicitudServiceImpl implements SolicitudService {
     }
 
     @Override
-    public List<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(String cognitoId, String rolUsuario) {
-        Integer usuarioId = usuarioServiceImpl.obtenerIdUsuarioPorCognito(cognitoId);
+    public Page<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(Integer userId, String criterioBusqueda, String rolUsuario, String estadoSolicitud, Boolean esCicloVigente, Integer areaConocimientoId, Integer subAreaConocimientoId, Pageable pageable) {
+        int limit = pageable.getPageSize();
+		int offset = (int) pageable.getOffset();
 
-        List<Object[]> queryRes = solicitudRepository.listarResumenSolicitudCeseTemaPorCarrerasUsuario(usuarioId, rolUsuario);
+        List<Object[]> queryRes = solicitudRepository.listarResumenSolicitudCeseTemaPorCarrerasUsuario(userId, criterioBusqueda, rolUsuario, estadoSolicitud, esCicloVigente, areaConocimientoId, subAreaConocimientoId, limit, offset);
 
         List<SolicitudCeseTemaResumenDto> solicitudes = new ArrayList<>();
         for(Object[] res : queryRes){
@@ -1164,7 +1165,10 @@ public class SolicitudServiceImpl implements SolicitudService {
             solicitudes.add(sol);
         }
 
-        return solicitudes;
+        long totalElementos = 0;
+        if (!solicitudes.isEmpty())
+            totalElementos = solicitudes.get(0).getCantidadElementos();
+        return new PageImpl<>(solicitudes, pageable, totalElementos);
     }
 
     @Override

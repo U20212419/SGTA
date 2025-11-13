@@ -692,9 +692,10 @@ CREATE TABLE IF NOT EXISTS revision_comite (
     revision_comite_id SERIAL PRIMARY KEY,
     solicitud_id INTEGER NOT NULL,
     usuario_id INTEGER NOT NULL,
-    comentario VARCHAR(500) NOT NULL,
-    activo BOOLEAN NOT NULL DEFAULT TRUE,
+    comentario VARCHAR(1500) NOT NULL,
     fecha_modificacion TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fecha_creacion TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT fk_revcom_solicitud FOREIGN KEY (solicitud_id) REFERENCES solicitud (solicitud_id) ON DELETE RESTRICT,
     CONSTRAINT fk_revcom_usuario FOREIGN KEY (usuario_id) REFERENCES usuario (usuario_id) ON DELETE RESTRICT
 );

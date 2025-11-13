@@ -7,6 +7,7 @@ export interface SolicitudCeseTemaResumen {
   estadoAccion: string;
   temaId: number;
   temaTitulo: string;
+  temaCodigo: string;
   nombreSolicitante: string;
   correoSolicitante: string;
   nombreAsesorActual: string;
@@ -25,6 +26,7 @@ export interface DetalleSolicitudCeseTema {
   fechaResolucion: string | null;
   canReviewAsCommitteeMember: boolean;
   canApproveReject: boolean;
+  temaCodigo: string;
 }
 
 export interface SolicitudCeseTemaRegistro {

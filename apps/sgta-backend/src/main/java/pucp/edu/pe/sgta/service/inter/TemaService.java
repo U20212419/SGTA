@@ -11,6 +11,9 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import pucp.edu.pe.sgta.dto.exposiciones.ExposicionTemaMiembrosDto;
 import pucp.edu.pe.sgta.dto.temas.SolicitudTemaDto;
 import pucp.edu.pe.sgta.dto.temas.AsignarJuradosResponse;
@@ -132,8 +135,7 @@ public interface TemaService {
 
 	void registrarRevisionComite(String usuarioComiteId,
 									Integer solicitudId,
-									String comentario,
-									OffsetDateTime fechaHoraRegistro);
+									String comentario);
 
 	List<RevisionComiteDto>listarRevisionesComitePorSolicitud(String usuarioComiteId,
 																Integer solicitudId,
@@ -184,15 +186,11 @@ public interface TemaService {
 			Boolean activo
     ) ;
 
-	List<SolicitudInscripcionTemaDto> listarCompletoSolicitudInscripcionTemas(
-			String titulo,
-            String estadoNombre,
-            Integer carreraId,
-            String nombreUsuario,
-            String primerApellidoUsuario,
-            String segundoApellidoUsuario,
-            Integer limit,
-            Integer offset
+	Page<SolicitudInscripcionTemaDto> listarCompletoSolicitudInscripcionTemas(
+		Integer userId,
+		String criterioBusqueda,
+        String estadoNombre,
+		Pageable pageable
     ) ;
 
 	Integer contarPostuladosAlumnosTemaLibreAsesor(
@@ -252,7 +250,7 @@ public interface TemaService {
 
 	String listAllSolicitudesCambioTemaByUsuario(String usuarioId, int offset, int limit);
 
-	String listSolicitudesCambioTemaByUsuarioEstadoSolicitud(String usuarioId, String solicitudState, String tituloTemaTipoSolicitudNombreCompletoRemitente, int offset, int limit);
+	Page<SolicitudCambioTemaDto> listSolicitudesCambioTemaByUsuarioEstadoTipoSolicitud(Integer userId,  String searchCriteria,  String tipoSolicitud,  String estadoSolicitud, Pageable pageable);
 
 	String listarObservacionesAlumnoPendientes(String usuarioId, int temaId);
 

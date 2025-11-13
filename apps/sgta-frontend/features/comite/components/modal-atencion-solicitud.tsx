@@ -1,14 +1,8 @@
 "use client";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { SolicitudDetalle, TypeSolicitud } from "@/features/temas/types/solicitudes/entities";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
@@ -38,20 +32,32 @@ export const ModalAtencionSolicitud: React.FC<
   setBlockForceActionOptions,
   setUpdateRequest
 }) => {
-  const defaultObservationRequestType = "no-enviar";
   const [comment, setComment] = useState("");
   const [errorComment, setErrorComment] = useState("");
+  const [selectedObservations, setSelectedObservations] = useState({ titulo: false, resumen: false });
   const [observationRequestType, setObservationRequestType] = useState<TypeSolicitud>("no-enviar");
   const [errorObservationRequestType, setErrorObservationRequestType] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const getObservationRequestType = (selections: { titulo: boolean, resumen: boolean }): TypeSolicitud => {
+    if (selections.titulo && selections.resumen) return "titulo y resumen";
+    if (selections.titulo) return "titulo";
+    if (selections.resumen) return "resumen";
+    return "no-enviar";
+  };
 
   useEffect(()=>{
     setErrorComment("");
     setErrorObservationRequestType("");
     setComment("");
+    setSelectedObservations({ titulo: false, resumen: false });
     setObservationRequestType("no-enviar");
   }, []);
 
+  useEffect(() => {
+    const newType = getObservationRequestType(selectedObservations);
+    setObservationRequestType(newType);
+  }, [selectedObservations]);
 
   const handleAccionSolicitud = async (requestType: AccionKeySolicitudTema) => {
     try {
@@ -103,7 +109,6 @@ export const ModalAtencionSolicitud: React.FC<
         }
       }
 
-      // Show Succes Message
       toast.success(`Solicitud ${requestType.toLowerCase()} exitosamente.`);
       setBlockForceActionOptions(true);
       setUpdateRequest(true);
@@ -132,7 +137,6 @@ export const ModalAtencionSolicitud: React.FC<
     }
   }, [comment, requestType, observationRequestType]);
 
-
   return (
     <DialogContent>
     <DialogHeader>
@@ -143,34 +147,44 @@ export const ModalAtencionSolicitud: React.FC<
       </DialogHeader>
         {requestType === "observar tema" &&
           <>
-            {/* Request type selection for observation*/}
-            <Label htmlFor="observation-type" className="block">
+            <Label className="block">
               Tipo de Observación
             </Label>
-            <Select
-              defaultValue={defaultObservationRequestType}
-              value={observationRequestType}
-              onValueChange={(value) => {
-                if (setObservationRequestType) setObservationRequestType(value as TypeSolicitud);
-              }}
-            >
-              <SelectTrigger id="observation-type" className="w-full">
-                <SelectValue placeholder="Elegir tipo" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="no-enviar">Sin solicitud</SelectItem>
-                <SelectItem value="titulo">Cambio de título</SelectItem>
-                <SelectItem value="resumen">Cambio de resumen</SelectItem>
-                <SelectItem value="titulo y resumen">Cambio de título y resumen</SelectItem>
-              </SelectContent>
-            </Select>
-            {/* {errorObservationRequestType && (
-              <p className="text-sm mb-2 text-red-600">{errorObservationRequestType}</p>
-            )} */}
+            <div className="flex flex-col md:flex-row md:items-center md:space-x-6 space-y-3 md:space-y-0">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="observacion-titulo"
+                  checked={selectedObservations.titulo}
+                  onCheckedChange={(checked) => 
+                    setSelectedObservations(prev => ({ ...prev, titulo: checked === true }))
+                  }
+                />
+                <label
+                  htmlFor="observacion-titulo"
+                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                >
+                  Título
+                </label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="observacion-resumen"
+                  checked={selectedObservations.resumen}
+                  onCheckedChange={(checked) => 
+                    setSelectedObservations(prev => ({ ...prev, resumen: checked === true }))
+                  }
+                />
+                <label
+                  htmlFor="observacion-resumen"
+                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                >
+                  Resumen
+                </label>
+              </div>
+            </div>
           </>
         }
 
-        {/* Comment */}
         {requestType !== "aprobar solicitud" && requestType !== "aprobar tema" && (
           <>
             {modalContentCommitteeApprovalText.commentTitle && (
@@ -191,10 +205,6 @@ export const ModalAtencionSolicitud: React.FC<
               className="min-h-[120px]"
               placeholder={modalContentCommitteeApprovalText.placeholder}
             />
-
-            {/* {errorComment && (
-              <p className="mb-2 text-sm text-red-600">{errorComment}</p>
-            )} */}
           </>
         )}
       
@@ -218,4 +228,3 @@ export const ModalAtencionSolicitud: React.FC<
     
   );
 };
-

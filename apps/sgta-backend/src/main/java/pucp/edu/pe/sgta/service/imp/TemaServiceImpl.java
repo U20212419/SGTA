@@ -16,6 +16,9 @@ import pucp.edu.pe.sgta.util.EtapaFormativaTema;
 import pucp.edu.pe.sgta.util.RolEnum;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -665,15 +668,14 @@ public class TemaServiceImpl implements TemaService {
 	@Override
 	public void registrarRevisionComite(String usuarioComiteId,
 			Integer solicitudId,
-			String comentario,
-			OffsetDateTime fechaHoraRegistro) {
+			String comentario
+			) {
 		UsuarioDto usuarioDto = usuarioService.findByCognitoId(usuarioComiteId);
 		Integer idUsuarioCreador = usuarioDto.getId();
 		registrarRevisionComite(
 				solicitudId,
 				idUsuarioCreador,
-				comentario,
-				fechaHoraRegistro);
+				comentario);
 	}
 	
 
@@ -708,21 +710,19 @@ public class TemaServiceImpl implements TemaService {
 	private void registrarRevisionComite(
 			Integer idSolicitud,
 			Integer idUsuarioCreador,
-			String comentario,
-			OffsetDateTime fechaHoraRegistro) {
+			String comentario
+			) {
 		try {
 			entityManager
 				.createNativeQuery(
 					"SELECT registrar_revision_comite(" +
 					"    :p_solicitud_id, " +
 					"    :p_usuario_id, " +
-					"    :p_comentario," +
-					"    :p_fecha_hora_registro " +
+					"    :p_comentario" +
 					")")
 				.setParameter("p_solicitud_id", idSolicitud)
 				.setParameter("p_usuario_id", idUsuarioCreador)
 				.setParameter("p_comentario", comentario)
-				.setParameter("p_fecha_hora_registro", fechaHoraRegistro)
 				.getSingleResult();
 		} catch (Exception ex) {
 			throw new RuntimeException(
@@ -3615,38 +3615,37 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 	
 	@Override
 	@Transactional
-	public List<SolicitudInscripcionTemaDto> listarCompletoSolicitudInscripcionTemas(
-			String titulo,
+	public Page<SolicitudInscripcionTemaDto> listarCompletoSolicitudInscripcionTemas(
+			Integer userId,
+			String criterioBusqueda,
 			String estadoNombre,
-			Integer carreraId,
-			String nombreUsuario,
-			String primerApellidoUsuario,
-			String segundoApellidoUsuario,
-			Integer limit,
-			Integer offset) {
+        	Pageable pageable) {
 		
 		// 1) Normalizar parámetros para evitar nulls
-		String filtroTitulo = (titulo != null ? titulo : "");
-		String filtroEstado = (estadoNombre != null ? estadoNombre : "");
-		String filtroNombreUsuario = (nombreUsuario != null ? nombreUsuario : "");
-		String filtroPrimerApellido = (primerApellidoUsuario != null ? primerApellidoUsuario : "");
-		String filtroSegundoApellido = (segundoApellidoUsuario != null ? segundoApellidoUsuario : "");
-		Integer filtroCarrera = carreraId; // puede ser null
-		Integer pagLimit = (limit != null ? limit : 10);
-		Integer pagOffset = (offset != null ? offset : 0);
+		String filtroCriterio = (criterioBusqueda != null ? criterioBusqueda.trim() : "");
+    	String filtroEstado = (estadoNombre != null ? estadoNombre.trim() : "");
 
-		// 2) Llamar al repositorio nativo
+		// 2) Calcular limit y offset desde Pageable
+		int limit = pageable.getPageSize();
+		int offset = (int) pageable.getOffset();
+
+		// 3) Llamar a la función SQL
 		List<Object[]> rows = temaRepository.listarCompletoSolicitudInscripcionTemas(
-				filtroTitulo,
+				userId,		
+				filtroCriterio,
 				filtroEstado,
-				filtroCarrera,
-				filtroNombreUsuario,
-				filtroPrimerApellido,
-				filtroSegundoApellido,
-				pagLimit,
-				pagOffset);
+				limit,
+				offset
+		);
 
-		// 3) Mapear cada Object[] a SolicitudInscripcionTemaDto
+		// 4) Extraer total_count de la primera fila (si existe)
+		long totalElementos = 0;
+		if (!rows.isEmpty()) {
+			// El total_count es la ultima columna extraida
+			totalElementos = ((Number) rows.get(0)[23]).longValue();
+		}
+
+		// 5) Mapear cada Object[] a SolicitudInscripcionTemaDto
 		List<SolicitudInscripcionTemaDto> resultados = new ArrayList<>(rows.size());
 		for (Object[] r : rows) {
 			SolicitudInscripcionTemaDto dto = new SolicitudInscripcionTemaDto();
@@ -3665,16 +3664,22 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 				}
 			}
 			
-			// 16: estado_tema_nombre
+			// estado_tema_nombre
 			dto.setEstadoTemaNombre((String) r[16]);
 
-			// 16: estado_nombre
+			// tema_id
+			dto.setTemaId((Integer) r[19]);
+
+			// estado_solicitud_nombre
 			dto.setEstadoSolicitudNombre((String) r[20]);
 
-			// 17: observacion_solicitud
+			// tema_codigo
+			dto.setTemaCodigo((String) r[22]);
+
+			// observacion_solicitud
 			dto.setObservacionSolicitud((String) r[21]);
 
-			// 3: asesores_id, 4: asesores_nombres, 5: asesores_primerApellido, 6: asesores_segundoApellido, 7: asesores_correoElectronico, 8: asesores_codigoPucp, 9: asesor_roles, 17: asesor_asignado
+			// asesores_id, asesores_nombres, asesores_primerApellido, asesores_segundoApellido, asesores_correoElectronico, asesores_codigoPucp, asesor_roles, asesor_asignado
 			List<SolicitudInscripcionTemaDto.AsesorInfo> listaAsesores = new ArrayList<>();
 			Integer[] asesorIdsArr = (Integer[]) r[3];
 			String[] asesorNombresArr = (String[]) r[4];
@@ -3700,7 +3705,7 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 			}
 			dto.setAsesores(listaAsesores);
 
-			// 6: tesista_ids, 7: tesista_nombres, 10: tesista_asignado
+			// tesista_ids, tesista_nombres, tesista_asignado
 			List<SolicitudInscripcionTemaDto.TesistaInfo> listaTesistas = new ArrayList<>();
 			Integer[] tesistaIdsArr = (Integer[]) r[10];
 			String[] tesistaNombresArr = (String[]) r[11];
@@ -3726,7 +3731,8 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 			resultados.add(dto);
 		}
 
-		return resultados;
+		// 6) Retornar Page
+		return new PageImpl<>(resultados, pageable, totalElementos);
 	}
 
 	@Override
@@ -4179,25 +4185,107 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
     }
 
 	@Override
-    @Transactional()
-    public String listSolicitudesCambioTemaByUsuarioEstadoSolicitud(String usuarioId, String solicitudState, String tituloTemaTipoSolicitudNombreCompletoRemitente, int offset, int limit) {
-        UsuarioDto usuDto = usuarioService.findByCognitoId(usuarioId);
-        if (usuDto == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Usuario no encontrado con Cognito ID: " + usuarioId);
-        }
-        Integer uid = usuDto.getId();
-        Object result = entityManager.createNativeQuery(
-                        "SELECT listar_solicitudes_cambio_tema_usuario_estado(:uid, :solicitudState, :stringCriteria, :off, :lim)")
-                .setParameter("uid", uid)
-                .setParameter("solicitudState", solicitudState)
-				.setParameter("stringCriteria", tituloTemaTipoSolicitudNombreCompletoRemitente)
-				.setParameter("off", offset)
-                .setParameter("lim", limit)
-                .getSingleResult();
-        return result != null ? result.toString() : "[]";
-    }
+	@Transactional
+	public Page<SolicitudCambioTemaDto> listSolicitudesCambioTemaByUsuarioEstadoTipoSolicitud(
+			Integer userId, 
+			String searchCriteria, 
+			String tipoSolicitud, 
+			String estadoSolicitud,
+			Pageable pageable) {
+		
+		String filtroCriterio = (searchCriteria != null ? searchCriteria.trim() : "");
+		String filtroTipoSolicitud = (tipoSolicitud != null ? tipoSolicitud.trim() : "");
+		String filtroEstadoSolicitud = (estadoSolicitud != null ? estadoSolicitud.trim() : "");
+
+		int limit = pageable.getPageSize();
+		int offset = (int) pageable.getOffset();
+
+		List<Object[]> rows = temaRepository.listSolicitudesCambioTemaByUsuarioEstadoTipoSolicitud(
+				userId,
+				filtroTipoSolicitud,
+				filtroEstadoSolicitud,
+				filtroCriterio,
+				limit,
+				offset);
+
+		long totalElementos = 0;
+		if (!rows.isEmpty()) {
+			totalElementos = ((Number) rows.get(0)[20]).longValue();
+		}
+
+		ObjectMapper mapper = new ObjectMapper();
+		List<SolicitudCambioTemaDto> resultados = new ArrayList<>(rows.size());
+		
+		for (Object[] r : rows) {
+			SolicitudCambioTemaDto dto = new SolicitudCambioTemaDto();
+
+			dto.setSolicitudId(((Number) r[0]).intValue());
+			dto.setTitulo((String) r[1]);
+			dto.setDescripcion((String) r[2]);
+			dto.setTipoSolicitud((String) r[3]);
+			dto.setEstadoSolicitud((String) r[4]);
+			dto.setTemaId((Integer) r[5]);
+			
+			if (r[6] != null) {
+				if (r[6] instanceof Instant) {
+					dto.setFechaCreacion(((Instant) r[6]).atZone(java.time.ZoneId.systemDefault()));
+				}
+			}
+			
+			if (r[7] != null) {
+				if (r[7] instanceof Instant) {
+					dto.setFechaModificacion(((Instant) r[7]).atZone(java.time.ZoneId.systemDefault()));
+				}
+			}
+
+			dto.setTemaCodigo((String) r[19]);
+
+			List<SolicitudCambioTemaDto.UsuarioSolicitudInfo> listaUsuarios = new ArrayList<>();
+			
+			try {
+				Integer[] usuarioSolicitudIds = mapper.readValue((String) r[8], Integer[].class);
+				Integer[] usuarioIds = mapper.readValue((String) r[9], Integer[].class);
+				String[] nombres = mapper.readValue((String) r[10], String[].class);
+				String[] primerApellidos = mapper.readValue((String) r[11], String[].class);
+				String[] segundoApellidos = mapper.readValue((String) r[12], String[].class);
+				String[] codigosPucp = mapper.readValue((String) r[13], String[].class);
+				String[] accionesSolicitud = mapper.readValue((String) r[14], String[].class);
+				String[] rolesSolicitud = mapper.readValue((String) r[15], String[].class);
+				String[] comentarios = mapper.readValue((String) r[16], String[].class);
+				String[] fechasCreacionUs = mapper.readValue((String) r[17], String[].class);
+				String[] fechasModificacionUs = mapper.readValue((String) r[18], String[].class);
+
+				for (int i = 0; i < usuarioSolicitudIds.length; i++) {
+					SolicitudCambioTemaDto.UsuarioSolicitudInfo usuario = new SolicitudCambioTemaDto.UsuarioSolicitudInfo();
+					usuario.setUsuarioSolicitudId(usuarioSolicitudIds[i]);
+					usuario.setUsuarioId(usuarioIds[i]);
+					usuario.setNombres(nombres[i]);
+					usuario.setPrimerApellido(primerApellidos[i]);
+					usuario.setSegundoApellido(segundoApellidos[i]);
+					usuario.setCodigo(codigosPucp[i]);
+					usuario.setAccionSolicitud(accionesSolicitud[i]);
+					usuario.setRolSolicitud(rolesSolicitud[i]);
+					usuario.setComentario(comentarios[i]);
+					
+					if (fechasCreacionUs[i] != null) {
+						usuario.setFechaCreacion(Instant.parse(fechasCreacionUs[i]).atZone(java.time.ZoneId.systemDefault()));
+					}
+					if (fechasModificacionUs[i] != null) {
+						usuario.setFechaModificacion(Instant.parse(fechasModificacionUs[i]).atZone(java.time.ZoneId.systemDefault()));
+					}
+					
+					listaUsuarios.add(usuario);
+				}
+			} catch (Exception e) {
+				e.printStackTrace();
+			}
+			
+			dto.setUsuarios(listaUsuarios);
+			resultados.add(dto);
+		}
+
+		return new PageImpl<>(resultados, pageable, totalElementos);
+	}
 
 	@Override
     @Transactional()

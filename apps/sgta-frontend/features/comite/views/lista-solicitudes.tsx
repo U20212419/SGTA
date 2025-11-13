@@ -3,8 +3,6 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SolicitudesCambioTemas from "@/features/comite/components/solicitudes-cambio-temas";
 import SolicitudesInscripcionTemas from "@/features/comite/components/solicitudes-inscripcion-temas";
-import { useWrapperPaginationSolicitudesCambioTemas } from "@/hooks/temas/comite/use-wrapper-pagination-solicitudes-cambio-temas copy";
-import { useWrapperPaginationSolicitudesInscripcionTemas } from "@/hooks/temas/comite/use-wrapper-pagination-solicitudes-inscripcion-temas";
 import React, { useState } from "react";
 import { RolSolicitudTemaEnum } from "../dtos/RolSolicitudTemaDto";
 
@@ -40,9 +38,6 @@ const ListaSolicitudesPage: React.FC<ListaSolicitudesProps> = ({rolename})  => {
     setSelectedTab(tab);
   };
 
-  const paginationSolicitudInscripcionTemas = useWrapperPaginationSolicitudesInscripcionTemas();
-  const paginationSolicitudCambioTemas = useWrapperPaginationSolicitudesCambioTemas();
-
   return (    
     <Tabs
       value={selectedTab}
@@ -73,27 +68,11 @@ const ListaSolicitudesPage: React.FC<ListaSolicitudesProps> = ({rolename})  => {
       {/* Content */}
       <TabsContent value={TypeView.Tema}>
         <SolicitudesInscripcionTemas
-          fetchAllPagesState={paginationSolicitudInscripcionTemas.fetchAllPagesState}
-          estadoTema={paginationSolicitudInscripcionTemas.estadoTema}
-          handleTabChange={paginationSolicitudInscripcionTemas.handleTabChange}
-          loading={paginationSolicitudInscripcionTemas.loading}
-          getPage={paginationSolicitudInscripcionTemas.getPage}
-          solicitudesInscripcionTema={paginationSolicitudInscripcionTemas.pagination}
-          getTotalPages={paginationSolicitudInscripcionTemas.getTotalPages}
-          handlePageChange={paginationSolicitudInscripcionTemas.handlePageChange}
           rolename={rolename}
         />
       </TabsContent>
       <TabsContent value={TypeView.Solicitud}>
         <SolicitudesCambioTemas
-          fetchAllPagesState={paginationSolicitudCambioTemas.fetchAllPagesState}
-          estadoSolicitud={paginationSolicitudCambioTemas.estadoSolicitud}
-          handleTabChange={paginationSolicitudCambioTemas.handleTabChange}
-          loading={paginationSolicitudCambioTemas.loading}
-          getPage={paginationSolicitudCambioTemas.getPage}
-          solicitudesCambioTema={paginationSolicitudCambioTemas.pagination}
-          getTotalPages={paginationSolicitudCambioTemas.getTotalPages}
-          handlePageChange={paginationSolicitudCambioTemas.handlePageChange}
           rolename={rolename}
         />
       </TabsContent>

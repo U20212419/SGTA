@@ -29,6 +29,8 @@ public class SolicitudInscripcionTemaDto {
     private String observacionSolicitud;
     private List<AsesorInfo> asesores;
     private List<TesistaInfo> tesistas;
+    private Integer temaId;
+    private String temaCodigo;
     /**
      * Información de un asesor o coasesor
      */

@@ -23,11 +23,10 @@ import Link from "next/link";
 
 
 import { EstadoTemaNombre } from "../../temas/types/temas/enums";
-import { SolicitudInscripcionTema, SolicitudStatus } from "../../temas/types/solicitudes/entities";
-import { joinUsersSolicitudesInscripcionTemas, usuarioCoincideConBusquedaSolicitudInscripcionTema } from "../lib/lib";
-import { mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema, mapNameEstadoTemaToEstadoSolicitudInscripcionTema, mapStyleEstadoInscripcionTemaSolicitud, mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudCambioTema, mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema } from "@/features/temas/types/solicitudes/lib";
+import { SolicitudInscripcionTema } from "../../temas/types/solicitudes/entities";
+import { joinUsersSolicitudesInscripcionTemas } from "../lib/lib";
+import { mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema, mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema } from "@/features/temas/types/solicitudes/lib";
 import { RolSolicitudTemaEnum } from "../dtos/RolSolicitudTemaDto";
-import { EstadoSolicitud } from "@/features/temas/types/solicitudes/enums";
 
 
 
@@ -48,7 +47,7 @@ export function SolicitudesInscripcionTemaTable({
     tableBodyContent = (
       <TableRow>
         <TableCell
-          colSpan={7}
+          colSpan={8}
           className="text-center py-8 text-muted-foreground"
         >
           Cargando solicitudes ...
@@ -59,7 +58,7 @@ export function SolicitudesInscripcionTemaTable({
     tableBodyContent = (
       <TableRow>
         <TableCell
-          colSpan={7}
+          colSpan={8}
           className="text-center py-8 text-muted-foreground"
         >
           No hay solicitudes que mostrar
@@ -69,7 +68,12 @@ export function SolicitudesInscripcionTemaTable({
   } else {
     tableBodyContent = solicitudes.map((sol) => (
       <TableRow key={sol.id}>
-        {/* Tesis */}
+        {/* Codigo de Tema */}
+        <TableCell className="max-w-xs whitespace-normal">
+          {sol.temaCodigo}
+        </TableCell>
+
+        {/* Titulo de Tema */}
         <TableCell className="max-w-xs whitespace-normal">
           {sol.titulo}
         </TableCell>
@@ -157,7 +161,8 @@ export function SolicitudesInscripcionTemaTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Tema de Tesis</TableHead>
+            <TableHead>Código de Tema</TableHead>
+            <TableHead>Título de Tema</TableHead>
             <TableHead>Asesores</TableHead>
             <TableHead>Tesistas</TableHead>
             <TableHead>Fecha de Registro</TableHead>

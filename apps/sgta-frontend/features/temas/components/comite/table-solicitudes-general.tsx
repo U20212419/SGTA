@@ -90,10 +90,10 @@ export function SolicitudesTableGeneral({
     );
   } else {
     tableBodyContent = filtrados.map((sol) => (
-      <TableRow key={sol.solicitud_id}>
+      <TableRow key={sol.solicitudId}>
         {/* Description */}
         <TableCell className="max-w-xs whitespace-normal">
-          {sol.tipo_solicitud}
+          {sol.tipoSolicitud}
         </TableCell>
         {/* Description */}
         <TableCell className="max-w-xs whitespace-normal">
@@ -103,22 +103,22 @@ export function SolicitudesTableGeneral({
         {/* Remitente */}
         <TableCell className="max-w-xs whitespace-normal">
           {joinUsersSolicitud(
-            sol.usuarios.filter((user) => user.rol_solicitud === "REMITENTE"),
+            sol.usuarios.filter((user) => user.rolSolicitud === "REMITENTE"),
           )}
         </TableCell>
 
         {/* Fecha */}
         <TableCell>
-          {new Date(sol.fecha_creacion).toLocaleDateString()}
+          {new Date(sol.fechaCreacion).toLocaleDateString()}
         </TableCell>
 
         {/* Estado */}
         <TableCell>
           <Badge
             variant="outline"
-            className={mapEstadoSolToClassName(sol.estado_solicitud)}
+            className={mapEstadoSolToClassName(sol.estadoSolicitud)}
           >
-            {titleCase(sol.estado_solicitud)}
+            {titleCase(sol.estadoSolicitud)}
           </Badge>
         </TableCell>
 
@@ -130,7 +130,7 @@ export function SolicitudesTableGeneral({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Link
-                    href={`/comite/aprobaciones/${sol.tema_id}`}
+                    href={`/comite/aprobaciones/${sol.temaId}`}
                     passHref
                   >
                     <Button variant="ghost" size="icon">

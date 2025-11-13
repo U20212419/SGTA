@@ -2,6 +2,9 @@ package pucp.edu.pe.sgta.controller;
 
 import org.aspectj.lang.annotation.Before;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.HttpStatus;
@@ -500,9 +503,7 @@ public class TemaController {
 		String usuarioComiteId = jwtService.extractSubFromRequest(request);
 		Map<String, Object> solMap = (Map<String, Object>) body.get("revisionComite");
 		String comentario = (String) solMap.get("comentario");
-		String fechaHoraRegistroStr = (String) solMap.get("fechaHoraRegistro");
-		OffsetDateTime fechaHoraRegistro = ZonedDateTime.parse(fechaHoraRegistroStr).toOffsetDateTime();
-		temaService.registrarRevisionComite(usuarioComiteId, solicitudId, comentario, fechaHoraRegistro);
+		temaService.registrarRevisionComite(usuarioComiteId, solicitudId, comentario);
 		return ResponseEntity.ok("Revision de comite registrada correctamente.");
 	}
 
@@ -723,32 +724,29 @@ public class TemaController {
 	}
 
 	@GetMapping("/filtradoCompletoSolicitudInscripcionTemas")
-	public List<SolicitudInscripcionTemaDto> filtrarCompletoSolicitudInscripcionTemas(
-			@RequestParam(value = "titulo",                   required = false) String titulo,
-			@RequestParam(value = "estadoNombre",             required = false) String estadoNombre,
-			@RequestParam(value = "carreraId",                required = false) Integer carreraId,
-			@RequestParam(value = "nombreUsuario",            required = false) String nombreUsuario,
-			@RequestParam(value = "primerApellidoUsuario",    required = false) String primerApellidoUsuario,
-			@RequestParam(value = "segundoApellidoUsuario",   required = false) String segundoApellidoUsuario,
-			@RequestParam(value = "limit",   defaultValue = "10") Integer limit,
-			@RequestParam(value = "offset",  defaultValue = "0")  Integer offset
+	public Page<SolicitudInscripcionTemaDto> filtrarCompletoSolicitudInscripcionTemas(
+		@RequestParam(value = "criterioBusqueda", required = false) String criterioBusqueda,
+        @RequestParam(value = "estadoNombre",     required = false) String estadoNombre,
+        @PageableDefault(size = 10, page = 0) Pageable pageable,
+		HttpServletRequest request
 	) {
-		// Convertir posibles nulls a cadenas vacías (para que la función SQL los trate como "no filtro")
-		String filtroTitulo          = (titulo                  == null ? "" : titulo);
-		String filtroEstado          = (estadoNombre            == null ? "" : estadoNombre);
-		String filtroNombreUsuario   = (nombreUsuario           == null ? "" : nombreUsuario);
-		String filtroPrimerApellido  = (primerApellidoUsuario   == null ? "" : primerApellidoUsuario);
-		String filtroSegundoApellido = (segundoApellidoUsuario  == null ? "" : segundoApellidoUsuario);
-
+		String cognitoId = jwtService.extractSubFromRequest(request);
+		if (cognitoId == null){
+			throw new ResponseStatusException(
+				HttpStatus.UNAUTHORIZED,
+				"No autorizado para listar solicitudes de cambio de tema pendientes");
+		}
+		UsuarioDto user = usuarioService.findByCognitoId(cognitoId);
+		if (user == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + cognitoId);
+        }
 		return temaService.listarCompletoSolicitudInscripcionTemas(
-				filtroTitulo,
-				filtroEstado,
-				carreraId,
-				filtroNombreUsuario,
-				filtroPrimerApellido,
-				filtroSegundoApellido,
-				limit,
-				offset
+			user.getId(),
+			criterioBusqueda,
+            estadoNombre,
+            pageable
 		);
 	}
 
@@ -1046,22 +1044,35 @@ public class TemaController {
         }
     }
 
-	@GetMapping("/listSolicitudesCambioTemaPorEstado")
-    public ResponseEntity<String> listSolicitudesCambioTemaByUsuarioEstadoSolicitud(
-    		@RequestParam(value = "estadoSolicitud", defaultValue = "PENDIENTE") String estadoSolicitud,        
-			@RequestParam(value = "tituloTemaTipoSolicitudNombreCompletoRemitente", defaultValue = "") String tituloTemaTipoSolicitudNombreCompletoRemitente,        
-			@RequestParam(value = "offset", defaultValue = "0") int offset,
-            @RequestParam(value = "limit",  defaultValue = "100") int limit,
+	@GetMapping("/listSolicitudesCambioTemaPorEstadoTipoSolicitud")
+    public Page<SolicitudCambioTemaDto> listSolicitudesCambioTemaByUsuarioEstadoSolicitud(
+			@RequestParam(value = "criterioBusqueda", defaultValue = "") String criterioBusqueda,
+			@RequestParam(value = "estadoSolicitud", defaultValue = "") String estadoSolicitud,
+			@RequestParam(value = "tipoSolicitud", defaultValue = "") String tipoSolicitud,		
+            @PageableDefault(size = 10, page = 0) Pageable pageable,
             HttpServletRequest request) {
-        try {
-            String usuarioId = jwtService.extractSubFromRequest(request);
-            String json = temaService.listSolicitudesCambioTemaByUsuarioEstadoSolicitud(usuarioId, estadoSolicitud, tituloTemaTipoSolicitudNombreCompletoRemitente, offset, limit);
-            return ResponseEntity.ok(json);
-        } catch (RuntimeException e) {
+        
+		String cognitoId = jwtService.extractSubFromRequest(request);
+		if (cognitoId == null){
+			throw new ResponseStatusException(
+				HttpStatus.UNAUTHORIZED,
+				"No autorizado para listar solicitudes de cambio de tema pendientes");
+		}
+		UsuarioDto user = usuarioService.findByCognitoId(cognitoId);
+        if (user == null) {
             throw new ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
-                "No autorizado para listar solicitudes de cambio de tema pendientes: " + e.getMessage());
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID");
         }
+		return temaService.listSolicitudesCambioTemaByUsuarioEstadoTipoSolicitud(
+			user.getId(),
+			criterioBusqueda,
+			tipoSolicitud,
+			estadoSolicitud,
+			pageable
+		);
+            
+        
     }
 
 

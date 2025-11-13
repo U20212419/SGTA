@@ -189,10 +189,9 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
     if (!temaId) return;
     try {
       const { idToken } = useAuthStore.getState();
-      const res = await axiosInstance.post(
+      await axiosInstance.post(
         `/temas/aceptarPropuestaCotesista?temaId=${temaId}&accion=${accion}`
       );
-      if (!res.data) throw new Error("Error en la API");
       toast.success(
         accion === 0 ? "Propuesta aceptada" : "Propuesta rechazada"
       );

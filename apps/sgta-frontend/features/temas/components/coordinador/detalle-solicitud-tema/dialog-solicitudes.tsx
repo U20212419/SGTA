@@ -80,7 +80,7 @@ export const DialogSolicitudes: React.FC<DialogSolicitudesProps> = ({
     RECHAZADA: 0,
   };
   solicitudes.forEach((s) => {
-    counts[s.estado_solicitud]++;
+    counts[s.estadoSolicitud]++;
   });
 
   const requiereAtencion = counts.PENDIENTE > 0;
@@ -193,15 +193,15 @@ export const DialogSolicitudes: React.FC<DialogSolicitudesProps> = ({
           </DialogHeader>
           <div className="space-y-2">
             {solicitudes.map((sol) => {
-              const isAprobada = aprobadas[sol.solicitud_id] ?? false;
+              const isAprobada = aprobadas[sol.solicitudId] ?? false;
               return (
                 <div
-                  key={sol.solicitud_id}
+                  key={sol.solicitudId}
                   className="border-b pb-2 flex items-center justify-between"
                 >
                   {/* Solicitud Info */}
                   <div>
-                    <div className="font-semibold">{sol.tipo_solicitud}</div>
+                    <div className="font-semibold">{sol.tipoSolicitud}</div>
                     <div className="text-xs text-gray-500">
                       {sol.descripcion}
                     </div>
@@ -210,18 +210,18 @@ export const DialogSolicitudes: React.FC<DialogSolicitudesProps> = ({
                     </div>
                     <Badge
                       className={badgeEstadoStyles({
-                        color: solStateVariant[sol.estado_solicitud],
+                        color: solStateVariant[sol.estadoSolicitud],
                       })}
                     >
-                      {sol.estado_solicitud}
+                      {sol.estadoSolicitud}
                     </Badge>
                   </div>
                   {/* Button Atender Solicitud */}
                   {requiresApproval(sol) && (
                     <Dialog
-                      open={dialogAbierto === sol.solicitud_id}
+                      open={dialogAbierto === sol.solicitudId}
                       onOpenChange={(o) =>
-                        setDialogAbierto(o ? sol.solicitud_id : null)
+                        setDialogAbierto(o ? sol.solicitudId : null)
                       }
                     >
                       <DialogTrigger asChild>
@@ -277,7 +277,7 @@ export const DialogSolicitudes: React.FC<DialogSolicitudesProps> = ({
                             className="px-3 py-1 rounded bg-green-600 text-white font-medium hover:bg-green-700"
                             onClick={() =>
                               handleAceptarSolicitud(
-                                sol.solicitud_id,
+                                sol.solicitudId,
                                 comentario,
                               )
                             }

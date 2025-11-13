@@ -226,10 +226,13 @@ export async function verificarSimilitudTema(body: {
   }
 }
 
-export async function EliminarTema(idTema: number) {
+export async function EliminarTema(idTema: number, comment: string = "") {
   try {
-    await axiosInstance.post("/temas/deleteTema", idTema);
-
+    console.log(idTema);
+    await axiosInstance.post("/temas/deleteTema", {
+      temaId: idTema,
+      motivo: comment
+    });
     return true;
   } catch (error) {
     console.error("La página no responde. No se pudo eliminar el tema.", error);

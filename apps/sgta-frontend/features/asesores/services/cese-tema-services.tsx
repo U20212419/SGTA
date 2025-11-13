@@ -6,6 +6,7 @@ import {
   SolicitudCeseTemaRegistro,
   SolicitudCeseTemaResumen,
 } from "../types/cese-tema/entidades";
+import { PageResponse } from "@/features/configuracion/services/etapa-formativa-ciclo";
 
 export async function getDetalleSolicitudCeseTema(
   idSolicitud: number,
@@ -33,18 +34,28 @@ export async function getDetalleSolicitudCeseTema(
 
 export async function getResumenesSolicitudCeseTema(
   rol: string,
-): Promise<SolicitudCeseTemaResumen[]> {
+  status: string,
+  criterioBusqueda: string = "",
+  esCicloVigente: boolean = true,
+  page: number = 0,
+  size: number = 10
+): Promise<PageResponse<SolicitudCeseTemaResumen>> {
   try {
     const response = await axiosInstance.get(
       "/solicitudes/listarResumenSolicitudCeseTemaPorCarrerasUsuario",
       {
         params: {
           rolUsuario: rol,
+          estadoSolicitud: status,
+          criterioBusqueda,
+          esCicloVigente,
+          page,
+          size
         },
       },
     );
-    
-    return response.data as SolicitudCeseTemaResumen[];
+    console.log(response.data);
+    return response.data;
   } catch (error: unknown) {
     if (axios.isAxiosError(error)) {
       console.error(

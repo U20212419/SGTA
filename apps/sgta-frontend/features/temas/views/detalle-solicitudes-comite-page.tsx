@@ -178,10 +178,10 @@ export default function DetalleSolicitudesComitePage({
       const data: SolicitudGeneral[] | [] =
         await fetchTodasSolicitudesPendientes();
 
-      setSolicitudes(data.filter((sol) => sol.tema_id === solicitud.tema.id));
+      setSolicitudes(data.filter((sol) => sol.temaId === solicitud.tema.id));
       setListoSolicitudes(
         data.reduce(
-          (acc, curr) => acc && curr.estado_solicitud !== "PENDIENTE",
+          (acc, curr) => acc && curr.estadoSolicitud !== "PENDIENTE",
           true,
         ),
       );
@@ -200,7 +200,7 @@ export default function DetalleSolicitudesComitePage({
   const temaInscritoConSolicitudAprobacion =
     EstadoTemaNombre.INSCRITO === solicitud.estado &&
     solicitudes.some(
-      (sol) => sol.tipo_solicitud === SolicitudType.APROBACION_TEMA,
+      (sol) => sol.tipoSolicitud === SolicitudType.APROBACION_TEMA,
     ); // Evitar error al observar
 
   const temaPorObservar =

@@ -114,6 +114,7 @@ export interface SolicitudInscripcionTema {
   estadoTemaNombre: EstadoTemaNombre,
   estadoSolicitudNombre: SolicitudStatus,
   observacionSolicitud: string,
+  temaCodigo: string,
   asesores: SolicitudInscripcionTemaAsesores[],
   tesistas: SolicitudInscripcionTemaTesistas[]
 }
@@ -206,22 +207,23 @@ export interface User {
   usuario_solicitud_id: number;
   usuario_id: number;
   nombres: string;
-  primer_apellido: string;
-  segundo_apellido: string;
+  primerApellido: string;
+  segundoApellido: string;
   codigo: string;
-  accion_solicitud: AccionSolicitud;
-  rol_solicitud: RolSolicitud;
+  accionSolicitud: AccionSolicitud;
+  rolSolicitud: RolSolicitud;
   comentario: string | null;
 }
 
 export interface SolicitudGeneral {
-  solicitud_id: number;
+  solicitudId: number;
   titulo: string;
   descripcion: string;
-  tipo_solicitud: SolicitudType;
-  estado_solicitud: StatusSolicitudCambioTema;
-  tema_id: number;
-  fecha_creacion: string; // formato ISO
+  tipoSolicitud: SolicitudType;
+  estadoSolicitud: StatusSolicitudCambioTema;
+  temaId: number;
+  fechaCreacion: string; // formato ISO
+  temaCodigo: string;
   usuarios: User[];
 }
 

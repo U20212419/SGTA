@@ -26,8 +26,11 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getResumenesSolicitudCeseTema } from "../services/cese-tema-services";
+import CessationRequestPagination from "../components/cessation-request/pagination-cessation-request";
+import { PageResponse } from "@/features/configuracion/services/etapa-formativa-ciclo";
+
 
 interface SolicitudCeseTemaResumen {
   solicitudId: number;
@@ -36,30 +39,31 @@ interface SolicitudCeseTemaResumen {
   estadoAccion: string;
   temaId: number;
   temaTitulo: string;
+  temaCodigo: string;
   nombreSolicitante: string;
   correoSolicitante: string;
   nombreAsesorActual: string;
 }
 
-const formatFecha = (fecha: string | Date): string => {
+const ITEMS_PER_PAGE = 10;
+const SEARCH_DEBOUNCE_MS = 1500;
 
-  let date: Date;
+// Hook para debounce
+function useDebounce<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
 
-  if (typeof fecha === "string") {
-    const [day, month, year] = fecha.split("/").map(Number);
-    date = new Date(year, month - 1, day); // month es base 0
-  } else {
-    date = fecha;
-  }
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedValue(value);
+    }, delay);
 
-  return date.toLocaleDateString("es-ES", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
+    return () => {
+      clearTimeout(handler);
+    };
+  }, [value, delay]);
+
+  return debouncedValue;
+}
 
 // Componente de filtros inline
 function RequestSearchFilters({
@@ -73,32 +77,14 @@ function RequestSearchFilters({
   statusValue: string;
   onStatusValueChange: (value: string) => void;
 }>) {
-  const [localTerm, setLocalTerm] = useState(searchTerm);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      onSearchChange(localTerm);
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, [localTerm, onSearchChange]);
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let value = e.target.value;
-    if (value.length > 50) value = value.slice(0, 50);
-    if (/^[A-Za-z0-9ÁÉÍÓÚáéíóúÑñ@. ]*$/.test(value)) {
-      setLocalTerm(value);
-    }
-  };
-
   return (
     <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <Tabs value={statusValue} onValueChange={onStatusValueChange}>
         <TabsList className="flex-wrap">
-          <TabsTrigger value="all">Todas</TabsTrigger>
-          <TabsTrigger value="pending">Pendientes</TabsTrigger>
-          <TabsTrigger value="approved">Aprobadas</TabsTrigger>
-          <TabsTrigger value="rejected">Rechazadas</TabsTrigger>
+          <TabsTrigger value="">Todas</TabsTrigger>
+          <TabsTrigger value="PENDIENTE">Pendientes</TabsTrigger>
+          <TabsTrigger value="ACEPTADA">Aprobadas</TabsTrigger>
+          <TabsTrigger value="RECHAZADA">Rechazadas</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -107,9 +93,15 @@ function RequestSearchFilters({
         <Input
           className="pl-10 w-full"
           placeholder="Buscar por nombre, tema o asesor"
-          value={localTerm}
-          onChange={handleChange}
+          value={searchTerm}
+          onChange={(e) => onSearchChange(e.target.value)}
         />
+        {searchTerm && (
+          <X
+            className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 hover:text-gray-600 cursor-pointer"
+            onClick={() => onSearchChange("")}
+          />
+        )}
       </div>
     </div>
   );
@@ -118,14 +110,16 @@ function RequestSearchFilters({
 // Componente de tabla inline
 function TablaSolicitudesCeseTema({
   solicitudes = [],
-  formatFecha,
   getEstadoBadge,
   rutaDetalle,
+  loading,
+  busqueda,
 }: Readonly<{
   solicitudes: SolicitudCeseTemaResumen[];
-  formatFecha: (fecha: string | Date) => string;
   getEstadoBadge: (estado: string) => React.ReactNode;
   rutaDetalle: string;
+  loading: boolean;
+  busqueda: string;
 }>) {
   if (!solicitudes || !Array.isArray(solicitudes)) {
     return null;
@@ -133,18 +127,23 @@ function TablaSolicitudesCeseTema({
 
   return (
     <div className="rounded-lg border border-gray-200 overflow-hidden">
-      <Table className="w-full">
+      <Table className="w-full table-fixed">
         <TableHeader>
           <TableRow className="bg-gray-50">
             <TableHead className="font-semibold text-gray-900">
-              Solicitud
+              Código de Tema
+            </TableHead>
+            <TableHead className="font-semibold text-gray-900 w-1/3">
+              Título del Tema
             </TableHead>
             <TableHead className="font-semibold text-gray-900">
               Alumno
             </TableHead>
-            <TableHead className="font-semibold text-gray-900">Tema</TableHead>
             <TableHead className="font-semibold text-gray-900">
               Asesor Actual
+            </TableHead>
+            <TableHead className="font-semibold text-gray-900">
+              Fecha de Envío
             </TableHead>
             <TableHead className="font-semibold text-gray-900">
               Estado
@@ -155,59 +154,75 @@ function TablaSolicitudesCeseTema({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {solicitudes.map((solicitud) => (
-            <TableRow key={solicitud.solicitudId} className="hover:bg-gray-50">
-              <TableCell>
-                <div className="space-y-1">
-                  <div className="font-medium text-gray-900">
-                    #{solicitud.solicitudId}
-                  </div>
-                  <div className="flex items-center text-xs text-gray-500">
-                    <Calendar className="w-3 h-3 mr-1" />
-                    {solicitud.fechaEnvio}
-                  </div>
+          {loading ? (
+            <TableRow>
+              <TableCell colSpan={7} className="h-32">
+                <div className="flex items-center justify-center">
+                  <Loader2 className="h-6 w-6 animate-spin text-gray-400 mr-2" />
+                  <span className="text-gray-500">Cargando solicitudes...</span>
                 </div>
               </TableCell>
-              <TableCell>
-                <div className="space-y-1">
+            </TableRow>
+          ) : solicitudes.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={6} className="h-32">
+                <div className="text-center py-12">
+                  <FileText className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">
+                    No hay solicitudes registradas
+                  </h3>
+                  <p className="text-gray-500">
+                    {busqueda
+                      ? "No se encontraron solicitudes que coincidan con tu búsqueda."
+                      : "No hay solicitudes en este estado actualmente."}
+                  </p>
+                </div>
+              </TableCell>
+            </TableRow>
+          ) : (
+            solicitudes.map((solicitud) => (
+              <TableRow key={solicitud.solicitudId} className="hover:bg-gray-50">
+                <TableCell>
+                    <div className="font-medium text-gray-900">
+                      {solicitud.temaCodigo}
+                    </div>
+                </TableCell>
+                <TableCell>
+                  <div className="font-medium text-gray-900 break-words whitespace-normal max-w-[20rem]">
+                    {solicitud.temaTitulo}
+                  </div>
+                </TableCell>
+                <TableCell>
                   <div className="font-medium text-gray-900">
                     {solicitud.nombreSolicitante}
                   </div>
-                  <div className="text-sm text-gray-500">
-                    {solicitud.correoSolicitante}
+                </TableCell>
+                <TableCell>
+                  <div className="font-medium text-gray-900">
+                    {solicitud.nombreAsesorActual}
                   </div>
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="max-w-xs">
-                  <div
-                    className="font-medium text-gray-900 truncate"
-                    title={solicitud.temaTitulo}
-                  >
-                    {solicitud.temaTitulo}
+                </TableCell>
+                <TableCell>
+                  <div className="font-medium text-gray-900">
+                    {solicitud.fechaEnvio}
                   </div>
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="font-medium text-gray-900">
-                  {solicitud.nombreAsesorActual}
-                </div>
-              </TableCell>
-              <TableCell>{getEstadoBadge(solicitud.estadoGlobal)}</TableCell>
-              <TableCell>
-                <Link href={`${rutaDetalle}${solicitud.solicitudId}`} passHref>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 cursor-pointer"
-                    title="Ver detalle"
-                  >
-                    <Eye className="h-4 w-4" />
-                  </Button>
-                </Link>
-              </TableCell>
-            </TableRow>
-          ))}
+                </TableCell>
+                <TableCell>{getEstadoBadge(solicitud.estadoGlobal)}</TableCell>
+                <TableCell>
+                  <Link href={`${rutaDetalle}${solicitud.solicitudId}`} passHref>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0 cursor-pointer"
+                      title="Ver detalle"
+                    >
+                      <Eye className="h-4 w-4" />
+                    </Button>
+                  </Link>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
         </TableBody>
       </Table>
     </div>
@@ -215,59 +230,65 @@ function TablaSolicitudesCeseTema({
 }
 
 interface ListadoSolicitudesCeseTemasProps {
-  rol: "asesor" | "coordinador" | "alumno"| "comite";
+  rol: "asesor" | "coordinador" | "alumno" | "comite";
 }
 
 export default function ListadoSolicitudesCeseTema({
   rol,
 }: ListadoSolicitudesCeseTemasProps) {
   const [busqueda, setBusqueda] = useState("");
-  const [status, setStatus] = useState("all");
-  const [solicitudes, setSolicitudes] = useState<SolicitudCeseTemaResumen[]>(
-    [],
-  );
-  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState("");
+  const [solicitudes, setSolicitudes] = useState<SolicitudCeseTemaResumen[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(0); // Base 0 para Spring
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
 
-  useEffect(() => {
-    const fetchSolicitudes = async () => {
+  // Debounce del search query
+  const debouncedSearchQuery = useDebounce(busqueda, SEARCH_DEBOUNCE_MS);
+
+  // Función para cargar solicitudes
+  const fetchSolicitudes = useCallback(
+    async (page: number, estado: string, criterio: string) => {
       setLoading(true);
       setError(null);
 
-      const rolesUsuario = [];
-      
-      switch (rol) {
-        case "alumno":
-          rolesUsuario.push("Tesista");
-          break;
-        case "asesor":
-          rolesUsuario.push("Asesor");
-          rolesUsuario.push("Coasesor");
-          break;
-        case "coordinador":
-          rolesUsuario.push("Coordinador");
-          break;
-        case "comite":
-          rolesUsuario.push("Miembro de Comité");
-          break;
-      }
-
       try {
-        if (!rolesUsuario.length) {
-          console.log("No hay rolesUsuario");  
-          return;
-        }
-        const data = await getResumenesSolicitudCeseTema(rol);
-        setSolicitudes(data);
+        const response: PageResponse<SolicitudCeseTemaResumen> =
+          await getResumenesSolicitudCeseTema(
+            rol,
+            estado,
+            criterio,
+            true,
+            page,
+            ITEMS_PER_PAGE
+          );
+
+        setSolicitudes(response.content);
+        setTotalPages(response.totalPages);
+        setTotalElements(response.totalElements);
       } catch (err) {
         setError("No se pudieron cargar las solicitudes.");
+        setSolicitudes([]);
+        setTotalPages(0);
+        setTotalElements(0);
       } finally {
         setLoading(false);
       }
-    };
+    },
+    [rol]
+  );
 
-    fetchSolicitudes();
-  }, [rol]);
+  // Efecto: Resetear a página 0 cuando cambia el estado o la búsqueda
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [status, debouncedSearchQuery]);
+
+  // Efecto: Cargar solicitudes cuando cambia página, estado o búsqueda (debounced)
+  useEffect(() => {
+    fetchSolicitudes(currentPage, status, debouncedSearchQuery);
+  }, [currentPage, status, debouncedSearchQuery, fetchSolicitudes]);
 
   const descripcion =
     rol === "alumno"
@@ -289,46 +310,19 @@ export default function ListadoSolicitudesCeseTema({
     }
   };
 
-  const getEstado = (
-    estadoGlobal: string,
-  ): "pending" | "approved" | "rejected" => {
-    switch (estadoGlobal) {
-      case "PENDIENTE":
-        return "pending";
-      case "ACEPTADA":
-      case "ACEPTACION_AUTOMATICA":
-        return "approved";
-      case "RECHAZADA":
-        return "rejected";
-      default:
-        return "pending";
-    }
-  };
-
   const rutaDetalle = getRutaDetalle(rol);
 
-  const solicitudesFiltradas = useMemo(() => {
-    let filtradas = solicitudes;
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page - 1); // Convertir de base 1 (UI) a base 0 (Spring)
+  };
 
-    if (status !== "all") {
-      filtradas = filtradas.filter(
-        (solicitud) => getEstado(solicitud.estadoGlobal) === status,
-      );
-    }
+  const handleSearchChange = (value: string) => {
+    setBusqueda(value);
+  };
 
-    if (busqueda) {
-      const busquedaLower = busqueda.toLowerCase();
-      filtradas = filtradas.filter(
-        (solicitud) =>
-          solicitud.nombreSolicitante.toLowerCase().includes(busquedaLower) ||
-          solicitud.temaTitulo.toLowerCase().includes(busquedaLower) ||
-          solicitud.nombreAsesorActual.toLowerCase().includes(busquedaLower) ||
-          solicitud.correoSolicitante.toLowerCase().includes(busquedaLower),
-      );
-    }
-
-    return filtradas;
-  }, [solicitudes, status, busqueda]);
+  const handleStatusChange = (value: string) => {
+    setStatus(value);
+  };
 
   const getEstadoBadge = (estado: string) => {
     switch (estado) {
@@ -368,27 +362,6 @@ export default function ListadoSolicitudesCeseTema({
     }
   };
 
-  if (loading && solicitudes.length === 0)
-    return (
-      <div className="flex items-center justify-center h-screen w-full flex-col gap-4">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        <span className="text-muted-foreground text-lg">
-          Cargando solicitudes...
-        </span>
-      </div>
-    );
-
-  if (loading) {
-    return (
-      <Card>
-        <div className="text-center py-12">
-          <Loader2 className="mx-auto h-8 w-8 animate-spin text-gray-400 mb-4" />
-          <p className="text-gray-500">Cargando solicitudes...</p>
-        </div>
-      </Card>
-    );
-  }
-
   return (
     <div className="container mx-auto py-8 px-4 max-w-7xl space-y-6">
       {/* Header */}
@@ -396,16 +369,23 @@ export default function ListadoSolicitudesCeseTema({
         <h1 className="text-3xl font-bold tracking-tight text-foreground mb-2">
           Solicitudes de Cese de Tema
         </h1>
-        <p className="text-muted-foreground max-w-3xl">{descripcion}</p>
+        <p className="text-muted-foreground max-w-3xl">
+          {descripcion}
+          {totalElements > 0 && (
+            <span className="ml-2 text-primary font-medium">
+              ({totalElements} {totalElements === 1 ? "resultado" : "resultados"})
+            </span>
+          )}
+        </p>
       </div>
 
       {/* Filters Tab */}
       <Card className="p-4 shadow-sm">
         <RequestSearchFilters
           searchTerm={busqueda}
-          onSearchChange={setBusqueda}
+          onSearchChange={handleSearchChange}
           statusValue={status}
-          onStatusValueChange={setStatus}
+          onStatusValueChange={handleStatusChange}
         />
       </Card>
 
@@ -417,29 +397,23 @@ export default function ListadoSolicitudesCeseTema({
       )}
 
       {/* Solicitudes Table */}
-      {solicitudesFiltradas.length === 0 ? (
-        <Card>
-          <div className="text-center py-12">
-            <FileText className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
-              No hay solicitudes registradas
-            </h3>
-            <p className="text-gray-500">
-              {busqueda
-                ? "No se encontraron solicitudes que coincidan con tu búsqueda."
-                : "No hay solicitudes en este estado actualmente."}
-            </p>
-          </div>
-        </Card>
-      ) : (
-        <div className="overflow-x-auto">
-          <TablaSolicitudesCeseTema
-            solicitudes={solicitudesFiltradas || []}
-            formatFecha={formatFecha}
-            getEstadoBadge={getEstadoBadge}
-            rutaDetalle={rutaDetalle}
-          />
-        </div>
+      <div className="overflow-x-auto">
+        <TablaSolicitudesCeseTema
+          solicitudes={solicitudes}
+          getEstadoBadge={getEstadoBadge}
+          rutaDetalle={rutaDetalle}
+          loading={loading}
+          busqueda={debouncedSearchQuery}
+        />
+      </div>
+
+      {/* Paginación ABAJO */}
+      {!loading && totalPages > 1 && (
+        <CessationRequestPagination
+          currentPage={currentPage + 1} // Convertir de base 0 a base 1 para UI
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+        />
       )}
     </div>
   );

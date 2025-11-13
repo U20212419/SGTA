@@ -4,6 +4,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.security.oauth2.resource.OAuth2ResourceServerProperties.Jwt;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -208,13 +211,29 @@ public class SolicitudController {
     }
 
     @GetMapping("/listarResumenSolicitudCeseTemaPorCarrerasUsuario")
-    public ResponseEntity<Object> listarResumenSolicitudCeseTemaPorCarrerasUsuario(
-            @RequestParam(name = "rolUsuario") String rolUsuario,
+    public Page<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(
+            @RequestParam(value = "criterioBusqueda", defaultValue =  "") String criterioBusqueda,        
+            @RequestParam(name = "rolUsuario", defaultValue = "coordinador") String rolUsuario,
+            @RequestParam(name = "estadoSolicitud", defaultValue = "") String estadoSolicitud,
+            @RequestParam(name = "esCicloVigente", defaultValue = "True") Boolean escicloVigente,
+            @RequestParam(name = "areaConocimientoId", defaultValue = "0") Integer areaConocimientoId,
+            @RequestParam(name = "subAreaConocimientoId", defaultValue = "0") Integer subAreaConocimientoId,
+            @PageableDefault(size = 10, page = 0) Pageable pageable,
             HttpServletRequest request
     ){
         String cognitoId = jwtService.extractSubFromRequest(request);
-        List<SolicitudCeseTemaResumenDto> solicitudes = solicitudService.listarResumenSolicitudCeseTemaPorCarrerasUsuario(cognitoId, rolUsuario);
-        return ResponseEntity.ok(solicitudes);
+        if (cognitoId == null){
+			throw new ResponseStatusException(
+				HttpStatus.UNAUTHORIZED,
+				"No autorizado para listar solicitudes de cambio de tema pendientes");
+		}
+		UsuarioDto user = usuarioService.findByCognitoId(cognitoId);
+		if (user == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + cognitoId);
+        }
+        return solicitudService.listarResumenSolicitudCeseTemaPorCarrerasUsuario(user.getId(), criterioBusqueda, rolUsuario, estadoSolicitud, escicloVigente, areaConocimientoId, subAreaConocimientoId, pageable);
     }
 
     @GetMapping("/listarDetalleSolicitudCeseTema")

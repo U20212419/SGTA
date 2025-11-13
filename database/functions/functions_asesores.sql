@@ -1697,7 +1697,14 @@ $$ LANGUAGE plpgsql;
 
 CREATE OR REPLACE FUNCTION listar_solicitudes_cese_tema_resumen_carrera_usuario(
     p_usuario_id INTEGER,
-    p_rol_usuario TEXT DEFAULT 'coordinador'
+	p_criterio_busqueda TEXT,
+    p_rol_usuario TEXT DEFAULT 'coordinador',
+    p_estado_solicitud TEXT DEFAULT '',
+    p_ciclo_vigente BOOL DEFAULT TRUE,
+	p_area_conocimiento_id INTEGER DEFAULT 0,
+    p_sub_area_conocimiento_id INTEGER DEFAULT 0,
+	p_limit INTEGER DEFAULT 100,
+    p_offset INTEGER DEFAULT 0
 )
 RETURNS TABLE (
     solicitud_id INTEGER,
@@ -1710,76 +1717,228 @@ RETURNS TABLE (
     alumno_correo TEXT,
     asesor_nombres TEXT,
     asesor_apellido TEXT,
-    nombre_accion TEXT
-) AS
-$$
+    nombre_accion TEXT,
+    tema_codigo TEXT,
+	subareas_conocimiento TEXT[],
+    v_total INTEGER
+) AS $$
+DECLARE
+    v_fecha_inicio_ciclo_vigente DATE DEFAULT NULL;
+	v_fecha_fin_ciclo_vigente DATE DEFAULT NULL;
+	v_estados_temas_validos_pendiente_ids INTEGER[];
+	v_estados_temas_validos_ids INTEGER[];
 BEGIN
-  RETURN QUERY
-  WITH temas_involucrado AS (
-    SELECT t.tema_id
-    FROM tema t
-    JOIN usuario_carrera uc
-    ON uc.carrera_id = t.carrera_id
-	JOIN usuario_tema ut
-	ON ut.tema_id = t.tema_id AND ut.usuario_id = uc.usuario_id
-	WHERE uc.usuario_id = p_usuario_id
-	AND uc.activo = TRUE
-	AND (((p_rol_usuario = 'asesor' OR  p_rol_usuario = 'alumno') AND ut.usuario_id = p_usuario_id AND ut.asignado = TRUE)
-	OR (p_rol_usuario = 'coordinador' OR  p_rol_usuario = 'comite'))
-  )
-  SELECT 
-    s.solicitud_id,
-    t.tema_id,
-    t.titulo::text,
-    s.fecha_creacion,
-    es.nombre::text AS estado_solicitud,
-    us_remitente.nombres::text AS alumno_nombres,
-    us_remitente.primer_apellido::text AS alumno_apellido,
-    us_remitente.correo_electronico::text AS alumno_correo,
-    us_asesor_actual.nombres::text AS asesor_nombres,
-    us_asesor_actual.primer_apellido::text AS asesor_apellido,
-    COALESCE(us_usuario_propio.nombre::text, 'SIN_ACCION') AS nombre_accion
-  FROM
-    solicitud s
-	LEFT JOIN tipo_solicitud ts ON s.tipo_solicitud_id = ts.tipo_solicitud_id
-    LEFT JOIN estado_solicitud es ON es.estado_solicitud_id = s.estado_solicitud
-    LEFT JOIN tema t ON t.tema_id = s.tema_id
-    LEFT JOIN temas_involucrado ti ON t.tema_id = ti.tema_id
-    LEFT JOIN LATERAL (
-        SELECT u.nombres, u.correo_electronico, u.primer_apellido
-        FROM usuario_solicitud us2
-        JOIN usuario u ON u.usuario_id = us2.usuario_id
-        JOIN rol_solicitud rs ON rs.rol_solicitud_id = us2.rol_solicitud
-        WHERE us2.solicitud_id = s.solicitud_id
-          AND rs.nombre = 'REMITENTE'
-        LIMIT 1
-    ) us_remitente ON true
-    LEFT JOIN LATERAL (
-        SELECT u.nombres, u.primer_apellido
-        FROM usuario_tema ut
-        JOIN usuario u ON u.usuario_id = ut.usuario_id
-        JOIN rol r ON r.rol_id = ut.rol_id
-        WHERE
-          ut.asignado = true
-          AND r.nombre = 'Asesor'
-          AND ut.tema_id = t.tema_id
-        LIMIT 1
-    ) us_asesor_actual ON true
+    SELECT fecha_inicio, fecha_fin
+	FROM ciclo
+	INTO v_fecha_inicio_ciclo_vigente, v_fecha_fin_ciclo_vigente
+	WHERE CAST(CURRENT_TIMESTAMP AS DATE) >= fecha_inicio
+	AND CAST(CURRENT_TIMESTAMP AS DATE) <= fecha_fin AND activo = TRUE LIMIT 1;
+	
+	-- Obtener estados válidos para solicitudes pendientes
+    SELECT ARRAY_AGG(estado_tema_id) INTO v_estados_temas_validos_pendiente_ids
+    FROM estado_tema
+    WHERE nombre IN ('INSCRITO', 'REGISTRADO', 'OBSERVADO', 'EN_PROGRESO', 'PAUSADO', 'PENDIENTE_ELIMINACION');
 
-    LEFT JOIN LATERAL (
-        SELECT as2.nombre
-        FROM usuario_solicitud us3
-        JOIN accion_solicitud as2 ON as2.accion_solicitud_id = us3.accion_solicitud
-        WHERE us3.usuario_id = p_usuario_id
-          AND us3.solicitud_id = s.solicitud_id
-        LIMIT 1
-    ) us_usuario_propio ON true
+	-- Obtener estados válidos para temas
+    SELECT ARRAY_AGG(estado_tema_id) INTO v_estados_temas_validos_ids
+    FROM estado_tema
+    WHERE nombre IN ('INSCRITO', 'REGISTRADO', 'RECHAZADO', 'OBSERVADO', 'EN_PROGRESO', 'PAUSADO', 'FINALIZADO', 'PENDIENTE_ELIMINACION');
 
-  WHERE
-    ts.nombre = 'Cese de tema'
-  ORDER BY s.fecha_modificacion desc;
+    -- CTE que produce UNA fila por solicitud aplicando TODAS las condiciones de filtrado
+    RETURN QUERY
+    WITH solicitudes_filtradas AS (
+      SELECT
+        s.solicitud_id,
+        t.tema_id,
+        t.titulo::text AS titulo,
+        s.fecha_creacion,
+		s.fecha_modificacion,
+        es.nombre::text AS estado_solicitud,
+        t.codigo::text AS tema_codigo
+      FROM solicitud s
+      JOIN tipo_solicitud ts ON s.tipo_solicitud_id = ts.tipo_solicitud_id
+      LEFT JOIN estado_solicitud es ON es.estado_solicitud_id = s.estado_solicitud
+      LEFT JOIN tema t ON t.tema_id = s.tema_id
+      LEFT JOIN carrera carr ON carr.carrera_id = t.carrera_id
+      WHERE ts.nombre = 'Cese de tema'
+        AND t.estado_tema_id = ANY(v_estados_temas_validos_ids)
+		AND (
+          p_estado_solicitud = ''
+          OR (p_estado_solicitud = 'ACEPTADA' AND (es.nombre = 'ACEPTACION_AUTOMATICA' OR es.nombre = 'ACEPTADA'))
+          OR (p_estado_solicitud = 'PENDIENTE' AND es.nombre = 'PENDIENTE' AND t.estado_tema_id = ANY(v_estados_temas_validos_pendiente_ids) AND t.activo = TRUE)
+          OR (p_estado_solicitud = 'RECHAZADA' AND es.nombre = 'RECHAZADA')
+        )
+        AND (
+          -- Si el rol es alumno/asesor, exige vínculo; si es coordinador/comite, permite todo
+          (p_rol_usuario IN ('alumno','asesor') AND (
+             EXISTS (
+               SELECT 1
+               FROM usuario_solicitud usr
+               JOIN rol_solicitud rs2 ON rs2.rol_solicitud_id = usr.rol_solicitud
+               WHERE usr.solicitud_id = s.solicitud_id
+                 AND usr.usuario_id = p_usuario_id
+                 AND rs2.nombre = 'REMITENTE'
+                 AND usr.activo = TRUE
+             )
+             OR EXISTS (
+               SELECT 1
+               FROM usuario_tema ut2
+               JOIN rol r2 ON r2.rol_id = ut2.rol_id
+               WHERE ut2.tema_id = t.tema_id
+                 AND ut2.usuario_id = p_usuario_id
+                 AND ut2.asignado = TRUE
+                 AND r2.nombre = 'Asesor'
+                 AND ut2.activo = TRUE
+             )
+          ))
+          OR (p_rol_usuario IN ('coordinador','comite'))
+        )
+        AND (
+          p_criterio_busqueda = ''
+          OR EXISTS (
+            SELECT 1
+            FROM usuario_solicitud usr2
+            JOIN usuario urem ON urem.usuario_id = usr2.usuario_id
+            JOIN rol_solicitud rs3 ON rs3.rol_solicitud_id = usr2.rol_solicitud
+            WHERE usr2.solicitud_id = s.solicitud_id
+              AND rs3.nombre = 'REMITENTE'
+              AND (
+                LOWER(TRIM(urem.nombres || ' ' || urem.primer_apellido || ' ' || COALESCE(urem.segundo_apellido, ''))) ILIKE '%' || LOWER(TRIM(p_criterio_busqueda)) || '%'
+                OR LOWER(TRIM(urem.correo_electronico::text)) ILIKE '%' || LOWER(TRIM(p_criterio_busqueda)) || '%'
+              )
+          )
+          OR EXISTS (
+            SELECT 1
+            FROM usuario_tema ut3
+            JOIN usuario uas ON uas.usuario_id = ut3.usuario_id
+            JOIN rol r3 ON r3.rol_id = ut3.rol_id
+            WHERE ut3.tema_id = t.tema_id
+              AND r3.nombre = 'Asesor'
+              AND (
+                LOWER(TRIM(uas.nombres || ' ' || uas.primer_apellido || ' ' || COALESCE(uas.segundo_apellido, ''))) ILIKE '%' || LOWER(TRIM(p_criterio_busqueda)) || '%'
+                OR LOWER(TRIM(uas.correo_electronico::text)) ILIKE '%' || LOWER(TRIM(p_criterio_busqueda)) || '%'
+              )
+          )
+          OR (t.titulo::text ILIKE '%' || LOWER(TRIM(p_criterio_busqueda)) || '%')
+          OR (t.codigo::text ILIKE '%' || LOWER(TRIM(p_criterio_busqueda)) || '%')
+        )
+		AND (
+			(p_ciclo_vigente = FALSE) OR
+			(p_ciclo_vigente = TRUE AND s.fecha_creacion >= v_fecha_inicio_ciclo_vigente AND s.fecha_creacion <= v_fecha_fin_ciclo_vigente)
+		)
+		AND (
+			(p_area_conocimiento_id = 0
+			OR (p_area_conocimiento_id <> 0 AND
+			EXISTS(
+				SELECT 1
+				FROM sub_area_conocimiento_tema subatem
+				JOIN sub_area_conocimiento subacon ON subacon.sub_area_conocimiento_id = subatem.sub_area_conocimiento_id
+				JOIN area_conocimiento arcon ON arcon.area_conocimiento_id = subacon.area_conocimiento_id
+				WHERE subatem.tema_id = t.tema_id
+				AND subatem.activo = TRUE
+				AND arcon.activo = TRUE
+				AND subacon.activo = TRUE
+				AND arcon.area_conocimiento_id = p_area_conocimiento_id
+				LIMIT 1
+			)))
+		)
+		AND (
+			(p_sub_area_conocimiento_id = 0
+			OR (p_sub_area_conocimiento_id <> 0 AND
+			EXISTS(
+				SELECT 1
+				FROM sub_area_conocimiento_tema subatem
+				JOIN sub_area_conocimiento subacon ON subacon.sub_area_conocimiento_id = subatem.sub_area_conocimiento_id
+				WHERE subatem.tema_id = t.tema_id
+				AND subatem.activo = TRUE
+				AND subacon.activo = TRUE
+				AND subacon.sub_area_conocimiento_id = p_sub_area_conocimiento_id
+				LIMIT 1
+			)))
+		)
+    ),
+    total_cte AS (
+      SELECT COUNT(*)::INTEGER AS total FROM solicitudes_filtradas
+    )
+    SELECT
+      sf.solicitud_id,
+      sf.tema_id,
+      sf.titulo,
+      sf.fecha_creacion,
+      sf.estado_solicitud,
+      -- remitente: primera fila REMITENTE (si existe)
+      (SELECT u.nombres::text
+       FROM usuario_solicitud usr
+       JOIN usuario u ON u.usuario_id = usr.usuario_id
+       JOIN rol_solicitud rs ON rs.rol_solicitud_id = usr.rol_solicitud
+       WHERE usr.solicitud_id = sf.solicitud_id
+         AND rs.nombre = 'REMITENTE'
+         AND usr.activo = TRUE
+       LIMIT 1) AS alumno_nombres,
+      (SELECT u.primer_apellido::text
+       FROM usuario_solicitud usr
+       JOIN usuario u ON u.usuario_id = usr.usuario_id
+       JOIN rol_solicitud rs ON rs.rol_solicitud_id = usr.rol_solicitud
+       WHERE usr.solicitud_id = sf.solicitud_id
+         AND rs.nombre = 'REMITENTE'
+         AND usr.activo = TRUE
+       LIMIT 1) AS alumno_apellido,
+      (SELECT u.correo_electronico::text
+       FROM usuario_solicitud usr
+       JOIN usuario u ON u.usuario_id = usr.usuario_id
+       JOIN rol_solicitud rs ON rs.rol_solicitud_id = usr.rol_solicitud
+       WHERE usr.solicitud_id = sf.solicitud_id
+         AND rs.nombre = 'REMITENTE'
+         AND usr.activo = TRUE
+       LIMIT 1) AS alumno_correo,
+      -- asesor asignado (si existe)
+      (SELECT u.nombres::text
+       FROM usuario_tema ut
+       JOIN usuario u ON u.usuario_id = ut.usuario_id
+       JOIN rol r ON r.rol_id = ut.rol_id
+       WHERE ut.tema_id = sf.tema_id
+         AND ut.asignado = TRUE
+         AND ut.activo = TRUE
+         AND r.nombre = 'Asesor'
+       LIMIT 1) AS asesor_nombres,
+      (SELECT u.primer_apellido::text
+       FROM usuario_tema ut
+       JOIN usuario u ON u.usuario_id = ut.usuario_id
+       JOIN rol r ON r.rol_id = ut.rol_id
+       WHERE ut.tema_id = sf.tema_id
+         AND ut.asignado = TRUE
+         AND ut.activo = TRUE
+         AND r.nombre = 'Asesor'
+       LIMIT 1) AS asesor_apellido,
+      -- nombre de la accion del usuario que extrae (si existe)
+      COALESCE((
+        SELECT a.nombre::text
+        FROM usuario_solicitud usx
+        JOIN accion_solicitud a ON a.accion_solicitud_id = usx.accion_solicitud
+        WHERE usx.usuario_id = p_usuario_id
+          AND usx.solicitud_id = sf.solicitud_id
+        LIMIT 1
+      ), 'SIN_ACCION') AS nombre_accion,
+      sf.tema_codigo,
+	  -- Obtener TODAS las subareas del tema (sin filtrar por p_area_conocimiento_id)
+	  COALESCE((
+		SELECT ARRAY_AGG(subacon.nombre || ' (' || arcon.nombre || ')')
+		FROM sub_area_conocimiento_tema subatem
+		JOIN sub_area_conocimiento subacon ON subacon.sub_area_conocimiento_id = subatem.sub_area_conocimiento_id
+		JOIN area_conocimiento arcon ON arcon.area_conocimiento_id = subacon.area_conocimiento_id
+		WHERE subatem.tema_id = sf.tema_id
+		AND subatem.activo = TRUE
+		AND arcon.activo = TRUE
+		AND subacon.activo = TRUE
+	  ), ARRAY[]::TEXT[]) AS subareas_conocimiento,
+      (SELECT total FROM total_cte) AS v_total
+    FROM solicitudes_filtradas sf
+    ORDER BY sf.fecha_modificacion DESC
+    OFFSET p_offset
+    LIMIT p_limit;
 END;
 $$ LANGUAGE plpgsql;
+
 
 
 CREATE OR REPLACE FUNCTION obtener_detalle_solicitud_cese(

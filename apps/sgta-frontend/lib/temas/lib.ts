@@ -13,7 +13,7 @@ export function joinUsers(users: UserType[]): string {
 export function joinUsersSolicitud(users: User[]): string {
   if (!users || users.length === 0) return "-";
   return users
-    .map((user) => `${user.nombres} ${user.primer_apellido ?? ""}`.trim())
+    .map((user) => `${user.nombres} ${user.primerApellido ?? ""}`.trim())
     .join(", ");
 }
 
@@ -42,8 +42,8 @@ export function usuarioSolicitudCambioTemaCoincideConBusqueda(
 
   return !!(
     user?.nombres?.toLowerCase().includes(query) ||
-    user?.primer_apellido?.toLowerCase().includes(query) ||
-    user?.segundo_apellido?.toLowerCase().includes(query)
+    user?.primerApellido?.toLowerCase().includes(query) ||
+    user?.segundoApellido?.toLowerCase().includes(query)
   );
 }
 

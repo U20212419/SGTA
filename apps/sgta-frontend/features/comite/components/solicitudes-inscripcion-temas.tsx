@@ -11,118 +11,141 @@ import {
 } from "@/components/ui/select";
 import CessationRequestPagination from "@/features/asesores/components/cessation-request/pagination-cessation-request";
 import { Search, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { pageSolicitudesInscripcionTemaTexts } from "../../temas/types/solicitudes/constants";
-import { SolicitudInscripcionTema, SolicitudInscripcionTemasPagesList } from "../../temas/types/solicitudes/entities";
+import { SolicitudInscripcionTema } from "../../temas/types/solicitudes/entities";
 import { EstadoTemaNombre } from "../../temas/types/temas/enums";
 import { SolicitudesInscripcionTemaTable } from "./table-solicitudes-pagination";
 import { RolSolicitudTemaEnum } from "../dtos/RolSolicitudTemaDto";
-import { usuarioCoincideConBusquedaSolicitudInscripcionTema } from "../lib/lib";
-
+import { listarSolicitudesInscripcionTemasPorCarrera } from "@/features/temas/types/solicitudes/data";
+import { PageResponse } from "@/features/configuracion/services/etapa-formativa-ciclo";
+import { useDebounce } from "@/hooks/use-debounce";
 
 interface SolicitudesInscripcionTemasProps {
-  readonly fetchAllPagesState: (
-    state: EstadoTemaNombre,
-    current?: number,
-    carrerasIdsParam?: number[],
-  ) => Promise<void>;
-  readonly estadoTema: EstadoTemaNombre;
-  readonly handleTabChange: (state: EstadoTemaNombre) => void;
-  readonly loading: boolean;
-  readonly getPage: (pagesList: SolicitudInscripcionTemasPagesList, state: EstadoTemaNombre) => SolicitudInscripcionTema[];
-  readonly solicitudesInscripcionTema: SolicitudInscripcionTemasPagesList;
-  readonly getTotalPages: (
-    pagesList: SolicitudInscripcionTemasPagesList,
-    state: EstadoTemaNombre,
-  ) => number;
-  readonly handlePageChange: (page: number) => void;
   readonly rolename: RolSolicitudTemaEnum;
 }
 
-const ITEMS_PER_PAGE = 8;
+const PAGE_SIZE = 10;
+const SEARCH_DEBOUNCE_MS = 1500;
+
+// Hook personalizado para debounce (igual al tuyo)
 
 export default function SolicitudesInscripcionTemas({
-  fetchAllPagesState,
-  estadoTema,
-  handleTabChange,
-  loading,
-  getPage,
-  solicitudesInscripcionTema,
-  getTotalPages,
-  handlePageChange,
   rolename
 }: SolicitudesInscripcionTemasProps) {
+  // Estados principales
+  const [estadoTema, setEstadoTema] = useState<EstadoTemaNombre>(EstadoTemaNombre.INSCRITO);
   const [searchQuery, setSearchQuery] = useState("");
-  const [loadedStates, setLoadedStates] = useState<Set<EstadoTemaNombre>>(new Set());
-  const [currentFilteredPage, setCurrentFilteredPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [loading, setLoading] = useState(false);
+  
+  // Datos de paginación
+  const [solicitudes, setSolicitudes] = useState<SolicitudInscripcionTema[]>([]);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
 
-  useEffect(() => {
-    if (loadedStates.has(estadoTema)) {
-      return;
+  // Debounce del search query
+  const debouncedSearchQuery = useDebounce(searchQuery, SEARCH_DEBOUNCE_MS);
+
+  // Request id para evitar race conditions (solo aplicamos la respuesta más reciente)
+  const requestIdRef = useRef(0);
+
+  // Flag para evitar que el debounced posterior repita una búsqueda cuando ya hicimos fetch manual (clear)
+  const skipNextDebouncedFetchRef = useRef(false);
+
+  // Ref para trackear los parámetros de la última búsqueda exitosa
+  const lastFetchParams = useRef({ page: 0, estado: estadoTema, busqueda: "" });
+
+  // Función para cargar solicitudes
+  const fetchSolicitudes = useCallback(async (
+    page: number,
+    estado: EstadoTemaNombre,
+    criterioBusqueda: string
+  ) => {
+    const thisRequestId = ++requestIdRef.current;
+    setLoading(true);
+
+    try {
+      const response: PageResponse<SolicitudInscripcionTema> = 
+        await listarSolicitudesInscripcionTemasPorCarrera(
+          {
+            criterioBusqueda: criterioBusqueda,
+            estadoNombre: estado
+          },
+          {
+            page: page,
+            size: PAGE_SIZE
+          }
+        );
+
+      // si durante la espera se inició otra petición, se ignora esta respuesta
+      if (thisRequestId !== requestIdRef.current) return;
+
+      // aplicamos resultado
+      lastFetchParams.current = { page, estado, busqueda: criterioBusqueda };
+      setSolicitudes(response.content);
+      setTotalPages(response.totalPages);
+      setTotalElements(response.totalElements);
+    } catch (error) {
+      // si falla y es la última petición, reseteamos datos
+      if (thisRequestId !== requestIdRef.current) return;
+      console.error("Error cargando solicitudes:", error);
+      setSolicitudes([]);
+      setTotalPages(0);
+      setTotalElements(0);
+    } finally {
+      // solo apagamos el loading si esta respuesta sigue siendo la última
+      if (thisRequestId === requestIdRef.current) setLoading(false);
     }
-    setLoadedStates(prev => new Set(prev).add(estadoTema));
-    fetchAllPagesState(estadoTema);
-    handlePageChange(1);
-  }, [estadoTema]);
-
-  // Resetear a página 1 cuando cambia la búsqueda
-  useEffect(() => {
-    setCurrentFilteredPage(1);
-  }, [searchQuery]);
-
-  // Filtrar solicitudes a través de TODAS las páginas
-  const solicitudesFiltradas = useMemo(() => {
-    const solicitudesDelEstado = solicitudesInscripcionTema[estadoTema];
-    
-    if (!solicitudesDelEstado) {
-      return [];
-    }
-
-    // Consolidar todas las solicitudes de todas las páginas en un solo array
-    const todasLasSolicitudes = Object.values(solicitudesDelEstado.pages).flat();
-
-    // Si no hay búsqueda, retornar todas
-    if (!searchQuery) {
-      return todasLasSolicitudes;
-    }
-
-    const query = searchQuery.toLowerCase().trim();
-    
-    // Filtrar a través de todas las solicitudes
-    return todasLasSolicitudes.filter(
-      (sol) =>
-        sol?.titulo?.toLowerCase().includes(query) ||
-        sol?.tesistas?.some((t) => usuarioCoincideConBusquedaSolicitudInscripcionTema(t, query)) ||
-        sol?.asesores?.some((a) => usuarioCoincideConBusquedaSolicitudInscripcionTema(a, query))
-    );
-  }, [searchQuery, solicitudesInscripcionTema, estadoTema]);
-
-  // Calcular el total de páginas basado en solicitudes filtradas
-  const totalPagesFiltered = useMemo(() => {
-    return Math.ceil(solicitudesFiltradas.length / ITEMS_PER_PAGE);
-  }, [solicitudesFiltradas]);
-
-  // Obtener datos de la página actual (paginación cliente)
-  const currentPageData = useMemo(() => {
-    const startIndex = (currentFilteredPage - 1) * ITEMS_PER_PAGE;
-    const endIndex = startIndex + ITEMS_PER_PAGE;
-    return solicitudesFiltradas.slice(startIndex, endIndex);
-  }, [solicitudesFiltradas, currentFilteredPage]);
-
-  // Handler para cambio de página cuando hay filtro
-  const handleFilteredPageChange = useCallback((page: number) => {
-    setCurrentFilteredPage(page);
   }, []);
 
-  // Determinar qué función de paginación usar
-  const effectivePageChange = searchQuery ? handleFilteredPageChange : handlePageChange;
-  const effectiveCurrentPage = searchQuery ? currentFilteredPage : (solicitudesInscripcionTema[estadoTema]?.current || 1);
-  const effectiveTotalPages = searchQuery ? totalPagesFiltered : getTotalPages(solicitudesInscripcionTema, estadoTema);
-  const effectiveData = searchQuery ? currentPageData : getPage(solicitudesInscripcionTema, estadoTema);
+  // Cuando cambia la búsqueda (debounced) o el estado, hacemos fetch en page 0 (una sola vez)
+  useEffect(() => {
+    // Si el clear ya hizo fetch manualmente, ignoramos esta ejecución y limpiamos el flag.
+    if (skipNextDebouncedFetchRef.current) {
+      skipNextDebouncedFetchRef.current = false;
+      return;
+    }
+
+    // Forzamos la página visual a 0 (si ya era 0 no provoca fetch adicional)
+    setCurrentPage(0);
+
+    // Ejecutamos fetch para página 0 con la búsqueda debounced
+    fetchSolicitudes(0, estadoTema, debouncedSearchQuery);
+  }, [debouncedSearchQuery, estadoTema, fetchSolicitudes]);
+
+  // Handler para cambiar de página (la paginación llama a esto)
+  const handlePageChange = async (page: number) => {
+    const newPageIndex = page - 1;
+    setCurrentPage(newPageIndex);
+    // hacemos fetch directo para esa página (no depende de efectos adicionales)
+    await fetchSolicitudes(newPageIndex, estadoTema, debouncedSearchQuery);
+  };
+
+  const handleTabChange = (newEstado: EstadoTemaNombre) => {
+    setEstadoTema(newEstado);
+
+  };
+
+  // Clear del search: limpiamos input, seteamos page 0 y hacemos fetch inmediato con cadena vacía.
+  const handleClearSearch = async () => {
+    // Limpiar el input visual
+    setSearchQuery("");
+
+    // Reiniciar paginación visual
+    setCurrentPage(0);
+
+    // Evitar que el debounced más tarde (por haber escrito antes) repita la misma búsqueda vacía
+    skipNextDebouncedFetchRef.current = true;
+
+    // Hacemos el fetch inmediato con cadena vacía
+    await fetchSolicitudes(0, estadoTema, "");
+    
+  };
 
   // Get Texts
-  const { title, description } =
-    pageSolicitudesInscripcionTemaTexts.states[estadoTema as keyof typeof pageSolicitudesInscripcionTemaTexts.states];
+  const estadoConfig = pageSolicitudesInscripcionTemaTexts.states[estadoTema as keyof typeof pageSolicitudesInscripcionTemaTexts.states];
+  const { title, description } = estadoConfig || { title: "", description: "" };
 
   return (
     <div className="space-y-8 mt-4 flex flex-col overflow-auto">
@@ -154,10 +177,10 @@ export default function SolicitudesInscripcionTemas({
             onChange={(e) => setSearchQuery(e.target.value)}
           />
           {searchQuery && (
-          <X
-            className="absolute right-2.5 top-2.5 h-4 w-4 text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-            onClick={() => setSearchQuery("")}
-          />
+            <X
+              className="absolute right-2.5 top-2.5 h-4 w-4 text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+              onClick={handleClearSearch}
+            />
           )}
         </div>
       </div>
@@ -165,31 +188,39 @@ export default function SolicitudesInscripcionTemas({
       {/* Table */}
       <Card className="flex flex-col flex-1">
         {/* Header */}
-        <CardHeader className="flex justify-between items-center">
+        <CardHeader>
           <div className="space-y-1">
             <h2 className="text-lg font-semibold">{title}</h2>
-            <p className="text-sm text-muted-foreground">{description}</p>
-          </div>
-          {/* Pagination */}
-          <div>
-            {!loading && solicitudesInscripcionTema[estadoTema] && effectiveTotalPages > 0 && (
-              <CessationRequestPagination
-                currentPage={effectiveCurrentPage}
-                totalPages={effectiveTotalPages}
-                onPageChange={effectivePageChange}
-              />
-            )}
+            <p className="text-sm text-muted-foreground">
+              {description}
+              {!loading && totalElements >= 0 && (
+                <span className="ml-2 text-primary font-medium">
+                  ({totalElements} {totalElements === 1 ? "resultado" : "resultados"})
+                </span>
+              )}
+            </p>
           </div>
         </CardHeader>
         
         {/* Solicitudes */}
-        <CardContent>
+        <CardContent className="flex-1">
           <SolicitudesInscripcionTemaTable
-            solicitudes={effectiveData}
+            solicitudes={solicitudes}
             isLoading={loading}
             rolename={rolename}
           />
         </CardContent>
+
+        {/* Pagination ABAJO */}
+        {!loading && totalPages > 1 && (
+          <div className="px-6 pb-6">
+            <CessationRequestPagination
+              currentPage={currentPage + 1}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+            />
+          </div>
+        )}
       </Card>
     </div>
   );

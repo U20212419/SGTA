@@ -26,7 +26,7 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, loa
   const [paginaActual, setPaginaActual] = useState<number>(1);
   const pageSize = 5;
 
-  const caracteresRestantes = 500 - nuevoComentario.length;
+  const caracteresRestantes = 1500 - nuevoComentario.length;
 
   // Memoizar cálculos de paginación
   const { totalPaginas, comentariosPaginados } = useMemo(() => {
@@ -62,7 +62,7 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, loa
   async function handleSubmitComentario() {
     const texto = nuevoComentario.trim();
     if (!texto) return;
-    if (texto.length > 500) return;
+    if (texto.length > 1500) return;
     await registrarComentarionComite(solicitudId, texto);
     
     // Después de agregar, aseguramos que la página muestre el comentario recién agregado
@@ -106,7 +106,7 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, loa
                       <DialogHeader>
                         <DialogTitle>Registrar Nueva Revisión</DialogTitle>
                         <DialogDescription>
-                          Agregue su comentario sobre esta solicitud (máximo 500 caracteres)
+                          Agregue su comentario sobre esta solicitud (máximo 1500 caracteres)
                         </DialogDescription>
                       </DialogHeader>
 
@@ -119,12 +119,12 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, loa
                             onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                               setNuevoComentario(e.target.value)
                             }
-                            className="min-h-[200px] max-h-[400px] w-full resize-none overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]"
-                            maxLength={500}
+                            className="min-h-[200px] max-h-[300px] w-full"
+                            maxLength={1500}
                           />
 
                           <div className="flex justify-end text-xs text-muted-foreground">
-                            <span>{nuevoComentario.length} / 500</span>
+                            <span>{nuevoComentario.length} / 1500</span>
                           </div>
                         </div>
                       </div>

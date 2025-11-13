@@ -82,82 +82,95 @@ export function SolicitudesTableGeneral({
       </TableRow>
     );
   } else {
-    tableBodyContent = solicitudes.map((sol) => (
-      <TableRow key={sol.solicitud_id}>
-        {/* Description */}
-        <TableCell className="max-w-xs whitespace-normal">
-          {sol.titulo}
-        </TableCell>
-        {/* Description */}
-        <TableCell className="max-w-xs whitespace-normal">
-          {sol.tipo_solicitud}
-        </TableCell>
+    tableBodyContent = solicitudes.map((sol) => {
+      // Asegurar que estado_solicitud sea string
+      const estadoSolicitud = sol.estadoSolicitud?.toString() || "PENDIENTE";
+      const isPendiente = estadoSolicitud === StatusSolicitudCambioTema.PENDIENTE || estadoSolicitud === "PENDIENTE";
 
-        {/* Remitente */}
-        <TableCell className="max-w-xs whitespace-normal">
-          {joinUsersSolicitud(
-            sol.usuarios.filter((user) => user.rol_solicitud === "REMITENTE"),
-          )}
-        </TableCell>
+      return (
+        <TableRow key={sol.solicitudId}>
+          {/* Codigo de tema */}
+          <TableCell className="max-w-xs whitespace-normal">
+            {sol.temaCodigo || "Sin código"}
+          </TableCell>
+          
+          {/* Tema de tesis */}
+          <TableCell className="max-w-xs whitespace-normal">
+            {sol.titulo || "Sin título"}
+          </TableCell>
+          
+          {/* Tipo de solicitud */}
+          <TableCell className="max-w-xs whitespace-normal">
+            {sol.tipoSolicitud || "Sin tipo"}
+          </TableCell>
 
-        {/* Fecha */}
-        <TableCell>
-          {new Date(sol.fecha_creacion).toLocaleDateString()}
-        </TableCell>
+          {/* Remitente */}
+          <TableCell className="max-w-xs whitespace-normal">
+            {sol.usuarios && sol.usuarios.length > 0 
+              ? joinUsersSolicitud(
+                  sol.usuarios.filter((user) => user.rolSolicitud === "REMITENTE")
+                )
+              : "Sin remitente"
+            }
+          </TableCell>
 
-        {/* Estado */}
-        <TableCell>
-          <Badge
-            variant="outline"
-            className={mapEstadoSolToClassName(sol.estado_solicitud)}
-          >
-            {titleCase(sol.estado_solicitud)}
-          </Badge>
-        </TableCell>
+          {/* Fecha */}
+          <TableCell>
+            {sol.fechaCreacion 
+              ? new Date(sol.fechaCreacion).toLocaleDateString()
+              : "Sin fecha"
+            }
+          </TableCell>
 
-        {/* Acciones */}
-        <TableCell className="text-right">
-          <div className="flex justify-end gap-2">
-            {/* Ver detalles */}
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Link
-                    href={`/${roleName}/aprobaciones/${sol.solicitud_id}`}
-                    passHref
-                  >
-                    <Button variant="ghost" size="icon">
-                      {sol.estado_solicitud === StatusSolicitudCambioTema.PENDIENTE ?
-                      (
-                      <>
-                        <PenBox className="h-4 w-4" />
-                        <span className="sr-only">
-                          {texts.tooltips.goDetails}
-                        </span>
-                      </>
-                      )
-                      :
-                      (
-                      <>
-                        <Eye className="h-4 w-4" />
-                        <span className="sr-only">
-                          {texts.tooltips.doAction}
-                        </span>
-                      </>
-                      )
-                      }
-                    </Button>
-                  </Link>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{sol.estado_solicitud === StatusSolicitudCambioTema.PENDIENTE ? texts.tooltips.goDetails : texts.tooltips.doAction}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
-        </TableCell>
-      </TableRow>
-    ));
+          {/* Estado */}
+          <TableCell>
+            <Badge
+              variant="outline"
+              className={mapEstadoSolToClassName(estadoSolicitud as SolicitudState)}
+            >
+              {titleCase(estadoSolicitud)}
+            </Badge>
+          </TableCell>
+
+          {/* Acciones */}
+          <TableCell className="text-right">
+            <div className="flex justify-end gap-2">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link
+                      href={`/${roleName}/aprobaciones/${sol.solicitudId}`}
+                      passHref
+                    >
+                      <Button variant="ghost" size="icon">
+                        {isPendiente ? (
+                          <>
+                            <PenBox className="h-4 w-4" />
+                            <span className="sr-only">
+                              {texts.tooltips.doAction}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <Eye className="h-4 w-4" />
+                            <span className="sr-only">
+                              {texts.tooltips.goDetails}
+                            </span>
+                          </>
+                        )}
+                      </Button>
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{isPendiente ? texts.tooltips.doAction : texts.tooltips.goDetails}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+          </TableCell>
+        </TableRow>
+      );
+    });
   }
 
   return (
@@ -165,7 +178,8 @@ export function SolicitudesTableGeneral({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Tema de tesis</TableHead>
+            <TableHead>Código del Tema</TableHead>
+            <TableHead>Título del Tema</TableHead>
             <TableHead>Tipo de solicitud</TableHead>
             <TableHead>Remitente</TableHead>
             <TableHead>Fecha de Registro</TableHead>
@@ -178,4 +192,3 @@ export function SolicitudesTableGeneral({
     </div>
   );
 }
-

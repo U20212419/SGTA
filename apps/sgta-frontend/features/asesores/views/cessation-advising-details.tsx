@@ -94,7 +94,7 @@ const Page = (props : PageProps) => {
     ) {
         if (!updateRevissions) return;
         try {
-          setLoadingRevissions(false);
+          setLoadingRevissions(true);
           const { data } = await axiosInstance.post(`/temas/revisionComite/listaRevisionesPorSolicitud/${solicitudId}`,
             {
               offset: offset,
@@ -112,7 +112,7 @@ const Page = (props : PageProps) => {
           setRevissions([]);
           throw error;
         } finally {
-          setLoadingRevissions(true);
+          setLoadingRevissions(false);
           setUpdateRevissions(false);
         }
   }

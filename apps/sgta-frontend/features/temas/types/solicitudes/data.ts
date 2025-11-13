@@ -3,6 +3,7 @@ import axiosInstance from "@/lib/axios/axios-instance";
 import { EstadoTemaNombre } from "../temas/enums";
 import { SolicitudDetalle, SolicitudGeneral, SolicitudInscripcionTema, SolicitudTema, TemaSimilar } from "./entities";
 import { StatusSolicitudCambioTema } from "./enums";
+import { PageResponse } from "@/features/configuracion/services/etapa-formativa-ciclo";
 
 /**
  * 1) Obtener las carreras (y el ID implícito del usuario) de un miembro del comité
@@ -63,66 +64,97 @@ export async function listarTemasPorCarrera(
   return data;
 }
 
+
+interface PaginationSolicitudesInscripcionTemasParams {
+  page: number;
+  size: number;
+}
+
+interface SearchParamsSolicitudesInscripcionTemas {
+  criterioBusqueda?: string;
+  estadoNombre: EstadoTemaNombre;
+}
+
 export async function listarSolicitudesInscripcionTemasPorCarrera(
-  carreraId: number,
-  estado: EstadoTemaNombre,
-  limit: number = 100,
-  offset: number = 0,
-  titulo?: string,
-  user?: {
-    nombreUsuario?: string;
-    primerApellidoUsuario?: string;
-    segundoApellidoUsuario?: string;
-  },
-): Promise<SolicitudInscripcionTema[]> {
-  const { data } = await axiosInstance.get<SolicitudInscripcionTema[]>("/temas/filtradoCompletoSolicitudInscripcionTemas", {
+  searchParams: SearchParamsSolicitudesInscripcionTemas,
+  paginationParams?: PaginationSolicitudesInscripcionTemasParams
+): Promise<PageResponse<SolicitudInscripcionTema>> {
+  const { data } = await axiosInstance.get<PageResponse<SolicitudInscripcionTema>>("/temas/filtradoCompletoSolicitudInscripcionTemas", {
     params: {
-      titulo: titulo ?? "",
-      estadoNombre: estado,
-      carreraId,
-      nombreUsuario: user?.nombreUsuario ?? "",
-      primerApellidoUsuario: user?.primerApellidoUsuario ?? "",
-      segundoApellidoUsuario: user?.segundoApellidoUsuario ?? "",
-      limit,
-      offset,
+      criterioBusqueda: searchParams.criterioBusqueda ?? "",
+      estadoNombre: searchParams.estadoNombre ?? "",
+      page: paginationParams?.page ?? 0,
+      size: paginationParams?.size ?? 10
     },
   });
   return data;
+}
+
+
+export enum TipoSolicitudCambioTema {
+  TODOS = "all",
+  TITULO = "Solicitud de cambio de título",
+  RESUMEN = "Solicitud de cambio de resumen",
+  OBJETIVOS = "Solicitud de cambio de objetivos",
+  AREAS = "Solicitud de cambio de área"
+}
+
+// constants.ts
+export const tiposSolicitudCambioTema = {
+  [TipoSolicitudCambioTema.TODOS]: {
+    label: "Todos los tipos",
+    value: TipoSolicitudCambioTema.TODOS
+  },
+  [TipoSolicitudCambioTema.TITULO]: {
+    label: "Cambio de título",
+    value: TipoSolicitudCambioTema.TITULO
+  },
+  [TipoSolicitudCambioTema.RESUMEN]: {
+    label: "Cambio de resumen",
+    value: TipoSolicitudCambioTema.RESUMEN
+  },
+  [TipoSolicitudCambioTema.OBJETIVOS]: {
+    label: "Cambio de objetivos",
+    value: TipoSolicitudCambioTema.OBJETIVOS
+  },
+  [TipoSolicitudCambioTema.AREAS]: {
+    label: "Cambio de área",
+    value: TipoSolicitudCambioTema.AREAS
+  }
+
+};
+
+
+interface PaginationSolicitudesCambioTemasParams {
+  page: number;
+  size: number;
+}
+
+interface SearchParamsSolicitudesCambioTemas {
+  criterioBusqueda?: string;
+  estadoSolicitud: StatusSolicitudCambioTema;
+  tipoSolicitud?: TipoSolicitudCambioTema;
 }
 
 export async function listarSolicitudesCambioTemasPorEstadoCriterioBusqueda(
-  state: StatusSolicitudCambioTema,
-  limit: number = 100,
-  offset: number = 0
-): Promise<SolicitudGeneral[]> {
-  const { data } = await axiosInstance.get<SolicitudGeneral[]>("/temas/listSolicitudesCambioTemaPorEstado", {
-    params: {
-      estadoSolicitud: state,
-      limit,
-      offset,
-    },
-  });
-  console.log(data);
+  searchParams: SearchParamsSolicitudesCambioTemas,
+  paginationParams?: PaginationSolicitudesCambioTemasParams
+): Promise<PageResponse<SolicitudGeneral>> {
+  const { data } = await axiosInstance.get<PageResponse<SolicitudGeneral>>(
+    "/temas/listSolicitudesCambioTemaPorEstadoTipoSolicitud",
+    {
+      params: {
+        criterioBusqueda: searchParams.criterioBusqueda ?? "",
+        estadoSolicitud: searchParams.estadoSolicitud,
+        tipoSolicitud: (searchParams.tipoSolicitud ?? "") === "all" ? "" : (searchParams.tipoSolicitud ?? ""),
+        page: paginationParams?.page ?? 0,
+        size: paginationParams?.size ?? 10
+      },
+    }
+  );
   return data;
 }
 
-// Get tamaño
-export async function lenTemasPorCarrera(
-  carreraId: number,
-  estado: EstadoTemaNombre,
-): Promise<number> {
-  const temas = await listarTemasPorCarrera(carreraId, estado, 2000, 0); // TODO: Debe traer un number
-  return temas.length;
-}
-
-// Get tamaño
-export async function lenSolicitudesInscripcionTemasPorCarrera(
-  carreraId: number,
-  estado: EstadoTemaNombre,
-): Promise<number> {
-  const solicitudesInscripcionTema = await listarSolicitudesInscripcionTemasPorCarrera(carreraId, estado, 2000, 0);
-  return solicitudesInscripcionTema.length;
-}
 
 /**
  * Obtener temas similares a un tema dado
