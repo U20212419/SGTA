@@ -5,6 +5,7 @@ export interface Tema {
   titulo: string;
   resumen: string;
   objetivos: string;
+  objetivosEspecificos: string;
   metodologia: string;
   portafolioUrl: string;
   activo: boolean;
@@ -141,6 +142,7 @@ export interface TemaCreateLibre {
   subareas: { id: number }[];
   coasesores: { id: number }[];
   requisitos: string;
+  objetivosEspecificos: string;
 }
 
 export interface TipoSolicitud {

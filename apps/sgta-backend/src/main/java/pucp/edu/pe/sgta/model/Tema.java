@@ -36,6 +36,9 @@ public class Tema {
 	@Column(columnDefinition = "TEXT")
 	private String objetivos;
 
+	@Column(name = "objetivos_especificos", columnDefinition = "TEXT")
+	private String objetivosEspecificos;
+
 	@Column(columnDefinition = "TEXT")
 	private String metodologia;
 

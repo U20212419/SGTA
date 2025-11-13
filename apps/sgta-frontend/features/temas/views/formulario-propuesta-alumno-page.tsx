@@ -99,6 +99,7 @@ export default function FormularioPropuestaPage() {
       subareas,
       coasesores,
       tesistas,
+      objetivosEspecificos: data.objetivosEspecificos,
     };
 
     try {

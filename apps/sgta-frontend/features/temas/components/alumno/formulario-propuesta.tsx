@@ -60,6 +60,7 @@ export interface FormData {
   tipo: "general" | "directa";
   asesor: string;
   fechaLimite: string;
+  objetivosEspecificos: string;
 }
 
 export interface TemaSimilar {
@@ -118,6 +119,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
     tipo: "general",
     asesor: "",
     fechaLimite: "",
+    objetivosEspecificos: "",
   });
   const [cotesistas, setCotesistas] = useState<Estudiante[]>([]);
   const [codigoCotesista, setCodigoCotesista] = useState("");
@@ -141,9 +143,14 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
         etapaProyectoPlaceholder: "Seleccione una etapa del proyecto", // <--- CAMBIO: Nuevo placeholder
         descriptionLabel: "Descripción",
         descriptionPlaceholder: "Ejm: Esta tesis estudia el uso de inteligencia artificial para automatizar procesos empresariales repetitivos y mejorar la eficiencia operativa...",
-        objectivesLabel: "Objetivos Preliminares",
-        objectivesPlaceholder: "Ejm: El objetivo principal de esta tesis es diseñar e implementar una solución basada en inteligencia artificial que permita automatizar uno o más procesos clave dentro de un entorno empresarial...",
+        objectivesLabel: "Objetivos Generales Preliminares",
+        objectivesPlaceholder: "Ejm: El objetivo general de esta tesis es diseñar e implementar una solución basada en inteligencia artificial que permita automatizar uno o más procesos clave dentro de un entorno empresarial...",
         proposalTypeLabel: "Tipo de Propuesta",
+        specificObjectivesLabel: "Objetivos Específicos Preliminares",
+        specificObjectivesPlaceholder: 
+        `Ejm:  1) Analizar los procesos empresariales susceptibles de automatización. 
+          2) Desarrollar un modelo de IA que optimice dichos procesos. 
+          3) Evaluar el impacto de la automatización en la productividad.`,
       }
     }
   };
@@ -351,7 +358,9 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
     if (!/[a-zA-Z]/.test(formData.descripcion))
       e.descripcion = "Descripción obligatoria y debe contener letras.";
     if (!/[a-zA-Z]/.test(formData.objetivos))
-      e.objetivos = "Objetivos obligatorios y deben contener letras.";
+      e.objetivos = "Objetivos generales obligatorios y deben contener letras.";
+    if (!/[a-zA-Z]/.test(formData.objetivosEspecificos))
+      e.objetivosEspecificos = "Objetivos específicos obligatorios y deben contener letras.";
     if (!formData.areaGeneral) e.areaGeneral = "Debe seleccionar un área de investigación.";
     if (!subareasSeleccionadas.length) e.area = "Debe seleccionar al menos una subárea de interés.";
     if (!formData.etapaProyecto) e.etapaProyecto = "Debe seleccionar una etapa del proyecto."; // <--- CAMBIO: Regla de validación
@@ -362,6 +371,8 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
       e.descripcion = "Máximo 4000 caracteres.";
     if (formData.objetivos.length > 4000)
       e.objetivos = "Máximo 4000 caracteres.";
+    if (formData.objetivosEspecificos.length > 4000)
+      e.objetivosEspecificos = "Máximo 4000 caracteres.";
     if (formData.fechaLimite && formData.fechaLimite <= today)
       e.fechaLimite = "Fecha límite debe ser futura.";
     setErrors(e);
@@ -611,6 +622,27 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
             </p>
             {errors.objetivos && (
               <p className="text-sm text-red-500">{errors.objetivos}</p>
+            )}
+          </div>
+
+          {/* OBJETIVOS ESPECÍFICOS*/}
+          <div>
+            <Label htmlFor="objetivos" className="mb-2">
+              {t("form.specificObjectivesLabel")}
+            </Label>
+            <Textarea
+              id="objetivosEspecificos"
+              value={formData.objetivosEspecificos}
+              onChange={handleChange("objetivosEspecificos")}
+              maxLength={4000}
+              className={errors.objetivosEspecificos ? "border-red-500" : ""}
+              placeholder={t("form.specificObjectivesPlaceholder")}
+            />
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {formData.objetivosEspecificos.length}/4000
+            </p>
+            {errors.objetivosEspecificos && (
+              <p className="text-sm text-red-500">{errors.objetivosEspecificos}</p>
             )}
           </div>
 

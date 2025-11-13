@@ -336,6 +336,7 @@ public class TemaServiceImpl implements TemaService {
 
 		// Save the Tema first to generate its ID. We assume the tema has an
 		// areaEspecializacion
+		System.out.println("tema: " + tema.getObjetivosEspecificos());
 		temaRepository.save(tema);
 
 
@@ -1440,6 +1441,7 @@ public class TemaServiceImpl implements TemaService {
 					.portafolioUrl((String) row[7]) // recurso / portafolioUrl
 					.activo((Boolean) row[8]) // activo
 					.codigo((String) row[14]) // código
+					.objetivosEspecificos((String) row[15]) // objetivos_especificos
 					.build();
 
 			// --- map timestamps (Instant → OffsetDateTime UTC) ---
@@ -1870,11 +1872,12 @@ public class TemaServiceImpl implements TemaService {
 
             // Llamada a la función de base de datos
             temaId = (Integer) entityManager.createNativeQuery(
-                            "SELECT crear_tema_libre(:titulo, :resumen, :metodologia, :objetivos, :carreraId, :fechaLimite, :requisitos, :subareaIds, :coasesorIds)")
+                            "SELECT crear_tema_libre(:titulo, :resumen, :metodologia, :objetivos, :carreraId, :fechaLimite, :requisitos, :subareaIds, :coasesorIds, :objetivos_especificos)")
                     .setParameter("titulo", dto.getTitulo())
                     .setParameter("resumen", dto.getResumen())
                     .setParameter("metodologia", dto.getMetodologia())
                     .setParameter("objetivos", dto.getObjetivos())
+					.setParameter("objetivos_especificos", dto.getObjetivosEspecificos())
                     .setParameter("carreraId", dto.getCarrera() != null ? dto.getCarrera().getId() : null)
                     .setParameter("fechaLimite",
                             dto.getFechaLimite() != null ? dto.getFechaLimite().toLocalDate() : null)
@@ -3436,6 +3439,8 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 			// 25: postulaciones_count
 			dto.setCantPostulaciones(((Number) r[25]).intValue());
 
+			dto.setObjetivosEspecificos((String) r[28]);
+
 			resultados.add(dto);
 		}
 
@@ -4044,12 +4049,13 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 
 
 			temaId = (Integer) entityManager.createNativeQuery(
-							"SELECT actualizar_tema_libre(:temaId, :titulo, :resumen, :metodologia, :objetivos, :carreraId, :fechaLimite, :requisitos, :subareaIds, :coasesorIds)")
+							"SELECT actualizar_tema_libre(:temaId, :titulo, :resumen, :metodologia, :objetivos, :carreraId, :fechaLimite, :requisitos, :subareaIds, :coasesorIds, :objetivos_especificos)")
 					.setParameter("temaId", dto.getId())
 					.setParameter("titulo", dto.getTitulo())
 					.setParameter("resumen", dto.getResumen())
 					.setParameter("metodologia", dto.getMetodologia())
 					.setParameter("objetivos", dto.getObjetivos())
+					.setParameter("objetivos_especificos", dto.getObjetivosEspecificos())
 					.setParameter("carreraId", dto.getCarrera() != null ? dto.getCarrera().getId() : null)
 					.setParameter("fechaLimite", dto.getFechaLimite() != null ? dto.getFechaLimite().toLocalDate() : null)
 					.setParameter("requisitos", dto.getRequisitos() != null ? dto.getRequisitos() : "")

@@ -54,6 +54,7 @@ interface PropuestaAPI {
   coasesores: Usuario[];  
   estadoTemaNombre?: string;
   codigo?: string | null;
+  objetivosEspecificos?: string;
 }
 
 interface PropuestasTableProps {
@@ -77,7 +78,8 @@ interface PropuestaPendiente {
 export function PropuestasTable({ filter }: PropuestasTableProps) {
   const [propuestas, setPropuestas] = useState<Proyecto[]>([]);
   const [areaFilter, setAreaFilter] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState("");  const [selectedPropuesta, setSelectedPropuesta] = useState<Proyecto | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");  
+  const [selectedPropuesta, setSelectedPropuesta] = useState<Proyecto | null>(null);
   const [openDialog, setOpenDialog] = useState(false); 
   const [pendientesCotesistas, setPendientesCotesistas] = useState<Proyecto[]>([]);
   const [selectedPendiente, setSelectedPendiente] = useState<Proyecto | null>(null);
@@ -125,7 +127,8 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
           objetivos: item.objetivos || "",
           metodologia: item.metodologia || "",
           coasesores: item.coasesores,
-          codigo: item.codigo
+          codigo: item.codigo,
+          objetivosEspecificos: item.objetivosEspecificos || "",
         }));
 
         setPropuestas(mapped);
@@ -468,9 +471,15 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
                               </div>
                             </div>
                             <div className="space-y-2">
-                              <Label>Objetivos</Label>
+                              <Label>Objetivos Generales</Label>
                               <div className="p-3 bg-gray-50 rounded-md border">
                                 <p>{selectedPropuesta.objetivos}</p>
+                              </div>
+                            </div>
+                            <div className="space-y-2">
+                              <Label>Objetivos Específicos</Label>
+                              <div className="p-3 bg-gray-50 rounded-md border">
+                                <p>{selectedPropuesta.objetivosEspecificos}</p>
                               </div>
                             </div>
                           </div>

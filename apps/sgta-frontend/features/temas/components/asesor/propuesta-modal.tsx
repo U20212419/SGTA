@@ -227,9 +227,16 @@ export function PropuestasModal({
           </div>
 
           <div className="space-y-1">
-            <Label>Objetivos</Label>
+            <Label>Objetivos Generales</Label>
             <div className="p-3 bg-gray-50 rounded-md border">
               <p>{data.objetivos}</p>
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <Label>Objetivos Específicos</Label>
+            <div className="p-3 bg-gray-50 rounded-md border">
+              <p>{data.objetivosEspecificos}</p>
             </div>
           </div>
 

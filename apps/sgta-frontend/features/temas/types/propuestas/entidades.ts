@@ -19,6 +19,7 @@ export type Proyecto = {
   subareas: SubAreaConocimiento[];
   tipo: string;
   estudiantes?: Usuario[];
+  objetivosEspecificos?: string;
 };
 
 export type TipoUsuario = {
@@ -110,6 +111,7 @@ export type Proyecto_M = {
   tipo: string; //agregado
   subAreas: SubAreaConocimiento[]; //agregado
   estudiantes: Usuario[]; //agregado
+  objetivosEspecificos: string; //agregado
 };
 
 export type TemaSimilar = {
