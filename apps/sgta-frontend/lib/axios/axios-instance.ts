@@ -8,7 +8,7 @@ const axiosInstance = axios.create({
   headers: {
     "Content-Type": "application/json; charset=utf-8",
   },
-  timeout: 60000,
+  timeout: 180000,
 });
 
 // Log de configuración

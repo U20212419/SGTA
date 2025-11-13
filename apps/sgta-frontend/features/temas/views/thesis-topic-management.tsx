@@ -12,6 +12,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { ciclosService } from "@/features/configuracion/services/etapa-formativa-ciclo";
 import { getBadgeClass, getTooltipText } from "@/features/temas/components/temas-utils";
 import axiosInstance from "@/lib/axios/axios-instance";
+import axios from "axios";
 import { joinUsers } from "@/lib/temas/lib";
 import { titleCase } from "@/lib/utils";
 import { ArchiveRestore, Eye, Search } from "lucide-react";
@@ -127,20 +128,23 @@ export default function ThesisTopicManagement() {
       setOpenConfirmRestoration(false);
       toast.success("Tema restaurado correctamente.");
       await fetchDeletedThesisTopics();
-    } catch (error: any) {
-      if (error?.response?.data?.message) {
+    } catch (error) {
+      let errorMessage = "Error al restaurar el tema.";
+
+      if (axios.isAxiosError(error) && error.response?.data?.message) {
         let msg = error.response.data.message;
+        
         // Limpieza del mensaje
         msg = msg
           .replace(/^ERROR:\s*/i, "")
           .replace(/Where:[\s\S]*/, "")
           .trim();
 
-        toast.error(msg || "Error al restaurar el tema.");
-      } else {
-        toast.error("Error al restaurar el tema.");
+        errorMessage = msg || errorMessage;
       }
-    } finally {
+
+      toast.error(errorMessage);
+ } finally {
       setLoadingRestoreTopic(false);
     }
   };
@@ -173,6 +177,9 @@ export default function ThesisTopicManagement() {
     } else {
       tableBodyContent = filtrados.map((tema) => (
         <TableRow key={tema.id}>
+          <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
+            {tema.codigo}
+          </TableCell>
           <TableCell className="font-medium min-w-[200px] max-w-[300px] truncate" title={tema.titulo}>
             {tema.titulo}
           </TableCell>
@@ -232,6 +239,12 @@ export default function ThesisTopicManagement() {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="min-w-[100px] max-w-[200px]">
+                <div className="flex items-center">
+                  Código
+                  <InfoTooltip content="Código asignado al tema"/>
+                </div>
+              </TableHead>
               <TableHead>Título</TableHead>
               <TableHead className="flex items-center">
                 Área

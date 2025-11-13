@@ -300,6 +300,12 @@ export function PropuestasTable({
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="min-w-[100px] max-w-[200px]">
+                    <div className="flex items-center">
+                      Código
+                      <InfoTooltip content="Código asignado al tema"/>
+                    </div>
+                  </TableHead>
                   <TableHead>Título</TableHead>
                   <TableHead>
                     <div className="flex items-center gap-1">
@@ -341,6 +347,9 @@ export function PropuestasTable({
                 ) : (
                   propuestasFiltradas?.map((propuesta) => (
                     <TableRow key={propuesta.id}>
+                      <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
+                        {propuesta.codigo}
+                      </TableCell>
                       <TableCell className="font-medium max-w-xs truncate" title={propuesta.titulo}>
                         {propuesta.titulo}
                       </TableCell>

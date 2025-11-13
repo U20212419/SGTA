@@ -156,6 +156,9 @@ const filtrados = useMemo(() => {
     // salia un error porque buscaba tema.coasesores?.[0].nombres y trataba de acceder nombres vacios
     tableContent = filtrados.map((tema) => (
       <TableRow key={tema.id}>
+        <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
+          {tema.codigo}
+        </TableCell>
         <TableCell className="font-medium min-w-[200px] max-w-[300px] truncate">
           {tema.titulo}
         </TableCell>
@@ -166,9 +169,7 @@ const filtrados = useMemo(() => {
             ? joinUsers(tema.tesistas)
             : "Sin asignar"}
         </TableCell>
-        {/* {showPostulaciones && (
-          <TableCell>{tema.postulaciones ?? "-"}</TableCell>
-        )} // TODO */}
+        
         {showEstado && (
           <TableCell>
             <Badge 
@@ -180,16 +181,7 @@ const filtrados = useMemo(() => {
             </Badge>
           </TableCell>
         )}
-        {/* {showTipo && (
-          <TableCell>
-            <Badge
-              variant="outline"
-              className="bg-green-100 text-green-800 hover:bg-green-100"
-            >
-              {titleCase(tema.tipo || "-")}
-            </Badge>
-          </TableCell>
-        )} */}
+        
         {/* <TableCell>{tema.ciclo || "-"}</TableCell> */}
         <TableCell className="text-right min-w-[80px]">
           <div className="flex justify-center gap-2">
@@ -225,6 +217,12 @@ const filtrados = useMemo(() => {
           <Table className="min-w-full">
           <TableHeader>
             <TableRow>
+              <TableHead className="min-w-[100px] max-w-[200px]">
+                <div className="flex items-center">
+                  Código
+                  <InfoTooltip content="Código asignado al tema"/>
+                </div>
+              </TableHead>
               <TableHead className="min-w-[200px] max-w-[300px]">Título</TableHead>
               <TableHead className="min-w-[150px] max-w-[200px] flex items-center">
                 Área

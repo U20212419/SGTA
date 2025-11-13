@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import dynamic from "next/dynamic";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -65,6 +66,17 @@ type Distribution = { name: string; count: number; department: string };
 type LineChartDatum = { name: string; [key: string]: number | string };
 
 type TopicArea = { area: string; count: number };
+
+const DeliverablesGradesTable = dynamic(
+  () => import("@/features/reportes/components/deliverables-grades-table"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="p-6 text-sm text-gray-500">Cargando tabla de entregables...</div>
+    ),
+  }
+);
+
 
 export function CoordinatorReports() {
   const { user } = useAuth();
@@ -1564,6 +1576,10 @@ export function CoordinatorReports() {
               <span className="hidden sm:inline">Desempeño de Asesores</span>
               <span className="sm:hidden">Desempeño</span>
             </TabsTrigger>
+            <TabsTrigger value="deliverables" className="text-xs sm:text-base flex-1 sm:flex-none">
+              <span className="hidden sm:inline">Notas de Entregables</span>
+              <span className="sm:hidden">Entregables</span>
+            </TabsTrigger>
           </TabsList>
           
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
@@ -1984,6 +2000,9 @@ export function CoordinatorReports() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+        <TabsContent value="deliverables" className="space-y-4">
+          <DeliverablesGradesTable semesterFilter={semesterFilter} />
         </TabsContent>
       </Tabs>
 

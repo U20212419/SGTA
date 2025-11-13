@@ -12,13 +12,16 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Proyecto_M } from "@/features/temas/types/propuestas/entidades";
 import { Clock, Loader2, Mail, MessageSquare, User } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import axiosInstance from "@/lib/axios/axios-instance";
+import { toast } from "sonner";
 
 // Interfaz para el historial
 interface HistorialItem {
-  id: string;
-  fecha: string;
-  comentario: string;
+  auditoriaId: number;
+  fechaAccion: string;
+  comentarios: string;
+  usuarioNombre: string;
 }
 
 // Props del componente
@@ -39,17 +42,39 @@ export function ContactoModal({
 }: ContactoModalProps) {
   const [comentario, setComentario] = useState("");
   const [historial, setHistorial] = useState<HistorialItem[]>([]);
+  const [loadingHistorial, setLoadingHistorial] = useState(false);
+
+  // Cargar historial cuando se abre el modal
+  const cargarHistorial = useCallback(async () => {
+    if (!propuesta?.id) return;
+    
+    setLoadingHistorial(true);
+    try {
+      const response = await axiosInstance.get(`/notifications/historial-correos/${propuesta.id}`);
+      setHistorial(response.data);
+    } catch (error) {
+      console.error("Error al cargar historial de correos:", error);
+      toast.error("No se pudo cargar el historial de correos.");
+      setHistorial([]);
+    } finally {
+      setLoadingHistorial(false);
+    }
+  }, [propuesta?.id]);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && propuesta?.id) {
       setComentario("");
-      setHistorial([]);
+      cargarHistorial();
     }
-  }, [isOpen]);
+  }, [isOpen, propuesta?.id, cargarHistorial]);
 
   const handleSubmit = () => {
     if (!isLoading) {
       onSubmit(comentario);
+      // Recargar historial después de enviar
+      setTimeout(() => {
+        cargarHistorial();
+      }, 1000);
     }
   };
 
@@ -119,15 +144,33 @@ export function ContactoModal({
                 Historial de Envíos
             </h4>
             <div className="max-h-32 overflow-y-auto space-y-2 pr-2">
-                {historial.length === 0 ? (
+                {loadingHistorial ? (
+                    <div className="flex items-center justify-center p-3">
+                        <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
+                        <span className="ml-2 text-xs text-gray-500">Cargando historial...</span>
+                    </div>
+                ) : historial.length === 0 ? (
                     <p className="text-xs text-center text-gray-500 bg-gray-50 p-3 rounded-md">
                         No hay envíos anteriores para esta propuesta.
                     </p>
                 ) : (
                     historial.map((item) => (
-                        <div key={item.id} className="text-xs border p-2 rounded-md">
-                            <p className="font-semibold">{new Date(item.fecha).toLocaleString()}</p>
-                            <p className="text-gray-600">{item.comentario}</p>
+                        <div key={item.auditoriaId} className="text-xs border p-2 rounded-md bg-gray-50">
+                            <div className="flex items-center justify-between mb-1">
+                                <p className="font-semibold text-gray-700">
+                                    {new Date(item.fechaAccion).toLocaleString("es-ES", {
+                                        year: "numeric",
+                                        month: "short",
+                                        day: "numeric",
+                                        hour: "2-digit",
+                                        minute: "2-digit"
+                                    })}
+                                </p>
+                                <span className="text-[10px] text-gray-500">{item.usuarioNombre}</span>
+                            </div>
+                            <p className="text-gray-600 italic">
+                                {item.comentarios || "Sin comentario adicional"}
+                            </p>
                         </div>
                     ))
                 )}

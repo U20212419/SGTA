@@ -63,7 +63,7 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
     async function fetchAreas() {
       try {
         const res = await axiosInstance.get(
-          `/subAreaConocimiento/listarPorCarreraDeUsuario`
+          "/subAreaConocimiento/listarPorCarreraDeUsuario"
         );
         if (!res.data) throw new Error("Error cargando áreas");
         const data: Array<{ id: number; nombre: string }> = res.data;
@@ -80,7 +80,7 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
     async function fetchSubareas() {
       try {
         const res = await axiosInstance.get(
-          `/subAreaConocimiento/listarPorCarreraDeUsuario`
+          "/subAreaConocimiento/listarPorCarreraDeUsuario"
         );
         if (!res.data) throw new Error("Error cargando subáreas");
         const data: Array<{ id: number; nombre: string }> = res.data;
@@ -97,7 +97,7 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
     async function fetchAreasConocimiento() {
       try {
         const res = await axiosInstance.get(
-          `/areaConocimiento/listarPorUsuarioSub`
+          "/areaConocimiento/listarPorUsuarioSub"
         );
         if (!res.data) throw new Error("Error cargando áreas de conocimiento");
         const data: Array<{ id: number; nombre: string }> = res.data;

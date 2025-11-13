@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import axiosInstance from "@/lib/axios/axios-instance";
+import axios from "axios";
 import { ArrowLeft, Edit, Loader2, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -59,14 +60,17 @@ export default function DetalleRolPage({ params }: { params: Promise<{ id: strin
         try {
             const response = await axiosInstance.get(`/rol/${rolId}`);
             setRol(response.data);
-        } catch (err: any) {
-            if (err.response && err.response.status === 404) {
-            setError("El rol solicitado no existe.");
+        } catch (err: unknown) {
+        if (axios.isAxiosError(err)) {
+            if (err.response?.status === 404) {
+              setError("El rol solicitado no existe.");
             } else {
-            setError("Error al cargar el detalle del rol.");
-            console.error("Error al cargar el rol:", err);
+              setError("Error al cargar el detalle del rol.");
             }
-        } finally {
+          } else {
+            setError("Ocurrió un error inesperado.");
+          }
+      } finally {
             setLoading(false);
         }
     };

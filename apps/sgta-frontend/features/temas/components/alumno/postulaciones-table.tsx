@@ -61,6 +61,7 @@ interface RawPostulacionApi {
   comentario?: string;               // directas
   coasesores: RawCoAsesor[];
   tesistas: { id: number; creador?: boolean; comentario?: string }[]; // generales
+  codigo?: string | null;
 }
 
 export function PostulacionesTable({
@@ -143,6 +144,7 @@ export function PostulacionesTable({
               temaId: item.id,
               asesorId: coAceptado.id,
               alumnoId: 0,
+              codigo: item.codigo
             });
             return;
           }
@@ -163,6 +165,7 @@ export function PostulacionesTable({
                 temaId: item.id,
                 asesorId: co.id,
                 alumnoId: 0,
+                codigo: item.codigo
               });
             });
           }
@@ -193,6 +196,7 @@ export function PostulacionesTable({
               temaId: item.id,
               asesorId: co.id,
               alumnoId,
+              codigo: item.codigo
             };
           });
         });
@@ -277,6 +281,12 @@ export function PostulacionesTable({
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="min-w-[100px] max-w-[200px]">
+                <div className="flex items-center">
+                  Código
+                  <InfoTooltip content="Código asignado al tema"/>
+                </div>
+              </TableHead>
               <TableHead>Tema</TableHead>
               <TableHead>
                 <div className="flex items-center gap-1">
@@ -307,6 +317,9 @@ export function PostulacionesTable({
             ) : (
               postulacionesFiltradas.map((p) => (
                 <TableRow key={p.id}>
+                  <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
+                    {p.codigo}
+                  </TableCell>
                   <TableCell className="max-w-xs truncate">
                     {p.titulo}
                   </TableCell>

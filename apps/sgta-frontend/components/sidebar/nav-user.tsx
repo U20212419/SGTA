@@ -27,7 +27,7 @@ export function NavUser({ user }: { user: User }) {
   const { isMobile } = useSidebar();
   const { logout, redirectToLogin } = useAuth();
   const router = useRouter();
-  const rolesDisponibles = (user?.roles ?? []).filter(role => !role.toLowerCase().startsWith('us-east'));
+  const rolesDisponibles = (user?.roles ?? []).filter(role => !role.toLowerCase().startsWith("us-east"));
 
   //console.log("user", user);
 

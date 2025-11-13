@@ -277,6 +277,12 @@ export function PostulacionesTable() {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="min-w-[100px] max-w-[200px]">
+                <div className="flex items-center">
+                  Código
+                  <InfoTooltip content="Código asignado al tema"/>
+                </div>
+              </TableHead>
               <TableHead>Título</TableHead>
               <TableHead>
                 <div className="flex items-center gap-1">
@@ -328,6 +334,9 @@ export function PostulacionesTable() {
                 <TableRow
                   key={`${postulacion.id}-${postulacion.tesistas[0].id}`}
                 >
+                  <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
+                    {postulacion.codigo}
+                  </TableCell>
                   <TableCell className="font-medium max-w-xs truncate">
                     {postulacion.titulo}
                   </TableCell>

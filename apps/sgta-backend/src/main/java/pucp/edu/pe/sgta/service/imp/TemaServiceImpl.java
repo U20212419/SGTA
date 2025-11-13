@@ -213,7 +213,7 @@ public class TemaServiceImpl implements TemaService {
 
 	
 
-	private void saveHistorialTemaChange(Tema tema, String titulo, String resumen, String description) {
+	public void saveHistorialTemaChange(Tema tema, String titulo, String resumen, String description) {
 		HistorialTemaDto historialTemaDto = new HistorialTemaDto();
 		historialTemaDto.setId(null);
 		historialTemaDto.setTitulo(titulo);
@@ -1043,6 +1043,7 @@ public class TemaServiceImpl implements TemaService {
 
 			dto.setId((Integer) fila[0]); // tema_id
 			dto.setTitulo((String) fila[1]); // titulo
+			dto.setCodigo((String)fila[18]); // código
 
 			// Subáreas
 			Integer[] subareaArray = (Integer[]) fila[3];
@@ -1064,7 +1065,7 @@ public class TemaServiceImpl implements TemaService {
 			dto.setFechaLimite(fila[11] != null ? ((Instant) fila[11]).atOffset(ZoneOffset.UTC) : null);
 			dto.setFechaCreacion(fila[12] != null ? ((Instant) fila[12]).atOffset(ZoneOffset.UTC) : null);
 			dto.setFechaModificacion(fila[13] != null ? ((Instant) fila[13]).atOffset(ZoneOffset.UTC) : null);
-
+			
 			// Tesista creador
 			Integer idCreador = (Integer) fila[14]; // id_creador
 			String nombreCreador = (String) fila[15]; // nombre_creador
@@ -1087,6 +1088,8 @@ public class TemaServiceImpl implements TemaService {
 					dto.getTesistas().add(cotesista); // agregar co-tesistas
 				}
 			}
+
+
 
 			lista.add(dto);
 		}
@@ -1436,6 +1439,7 @@ public class TemaServiceImpl implements TemaService {
 					.objetivos((String) row[6]) // objetivo
 					.portafolioUrl((String) row[7]) // recurso / portafolioUrl
 					.activo((Boolean) row[8]) // activo
+					.codigo((String) row[14]) // código
 					.build();
 
 			// --- map timestamps (Instant → OffsetDateTime UTC) ---
@@ -1633,6 +1637,7 @@ public class TemaServiceImpl implements TemaService {
 					.objetivos((String) row[6]) // objetivo
 					.portafolioUrl((String) row[7]) // recurso / portafolioUrl
 					.activo((Boolean) row[8]) // activo
+					.codigo((String) row[14]) // código
 					.build();
 
 			// --- map timestamps (Instant → OffsetDateTime UTC) ---
@@ -3943,6 +3948,7 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 					.objetivos((String) row[6]) // objetivo
 					.portafolioUrl((String) row[7]) // recurso / portafolioUrl
 					.activo((Boolean) row[8]) // activo
+					.codigo((String) row[14]) // codigo
 					.build();
 
 			// --- map timestamps (Instant → OffsetDateTime UTC) ---

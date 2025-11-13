@@ -90,9 +90,15 @@ export default function PlanExpo({ exposicionId }: Props) {
         setJornadasSalas(jornadas);
         setAreasEspecialidad(areas);
         setBloquesList(bloques);
-      } catch (e: any) {
+      } catch (e) {
+        let errorMessage = "Error al cargar datos";
+
+        if (e instanceof Error) {
+          errorMessage = e.message;
+        }
+
         console.error("Error cargando datos de PlanExpo:", e);
-        setError(e?.message ?? "Error al cargar datos");
+        setError(errorMessage);
       } finally {
         if (mounted) setLoading(false);
       }

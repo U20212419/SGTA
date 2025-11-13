@@ -21,6 +21,7 @@ import pucp.edu.pe.sgta.dto.asesores.MiSolicitudCeseItemDto; // Nuevo DTO
 import pucp.edu.pe.sgta.dto.asesores.RechazarInvitacionAsesoriaRequestDto;
 import pucp.edu.pe.sgta.exception.BusinessRuleException;
 import pucp.edu.pe.sgta.exception.ResourceNotFoundException;
+import pucp.edu.pe.sgta.service.inter.AuditoriaPropuestasService;
 import pucp.edu.pe.sgta.service.inter.SolicitudAsesorService;
 import pucp.edu.pe.sgta.service.inter.SolicitudCoordinadorService; // Servicio para lógica de solicitudes de cese del asesor
 
@@ -38,6 +39,9 @@ public class SolicitudAsesorController {
 
     @Autowired
     private SolicitudCoordinadorService solicitudAsesorService; // Para crear y listar solicitudes de cese del asesor
+
+    @Autowired
+    private AuditoriaPropuestasService auditoriaService; // Para registrar acciones de auditoría
 
     /**
      * Endpoint para que el asesor obtenga la lista de temas que actualmente supervisa.
@@ -181,10 +185,44 @@ public class SolicitudAsesorController {
         log.info("Asesor CognitoSub {} aceptando invitación de asesoría para Solicitud ID: {}",
                 asesorCognitoSub, solicitudOriginalId);
         try {
+            // 1. Ejecutar la lógica de negocio
             asesorService.aceptarInvitacionDeAsesoria(
                     solicitudOriginalId,
                     asesorCognitoSub
             );
+            
+            // 2. ⭐ REGISTRAR EN AUDITORÍA
+            try {
+                // Obtener datos del tema para la auditoría
+                var invitaciones = asesorService.findInvitacionesAsesoriaPendientesByAsesor(asesorCognitoSub, org.springframework.data.domain.Pageable.unpaged());
+                var invitacion = invitaciones.getContent().stream()
+                    .filter(inv -> inv.getSolicitudOriginalId().equals(solicitudOriginalId))
+                    .findFirst();
+                
+                if (invitacion.isPresent()) {
+                    var inv = invitacion.get();
+                    String asesorNombre = jwt.getClaim("name") != null ? jwt.getClaim("name") : 
+                                         jwt.getClaim("given_name") + " " + jwt.getClaim("family_name");
+                    
+                    auditoriaService.registrarAccion(
+                        asesorCognitoSub,
+                        asesorNombre,
+                        "ASESOR",
+                        "ACEPTAR_POSTULACION",
+                        "El asesor aceptó la invitación de asesoría para el tema",
+                        inv.getTemaId(),
+                        inv.getTemaTitulo(),
+                        null, // No hay usuario afectado específico en este caso
+                        inv.getAsesorOriginalNombres() + " " + inv.getAsesorOriginalApellidos(), // Asesor original
+                        "Aceptó reasignación de tema del asesor que cesó"
+                    );
+                    log.info("✅ Auditoría registrada para aceptación de invitación ID: {}", solicitudOriginalId);
+                }
+            } catch (Exception auditError) {
+                log.error("❌ Error al registrar auditoría para aceptación ID {}: {}", solicitudOriginalId, auditError.getMessage());
+                // No propagar el error - la auditoría es secundaria
+            }
+            
             return ResponseEntity.ok().body(Map.of("mensaje", "Invitación de asesoría aceptada y reasignación completada."));
         } catch (ResourceNotFoundException e) {
             log.warn("No se pudo aceptar invitación para Solicitud ID {}: {}", solicitudOriginalId, e.getMessage());
@@ -218,11 +256,45 @@ public class SolicitudAsesorController {
         log.info("Asesor CognitoSub {} rechazando invitación de asesoría para Solicitud ID: {} con motivo: '{}'",
                 asesorCognitoSub, solicitudOriginalId, requestDto.getMotivoRechazo());
         try {
+            // 1. Ejecutar la lógica de negocio
             asesorService.rechazarInvitacionDeAsesoria(
                     solicitudOriginalId,
                     asesorCognitoSub,
                     requestDto.getMotivoRechazo()
             );
+            
+            // 2. ⭐ REGISTRAR EN AUDITORÍA
+            try {
+                // Obtener datos del tema para la auditoría
+                var invitaciones = asesorService.findInvitacionesAsesoriaPendientesByAsesor(asesorCognitoSub, org.springframework.data.domain.Pageable.unpaged());
+                var invitacion = invitaciones.getContent().stream()
+                    .filter(inv -> inv.getSolicitudOriginalId().equals(solicitudOriginalId))
+                    .findFirst();
+                
+                if (invitacion.isPresent()) {
+                    var inv = invitacion.get();
+                    String asesorNombre = jwt.getClaim("name") != null ? jwt.getClaim("name") : 
+                                         jwt.getClaim("given_name") + " " + jwt.getClaim("family_name");
+                    
+                    auditoriaService.registrarAccion(
+                        asesorCognitoSub,
+                        asesorNombre,
+                        "ASESOR",
+                        "RECHAZAR_POSTULACION",
+                        "El asesor rechazó la invitación de asesoría para el tema",
+                        inv.getTemaId(),
+                        inv.getTemaTitulo(),
+                        null, // No hay usuario afectado específico
+                        inv.getAsesorOriginalNombres() + " " + inv.getAsesorOriginalApellidos(), // Asesor original
+                        "Motivo de rechazo: " + requestDto.getMotivoRechazo()
+                    );
+                    log.info("✅ Auditoría registrada para rechazo de invitación ID: {}", solicitudOriginalId);
+                }
+            } catch (Exception auditError) {
+                log.error("❌ Error al registrar auditoría para rechazo ID {}: {}", solicitudOriginalId, auditError.getMessage());
+                // No propagar el error - la auditoría es secundaria
+            }
+            
             return ResponseEntity.ok(Map.of("mensaje", "Invitación de asesoría rechazada correctamente."));
         } catch (ResourceNotFoundException e) {
             log.warn("No se pudo rechazar invitación para Solicitud ID {}: {}", solicitudOriginalId, e.getMessage());

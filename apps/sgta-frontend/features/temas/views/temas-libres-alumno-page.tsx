@@ -35,7 +35,7 @@ export default function TemasLibresAlumnoPage() {
         }
 
         const res = await axiosInstance.get(
-          `/subAreaConocimiento/listarPorCarreraDeUsuario`
+          "/subAreaConocimiento/listarPorCarreraDeUsuario"
         );
         
         if (!res.data) throw new Error("Error al obtener subáreas");

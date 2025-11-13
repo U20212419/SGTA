@@ -44,6 +44,7 @@ interface TemaAPI {
     asignado?: boolean;
     rechazado?: boolean;
   }[];
+  codigo?: string | null;
 }
 
 interface Tema {
@@ -58,6 +59,7 @@ interface Tema {
   estado: string;
   comentarioTesista?: string;
   comentariosAsesores?: string;
+  codigo?: string | null;
 }
 
 const getEstadoBadge = (estado: string) => {
@@ -142,6 +144,7 @@ export function PostulacionesTable() {
             estado,
             comentarioTesista,
             comentariosAsesores: comentariosAsesores || comentarios || undefined,
+            codigo: tema.codigo
           };
         });
 
@@ -159,6 +162,12 @@ export function PostulacionesTable() {
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead className="min-w-[100px] max-w-[200px]">
+              <div className="flex items-center">
+                Código
+                <InfoTooltip content="Código asignado al tema"/>
+              </div>
+            </TableHead>
             <TableHead>Título</TableHead>
             <TableHead>
               <div className="flex items-center gap-1">
@@ -196,6 +205,9 @@ export function PostulacionesTable() {
           ) : (
             temas.map((item, idx) => (
               <TableRow key={item.id}>
+                <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
+                  {item.codigo}
+                </TableCell>
                 <TableCell className="max-w-xs truncate">{item.titulo}</TableCell>
                 <TableCell>{item.area}</TableCell>
                 <TableCell>{item.asesor}</TableCell>
