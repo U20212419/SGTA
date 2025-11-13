@@ -84,11 +84,11 @@ export function SolicitudesTableGeneral({
   } else {
     tableBodyContent = solicitudes.map((sol) => {
       // Asegurar que estado_solicitud sea string
-      const estadoSolicitud = sol.estadoSolicitud?.toString() || "PENDIENTE";
+      const estadoSolicitud = sol.estado_solicitud?.toString() || "PENDIENTE";
       const isPendiente = estadoSolicitud === StatusSolicitudCambioTema.PENDIENTE || estadoSolicitud === "PENDIENTE";
 
       return (
-        <TableRow key={sol.solicitudId}>
+        <TableRow key={sol.solicitud_id}>
           {/* Codigo de tema */}
           <TableCell className="max-w-xs whitespace-normal">
             {sol.temaCodigo || "Sin código"}
@@ -101,7 +101,7 @@ export function SolicitudesTableGeneral({
           
           {/* Tipo de solicitud */}
           <TableCell className="max-w-xs whitespace-normal">
-            {sol.tipoSolicitud || "Sin tipo"}
+            {sol.tipo_solicitud || "Sin tipo"}
           </TableCell>
 
           {/* Remitente */}
@@ -139,7 +139,7 @@ export function SolicitudesTableGeneral({
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Link
-                      href={`/${roleName}/aprobaciones/${sol.solicitudId}`}
+                      href={`/${roleName}/aprobaciones/${sol.solicitud_id}`}
                       passHref
                     >
                       <Button variant="ghost" size="icon">

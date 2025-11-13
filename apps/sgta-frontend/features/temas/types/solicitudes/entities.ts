@@ -216,11 +216,11 @@ export interface User {
 }
 
 export interface SolicitudGeneral {
-  solicitudId: number;
+  solicitud_id: number;
   titulo: string;
   descripcion: string;
-  tipoSolicitud: SolicitudType;
-  estadoSolicitud: StatusSolicitudCambioTema;
+  tipo_solicitud: SolicitudType;
+  estado_solicitud: StatusSolicitudCambioTema;
   temaId: number;
   fechaCreacion: string; // formato ISO
   temaCodigo: string;
