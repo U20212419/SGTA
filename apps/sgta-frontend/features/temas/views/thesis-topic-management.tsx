@@ -12,6 +12,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { ciclosService } from "@/features/configuracion/services/etapa-formativa-ciclo";
 import { getBadgeClass, getTooltipText } from "@/features/temas/components/temas-utils";
 import axiosInstance from "@/lib/axios/axios-instance";
+import axios from "axios";
 import { joinUsers } from "@/lib/temas/lib";
 import { titleCase } from "@/lib/utils";
 import { ArchiveRestore, Eye, Search } from "lucide-react";
@@ -127,20 +128,23 @@ export default function ThesisTopicManagement() {
       setOpenConfirmRestoration(false);
       toast.success("Tema restaurado correctamente.");
       await fetchDeletedThesisTopics();
-    } catch (error: any) {
-      if (error?.response?.data?.message) {
+    } catch (error) {
+      let errorMessage = "Error al restaurar el tema.";
+
+      if (axios.isAxiosError(error) && error.response?.data?.message) {
         let msg = error.response.data.message;
+        
         // Limpieza del mensaje
         msg = msg
           .replace(/^ERROR:\s*/i, "")
           .replace(/Where:[\s\S]*/, "")
           .trim();
 
-        toast.error(msg || "Error al restaurar el tema.");
-      } else {
-        toast.error("Error al restaurar el tema.");
+        errorMessage = msg || errorMessage;
       }
-    } finally {
+
+      toast.error(errorMessage);
+ } finally {
       setLoadingRestoreTopic(false);
     }
   };

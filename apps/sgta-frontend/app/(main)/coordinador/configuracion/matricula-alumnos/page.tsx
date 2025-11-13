@@ -27,6 +27,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import axiosInstance from "@/lib/axios/axios-instance";
+import axios from "axios";
 import { ArrowLeft, BookCheck, Download, FileUp, Loader2, Users } from "lucide-react"; // <--- 1. Importar el icono Download
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -85,7 +86,7 @@ export default function MatriculaAlumnosPage() {
           description: "Por favor, sube un archivo de Excel (.xlsx o .xls).",
         });
         setFile(null);
-        e.target.value = '';
+        e.target.value = "";
       }
     }
   };
@@ -120,15 +121,21 @@ export default function MatriculaAlumnosPage() {
       
       setEtapa("");
       setFile(null);
-      const fileInput = document.getElementById('file-upload') as HTMLInputElement;
+      const fileInput = document.getElementById("file-upload") as HTMLInputElement;
       if (fileInput) fileInput.value = "";
       
       fetchMatriculados();
 
-    } catch (error: any) {
+    } catch (error: unknown) {
+      
       console.error("Error al procesar el archivo:", error);
-      const errorMessage = error.response?.data?.error || "No se pudo procesar la matrícula.";
-      toast.error("Error en el servidor", { description: errorMessage });
+      let errorMessage = "No se pudo procesar la matrícula.";
+      if (axios.isAxiosError(error)) {
+        errorMessage = error.response?.data?.error || errorMessage;
+      }
+      toast.error("Error en el servidor", {
+        description: errorMessage,
+      });
     } finally {
       setIsLoading(false);
     }
@@ -137,7 +144,7 @@ export default function MatriculaAlumnosPage() {
   // --- 2. Función para manejar la descarga ---
   const handleDownloadTemplate = () => {
     // router.push funciona para archivos en la carpeta /public
-    router.push('/plantilla_matricula.xlsx');
+    router.push("/plantilla_matricula.xlsx");
   };
 
   return (

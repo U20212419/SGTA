@@ -287,7 +287,7 @@ const estadisticas = [
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const rolesDisponibles = (user?.roles ?? []).filter(role => !role.toLowerCase().startsWith('us-east'));
+  const rolesDisponibles = (user?.roles ?? []).filter(role => !role.toLowerCase().startsWith("us-east"));
   type Rol = string;
   const [rolActivo, setRolActivo] = useState<Rol>(rolesDisponibles[0] ?? "");
   const [carrera, setCarrera] = useState<Carrera | null>(null);

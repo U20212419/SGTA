@@ -1,18 +1,18 @@
 export const formatNumber = (value: number | null): string => {
-  if (value === null) return "—"
-  return value.toFixed(2)
-}
+  if (value === null) return "—";
+  return value.toFixed(2);
+};
 
 export const statusToBadgeStyle = (status: "Aprobado" | "Observado" | "Desaprobado") => {
   switch (status) {
     case "Aprobado":
-      return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+      return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200";
     case "Observado":
-      return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200"
+      return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200";
     case "Desaprobado":
-      return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
+      return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200";
   }
-}
+};
 
 
 export const exportToCSV = (

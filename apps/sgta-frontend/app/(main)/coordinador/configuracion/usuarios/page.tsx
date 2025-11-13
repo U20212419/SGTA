@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import axiosInstance from "@/lib/axios/axios-instance";
+import axios from "axios";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -101,6 +102,15 @@ interface UserFromBack {
   tipoUsuario?: { nombre: string };
   activo: boolean;
 }
+
+interface RawUserRow {
+  nombres: string;
+  primerApellido: string;
+  segundoApellido: string;
+  correo: string;
+  codigo: string;
+}
+
 
 export default function ConfiguracionUsuariosPage() {
   const router = useRouter();
@@ -281,7 +291,7 @@ export default function ConfiguracionUsuariosPage() {
           const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
 
           // Let XLSX handle headers automatically
-          const jsonData = XLSX.utils.sheet_to_json(firstSheet) as any[];
+          const jsonData = XLSX.utils.sheet_to_json<RawUserRow>(firstSheet);
 
           if (jsonData.length === 0) {
             reject(new Error("El archivo está vacío o no tiene datos"));
@@ -409,24 +419,32 @@ export default function ConfiguracionUsuariosPage() {
             reason: "No se pudo crear el usuario (sin ID en respuesta)",
           });
         }
-      } catch (error: any) {
-        let errorMessage = error.response?.data?.message || "Error al crear el usuario";
+      } catch (error: unknown) {
+          let errorMessage = "Error al crear el usuario";
+          let statusCode: number | undefined;
 
-        // Detectar errores de Cognito o errores 500
-        if (
-          errorMessage.includes("Cognito") ||
-          errorMessage.includes("registrar el usuario") ||
-          errorMessage.includes("CognitoIdentityProvider") ||
-          error.response?.status === 500
-        ) {
-          errorMessage = "Usuario no registrado en Cognito.\nRegistre primero el usuario en AWS Cognito.";
+           if (axios.isAxiosError(error)) {
+            errorMessage = error.response?.data?.message || errorMessage;
+            statusCode = error.response?.status;
+          }
+
+          // Detectar errores de Cognito o errores 500
+          if (
+            errorMessage.includes("Cognito") ||
+            errorMessage.includes("registrar el usuario") ||
+            errorMessage.includes("CognitoIdentityProvider") ||
+            statusCode === 500
+          ) {
+            errorMessage =
+              "Usuario no registrado en Cognito.\nRegistre primero el usuario en AWS Cognito.";
+          }
+
+          results.failed.push({
+            user,
+            reason: errorMessage,
+          });
         }
 
-        results.failed.push({
-          user,
-          reason: errorMessage,
-        });
-      }
     }
 
     return results;
@@ -598,8 +616,15 @@ export default function ConfiguracionUsuariosPage() {
         );
         setIsAddUserDialogOpen(false);
         setUploadError(null);
-      } catch (error: any) {
-        const errorMessage = error.response?.data?.message || "Error al actualizar el usuario";
+      } catch (error) { 
+
+        let errorMessage = "Error al actualizar el usuario";
+        if (axios.isAxiosError(error)) {
+          errorMessage = error.response?.data?.message || errorMessage;
+        } else if (error instanceof Error) {
+          errorMessage = error.message;
+        }
+
         setUploadError(errorMessage);
       }
     } else {
@@ -630,8 +655,15 @@ export default function ConfiguracionUsuariosPage() {
         setUsers([...users, newUser]);
         setIsAddUserDialogOpen(false);
         setUploadError(null);
-      } catch (error: any) {
-        const errorMessage = error.response?.data?.message || "Error al crear el usuario";
+      } catch (error) { 
+        let errorMessage = "Error al crear el usuario";
+
+        if (axios.isAxiosError(error)) {
+          errorMessage = error.response?.data?.message || errorMessage;
+        } else if (error instanceof Error) {
+          errorMessage = error.message;
+        }
+
         setUploadError(errorMessage);
       }
     }
@@ -678,9 +710,13 @@ export default function ConfiguracionUsuariosPage() {
       setIsResultsDialogOpen(true);
       setSelectedFile(null);
       setIsConfirmUploadChecked(false);
-    } catch (error: any) {
+    } catch (error) { 
+      let errorMessage = "Error al procesar el archivo";
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      }
       console.error("Error al procesar el archivo:", error);
-      setUploadError(error.message || "Error al procesar el archivo");
+      setUploadError(errorMessage);
     } finally {
       setIsUploading(false);
     }

@@ -1,18 +1,18 @@
-"use client"
+"use client";
 
-import { useState, useMemo } from "react"
-import { useQuery } from "@tanstack/react-query"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Skeleton } from "@/components/ui/skeleton"
-import { ChevronUp, ChevronDown, Download, Search,FileDown  } from "lucide-react"
-import type { DeliverablesGradesTableProps } from "@/features/reportes/types/deliverables"
-import { exportToCSV } from "@/lib/deliverables"
-import { useEtapasFormativas } from "@/hooks/useEtapasFormativas"
-import { useReporteNotas } from "@/hooks/useReporteNotas"
+import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ChevronUp, ChevronDown, Download, Search,FileDown  } from "lucide-react";
+import type { DeliverablesGradesTableProps } from "@/features/reportes/types/deliverables";
+import { exportToCSV } from "@/lib/deliverables";
+import { useEtapasFormativas } from "@/hooks/useEtapasFormativas";
+import { useReporteNotas } from "@/hooks/useReporteNotas";
 
 
 const TableSkeleton = () => (
@@ -25,13 +25,13 @@ const TableSkeleton = () => (
       </div>
     ))}
   </div>
-)
+);
 
 const getGradeColor = (grade: number | null) => {
-  if (grade === null) return "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400"
-  if (grade >= 11) return "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-  return "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
-}
+  if (grade === null) return "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400";
+  if (grade >= 11) return "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400";
+  return "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400";
+};
 
 
 
@@ -54,13 +54,13 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
 
   // Obtener columnas de entregables
   const deliverables = useMemo(() => {
-    if (!data || data.length === 0) return []
-    return Object.keys(data[0].notasEntregables)
-  }, [data])
+    if (!data || data.length === 0) return [];
+    return Object.keys(data[0].notasEntregables);
+  }, [data]);
 
   // Procesar data
   const processedData = useMemo(() => {
-    if (!data) return { students: [], total: 0 }
+    if (!data) return { students: [], total: 0 };
 
     const flatStudents = data.flatMap((tema) =>
       tema.alumnos.map((alumno) => ({
@@ -70,53 +70,53 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
         student: alumno,
         grades: tema.notasEntregables,
       }))
-    )
+    );
 
-    let filtered = flatStudents
+    let filtered = flatStudents;
     if (search) {
       filtered = filtered.filter(
         (s) =>
           s.student.toLowerCase().includes(search.toLowerCase()) ||
           s.topic.toLowerCase().includes(search.toLowerCase())
-      )
+      );
     }
 
     filtered.sort((a, b) => {
-      const aVal = a[sortBy].toLowerCase()
-      const bVal = b[sortBy].toLowerCase()
-      const comparison = aVal.localeCompare(bVal)
-      return sortDir === "asc" ? comparison : -comparison
-    })
+      const aVal = a[sortBy].toLowerCase();
+      const bVal = b[sortBy].toLowerCase();
+      const comparison = aVal.localeCompare(bVal);
+      return sortDir === "asc" ? comparison : -comparison;
+    });
 
-    const total = filtered.length
-    const startIdx = (page - 1) * pageSize
-    const endIdx = startIdx + pageSize
-    const paginated = filtered.slice(startIdx, endIdx)
+    const total = filtered.length;
+    const startIdx = (page - 1) * pageSize;
+    const endIdx = startIdx + pageSize;
+    const paginated = filtered.slice(startIdx, endIdx);
 
-    return { students: paginated, total }
-  }, [data, search, sortBy, sortDir, page, pageSize])
+    return { students: paginated, total };
+  }, [data, search, sortBy, sortDir, page, pageSize]);
 
 
   const toggleSort = (field: "student" | "topic" | "advisor") => {
     if (sortBy === field) {
-      setSortDir(sortDir === "asc" ? "desc" : "asc")
+      setSortDir(sortDir === "asc" ? "desc" : "asc");
     } else {
-      setSortBy(field)
-      setSortDir("asc")
+      setSortBy(field);
+      setSortDir("asc");
     }
-    setPage(1)
-  }
+    setPage(1);
+  };
 
   const SortIcon = ({ field }: { field: string }) => {
-    if (sortBy !== field) return null
+    if (sortBy !== field) return null;
     return sortDir === "asc" ? (
       <ChevronUp className="inline h-4 w-4 ml-1" />
     ) : (
       <ChevronDown className="inline h-4 w-4 ml-1" />
-    )
-  }
+    );
+  };
 
-  const maxPage = Math.ceil(processedData.total / pageSize)
+  const maxPage = Math.ceil(processedData.total / pageSize);
 
   return (
     <Card className="w-full">
@@ -136,8 +136,8 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
               <Select
                 value={selectedEtapa?.toString()}
                 onValueChange={(value) => {
-                  setSelectedEtapa(parseInt(value))
-                  setPage(1)
+                  setSelectedEtapa(parseInt(value));
+                  setPage(1);
                 }}
               >
                 <SelectTrigger className="w-full">
@@ -165,8 +165,8 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
                 placeholder="Nombre o tema..."
                 value={search}
                 onChange={(e) => {
-                  setSearch(e.target.value)
-                  setPage(1)
+                  setSearch(e.target.value);
+                  setPage(1);
                 }}
                 className="pl-8"
               />
@@ -187,7 +187,7 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
                   })),
                   etapas?.find((e) => e.id === selectedEtapa)?.nombre || "",
                   semesterFilter
-                )
+                );
               }
             }}
           >
@@ -241,14 +241,14 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
                       <TableCell className="sticky left-40 bg-white dark:bg-slate-950 z-10">{row.advisor}</TableCell>
                       <TableCell className="sticky left-72 bg-white dark:bg-slate-950 z-10">{row.student}</TableCell>
                       {deliverables.map((entregableKey) => {
-                        const grade = row.grades[entregableKey]
+                        const grade = row.grades[entregableKey];
                         return (
                           <TableCell key={entregableKey} className="text-center">
                             <span className={`px-2 py-1 rounded font-semibold text-sm ${getGradeColor(grade)}`}>
                               {grade !== null && grade !== undefined ? grade.toFixed(1) : "—"}
                             </span>
                           </TableCell>
-                        )
+                        );
                       })}
                     </TableRow>
                   ))}
@@ -265,8 +265,8 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
               <div className="flex gap-2 items-center">
                 <label className="text-sm font-medium">Mostrar:</label>
                 <Select value={pageSize.toString()} onValueChange={(val) => {
-                  setPageSize(Number(val))
-                  setPage(1)
+                  setPageSize(Number(val));
+                  setPage(1);
                 }}>
                   <SelectTrigger className="w-24 h-9">
                     <SelectValue />
@@ -292,5 +292,5 @@ export default function DeliverablesGradesTable({ semesterFilter }: Deliverables
         )}
       </CardContent>
     </Card>
-  )
+  );
 }

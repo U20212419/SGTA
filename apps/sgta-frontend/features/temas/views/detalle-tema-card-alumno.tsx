@@ -117,7 +117,7 @@ export function DetalleTemaAlumnoView() {
       .catch(() => setLoading(false));
 
     axiosInstance.get(
-      `/temas/TodasSolicitudesPendientes?offset=0&limit=100`
+      "/temas/TodasSolicitudesPendientes?offset=0&limit=100"
     )
       .then((res) => res.data)
       .then((data: Solicitud[]) => {

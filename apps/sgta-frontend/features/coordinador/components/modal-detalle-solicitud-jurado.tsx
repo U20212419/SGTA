@@ -11,6 +11,7 @@ import { X, Loader2 } from "lucide-react";
 import { SolicitudPostulacionJurado, DetalleSolicitanteJurado } from "../types/solicitud-jurado.types";
 import { obtenerDetalleSolicitante, rechazarSolicitudJurado, aprobarSolicitudJurado, asignarJuradoATema } from "../services/solicitud-jurado.service";
 import { toast } from "sonner";
+import axios from "axios";
 
 interface ModalDetalleSolicitudJuradoProps {
   open: boolean;
@@ -92,25 +93,32 @@ export default function ModalDetalleSolicitudJurado({
       onClose();
       // Recargar la página para actualizar la tabla
       window.location.reload();
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error al aprobar solicitud:", error);
-      console.error("Respuesta del servidor:", error.response?.data);
+
+      let mensaje = "No se pudo aprobar la solicitud. Inténtalo nuevamente.";
       
-      const mensaje = error.response?.data?.mensaje || "No se pudo aprobar la solicitud. Inténtalo nuevamente.";
-      const debugInfo = error.response?.data;
-      
-      // Mostrar información de debug si está disponible
-      if (debugInfo) {
-        console.log("Debug Info:", {
-          solicitudId: debugInfo.debug_solicitudId,
-          coordinadorId: debugInfo.debug_coordinadorId,
-          encontrado: debugInfo.debug_encontrado,
-          destinatario: debugInfo.debug_destinatario
-        });
+      if (axios.isAxiosError(error)) {
+        console.error("Respuesta del servidor:", error.response?.data);
+        mensaje = error.response?.data?.mensaje || mensaje;
+        
+        const debugInfo = error.response?.data;
+        
+        // Mostrar información de debug si está disponible
+        if (debugInfo) {
+          console.log("Debug Info:", {
+            solicitudId: debugInfo.debug_solicitudId,
+            coordinadorId: debugInfo.debug_coordinadorId,
+            encontrado: debugInfo.debug_encontrado,
+            destinatario: debugInfo.debug_destinatario
+          });
+        }
+      } else if (error instanceof Error) {
+        mensaje = error.message || mensaje;
       }
       
       toast.error(mensaje);
-    } finally {
+} finally {
       setProcesando(false);
     }
   };
@@ -125,21 +133,28 @@ export default function ModalDetalleSolicitudJurado({
       onClose();
       // Recargar la página para actualizar la tabla
       window.location.reload();
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error al rechazar solicitud:", error);
-      console.error("Respuesta del servidor:", error.response?.data);
+
+      let mensaje = "No se pudo rechazar la solicitud. Inténtalo nuevamente.";
       
-      const mensaje = error.response?.data?.mensaje || "No se pudo rechazar la solicitud. Inténtalo nuevamente.";
-      const debugInfo = error.response?.data;
-      
-      // Mostrar información de debug si está disponible
-      if (debugInfo) {
-        console.log("Debug Info:", {
-          solicitudId: debugInfo.debug_solicitudId,
-          coordinadorId: debugInfo.debug_coordinadorId,
-          encontrado: debugInfo.debug_encontrado,
-          destinatario: debugInfo.debug_destinatario
-        });
+      if (axios.isAxiosError(error)) {
+        console.error("Respuesta del servidor:", error.response?.data);
+        mensaje = error.response?.data?.mensaje || mensaje;
+        
+        const debugInfo = error.response?.data;
+        
+        // Mostrar información de debug si está disponible
+        if (debugInfo) {
+          console.log("Debug Info:", {
+            solicitudId: debugInfo.debug_solicitudId,
+            coordinadorId: debugInfo.debug_coordinadorId,
+            encontrado: debugInfo.debug_encontrado,
+            destinatario: debugInfo.debug_destinatario
+          });
+        }
+      } else if (error instanceof Error) {
+        mensaje = error.message || mensaje;
       }
       
       toast.error(mensaje);
@@ -275,19 +290,19 @@ export default function ModalDetalleSolicitudJurado({
                               key={area.areaId} 
                               className={`rounded-lg p-3 border ${
                                 completaCoincide 
-                                  ? 'bg-green-50 border-green-300' 
-                                  : 'bg-blue-50 border-blue-200'
+                                  ? "bg-green-50 border-green-300" 
+                                  : "bg-blue-50 border-blue-200"
                               }`}
                             >
                               <h4 className={`font-semibold mb-1 ${
-                                soloAreaCoincide ? 'text-green-700' : 'text-blue-900'
+                                soloAreaCoincide ? "text-green-700" : "text-blue-900"
                               }`}>
                                 {area.areaNombre}
                               </h4>
                               {area.subAreas && area.subAreas.length > 0 && (
                                 <div className="ml-3 space-y-1">
                                   <p className={`text-xs font-medium mb-1 ${
-                                    completaCoincide ? 'text-green-700' : 'text-blue-700'
+                                    completaCoincide ? "text-green-700" : "text-blue-700"
                                   }`}>
                                     Sub-áreas:
                                   </p>
@@ -298,7 +313,7 @@ export default function ModalDetalleSolicitudJurado({
                                         <li 
                                           key={subArea.subAreaId}
                                           className={`text-sm ${
-                                            subAreaMatch ? 'text-green-700 font-medium' : 'text-blue-800'
+                                            subAreaMatch ? "text-green-700 font-medium" : "text-blue-800"
                                           }`}
                                         >
                                           {subArea.subAreaNombre}

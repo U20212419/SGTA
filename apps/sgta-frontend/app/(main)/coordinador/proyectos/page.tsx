@@ -70,7 +70,7 @@ const Page = () => {
           return;
         }
         const res = await axiosInstance.get(
-          `/areaConocimiento/listarPorUsuarioSub`
+          "/areaConocimiento/listarPorUsuarioSub"
         );
         if (!res.data) throw new Error("Error loading áreas");
         const data: Array<{ id: number; nombre: string }> = res.data;

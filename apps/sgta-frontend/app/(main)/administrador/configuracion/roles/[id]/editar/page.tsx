@@ -49,7 +49,7 @@ export default function EditarRolPage({ params }: { params: Promise<{ id: string
 
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [actionToConfirm, setActionToConfirm] = useState<{
-    type: 'add' | 'remove';
+    type: "add" | "remove";
     user: Usuario;
   } | null>(null);
 
@@ -193,7 +193,7 @@ export default function EditarRolPage({ params }: { params: Promise<{ id: string
   };
 
   // Función para abrir el modal de confirmación
-  const openConfirmationModal = (type: 'add' | 'remove', user: Usuario) => {
+  const openConfirmationModal = (type: "add" | "remove", user: Usuario) => {
     setActionToConfirm({ type, user });
     setIsConfirmModalOpen(true);
   };
@@ -202,9 +202,9 @@ export default function EditarRolPage({ params }: { params: Promise<{ id: string
   const handleConfirmAction = () => {
     if (!actionToConfirm) return;
 
-    if (actionToConfirm.type === 'add') {
+    if (actionToConfirm.type === "add") {
       handleAddUser(actionToConfirm.user.id);
-    } else if (actionToConfirm.type === 'remove') {
+    } else if (actionToConfirm.type === "remove") {
       handleRemoveUser(actionToConfirm.user.id);
     }
 
@@ -326,7 +326,7 @@ export default function EditarRolPage({ params }: { params: Promise<{ id: string
                         <p className="font-medium">{user.nombres} {user.primerApellido}</p>
                         <p className="text-sm text-gray-500">{user.correoElectronico}</p>
                       </div>
-                      <Button size="sm" variant="outline" onClick={() => openConfirmationModal('add', user)}>
+                      <Button size="sm" variant="outline" onClick={() => openConfirmationModal("add", user)}>
                         Añadir
                       </Button>
                     </div>
@@ -371,7 +371,7 @@ export default function EditarRolPage({ params }: { params: Promise<{ id: string
                                     <Button
                                     variant="ghost"
                                     size="icon"
-                                    onClick={() => openConfirmationModal('remove', user)}
+                                    onClick={() => openConfirmationModal("remove", user)}
                                     >
                                     <Trash2 className="h-4 w-4 text-red-500" />
                                     </Button>
@@ -398,10 +398,10 @@ export default function EditarRolPage({ params }: { params: Promise<{ id: string
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {`Confirmar ${actionToConfirm?.type === 'add' ? 'Asignación' : 'Eliminación'}`}
+              {`Confirmar ${actionToConfirm?.type === "add" ? "Asignación" : "Eliminación"}`}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {actionToConfirm?.type === 'add'
+              {actionToConfirm?.type === "add"
                 ? `¿Estás seguro de que deseas añadir a ${actionToConfirm?.user.nombres} ${actionToConfirm?.user.primerApellido} al rol de ${rol?.nombre}?`
                 : `¿Estás seguro de que deseas quitar a ${actionToConfirm?.user.nombres} ${actionToConfirm?.user.primerApellido} del rol de ${rol?.nombre}?`}
             </AlertDialogDescription>
@@ -413,7 +413,7 @@ export default function EditarRolPage({ params }: { params: Promise<{ id: string
             <AlertDialogAction
               onClick={handleConfirmAction}
               // Cambia el color del botón si la acción es de eliminar
-              className={actionToConfirm?.type === 'remove' ? 'bg-red-600 hover:bg-red-700' : ''}
+              className={actionToConfirm?.type === "remove" ? "bg-red-600 hover:bg-red-700" : ""}
             >
               Confirmar
             </AlertDialogAction>

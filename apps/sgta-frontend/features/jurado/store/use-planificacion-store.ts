@@ -143,7 +143,7 @@ export const usePlanificationStore = create<PlanificacionState>((set, get) => ({
       // 🚨 Si el backend falla (500, timeout, etc.), usamos el fallback local
       console.error("algoritmoDistribucion falló, usando fallback local:", error);
 
-      const libres = bloques.filter((b: any) => !b.expo || b.expo.id == null);
+      const libres = bloques.filter((b) => !b.expo || b.expo.id == null);
       if (libres.length === 0 || temasSinAsignar.length === 0) return;
 
       const nuevosAsignados: Record<string, Tema> = { ...temasAsignados };

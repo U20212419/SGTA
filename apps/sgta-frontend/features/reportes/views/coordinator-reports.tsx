@@ -75,7 +75,7 @@ const DeliverablesGradesTable = dynamic(
       <div className="p-6 text-sm text-gray-500">Cargando tabla de entregables...</div>
     ),
   }
-)
+);
 
 
 export function CoordinatorReports() {
