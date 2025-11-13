@@ -69,6 +69,7 @@ type Tema = {
   coasesores: Coasesor[];
   area?: Area;
   subareas?: Area[];
+  objetivosEspecificos: string;
 };
 
 export function DetalleTemaAlumnoView() {
@@ -183,6 +184,7 @@ export function DetalleTemaAlumnoView() {
     titulo: tema.titulo,
     resumen: tema.resumen,
     objetivos: tema.objetivos,
+    objetivosEspecificos: tema.objetivosEspecificos,
     area: {
       id: tema.area?.id || tema.subareas?.[0]?.id || 0,
       nombre: tema.area?.nombre || tema.subareas?.[0]?.nombre || "",
@@ -317,12 +319,19 @@ export function DetalleTemaAlumnoView() {
                     </div>
                     <div className="text-gray-700 text-sm">{tema.resumen}</div>
                   </div>
+                  <div className="mb-4">
+                    <div className="font-semibold flex items-center gap-2 mb-1 text-gray-800">
+                      <Target className="w-4 h-4" />
+                      Objetivos generales del proyecto
+                    </div>
+                    <div className="text-gray-700 text-sm">{tema.objetivos}</div>
+                  </div>
                   <div>
                     <div className="font-semibold flex items-center gap-2 mb-1 text-gray-800">
                       <Target className="w-4 h-4" />
-                      Objetivos del proyecto
+                      Objetivos específicos del proyecto
                     </div>
-                    <div className="text-gray-700 text-sm">{tema.objetivos}</div>
+                    <div className="text-gray-700 text-sm">{tema.objetivosEspecificos}</div>
                   </div>
                 </div>
               </>
