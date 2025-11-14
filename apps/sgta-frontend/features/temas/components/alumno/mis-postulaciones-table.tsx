@@ -269,10 +269,9 @@ export function PostulacionesTable() {
               onClick={async () => {
                 if (!temaAEliminar) return;
                 try {
-                  const res = await axiosInstance.post(
+                  await axiosInstance.post(
                     `/temas/eliminarPostulacionTemaLibre?temaId=${temaAEliminar.id}`
                   );
-                  if (!res.data) throw new Error("Error al eliminar la postulación");
                   toast.success("Postulación eliminada exitosamente", {
                     position: "bottom-right",
                   });
