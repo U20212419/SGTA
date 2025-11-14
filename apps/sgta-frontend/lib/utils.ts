@@ -12,3 +12,10 @@ export function titleCase(s: string) {
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 }
+
+export function cleanErrorMessage(raw: any) {
+  if (typeof raw !== "string") return String(raw ?? "Error desconocido");
+  const quoted = raw.match(/"([^"]+)"/);
+  if (quoted) return quoted[1].trim();
+  return raw.replace(/^\d+\s+\w+\s*/, "").replace(/^"|"$/g, "").trim();
+}

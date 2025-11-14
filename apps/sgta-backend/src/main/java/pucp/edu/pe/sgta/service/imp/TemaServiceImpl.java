@@ -2762,6 +2762,11 @@ public class TemaServiceImpl implements TemaService {
 
 	@Transactional
 	public void postularTemaLibre(Integer temaId, String tesistaId, String comentario) {
+		Tema tema = temaRepository.findById(temaId)
+					.orElseThrow(() -> new EntityNotFoundException("Tema no encontrado: " + temaId));
+		if (tema.getFechaLimite() != null && tema.getFechaLimite().toLocalDate().isBefore(LocalDate.now())) {
+			throw new RuntimeException("La fecha límite para postular al tema ha expirado.");
+		}
 		try {
 			UsuarioDto usuarioDto = usuarioService.findByCognitoId(tesistaId);
 

@@ -52,14 +52,10 @@ export async function buscarUsuarioPorToken() {
 
 export async function rechazarPostulacionDeAlumno(tema: TemaDto) {
   try {
-    const response = await axiosInstance.put(
+    await axiosInstance.put(
       "/temas/rechazarPostulacionAlumnoTemaLibre",
       tema
     );
-
-    if (!response.data) {
-      throw new Error("Error al rechazar la postulación.");
-    }
 
     console.log("Postulación rechazada correctamente");
   } catch (error) {
