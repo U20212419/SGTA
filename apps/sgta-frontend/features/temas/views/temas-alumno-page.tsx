@@ -114,11 +114,11 @@ const MisTemasPage = () => {
         <TabsList>
           <TabsTrigger value="inscrito" className="cursor-pointer">Inscrito</TabsTrigger>
           <TabsTrigger value="postulaciones" className="cursor-pointer">Postulaciones</TabsTrigger>
-          <TabsTrigger value="propuestas" className="cursor-pointer">Propuestas</TabsTrigger>
+          {/*<TabsTrigger value="propuestas" className="cursor-pointer">Propuestas</TabsTrigger>*/}
         </TabsList>
 
         <TabsContent value="inscrito">
-          <Card>
+          <Card className="mb-4">
             <CardHeader>
               <CardTitle>Tema Inscrito</CardTitle>
               <CardDescription>
@@ -127,6 +127,25 @@ const MisTemasPage = () => {
             </CardHeader>
             <CardContent>
               <TemaCard />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <div className="flex justify-between items-center">
+                <div className="block">
+                <CardTitle>Mis Propuestas</CardTitle>
+                <CardDescription>Temas que has propuesto</CardDescription>
+                </div>
+                <Link href="/alumno/temas/postulaciones-de-asesores">
+                  <Button variant="outline" >
+                    <CheckSquare/>
+                    Ver postulaciones
+                  </Button>
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <PropuestasTable />
             </CardContent>
           </Card>
         </TabsContent>
