@@ -7,6 +7,7 @@ import {
   SolicitudCeseTemaResumen,
 } from "../types/cese-tema/entidades";
 import { PageResponse } from "@/features/configuracion/services/etapa-formativa-ciclo";
+import { AreaTematica, SubAreaTematica, SubAreaTematicaRequest } from "../types/perfil/entidades";
 
 export async function getDetalleSolicitudCeseTema(
   idSolicitud: number,
@@ -32,11 +33,74 @@ export async function getDetalleSolicitudCeseTema(
   }
 }
 
+export async function getAreasConocimientoAsociadosRol(
+  rol: string
+): Promise<AreaTematica[]> {
+  console.log(rol);
+  try {
+    const response = await axiosInstance.get(
+      "/areaConocimiento/listarAsociadosRol",
+      {
+        params: {
+          rolename: rol
+        },
+      },
+    );
+    return response.data;
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
+      console.error(
+        "Error al obtener las áreas temáticas asociadas al rol:",
+        error.message,
+      );
+    } else {
+      console.error("Error inesperado al obtener los resúmenes:", error);
+    }
+    throw error;
+  }
+}
+
+
+export async function getSubAreasConocimientoAsociadosRol(
+  rol: string,
+  areaTematicaId: number = 0
+): Promise<SubAreaTematica[]> {
+  try {
+    const response = await axiosInstance.get(
+      "/subAreaConocimiento/listarAsociadosRolAreaTematica",
+      {
+        params: {
+          areaTematicaId,
+          rolename: rol
+        },
+      },
+    );
+    const subAreas: SubAreaTematica[] = response.data.map((item: SubAreaTematicaRequest) => ({
+      id: item.idTema,
+      nombre: item.nombre,
+      areaTematicaId: item.areaTematica?.idArea ?? null
+    }));
+    return subAreas;
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
+      console.error(
+        "Error al obtener las áreas temáticas asociadas al rol:",
+        error.message,
+      );
+    } else {
+      console.error("Error inesperado al obtener los resúmenes:", error);
+    }
+    throw error;
+  }
+}
+
 export async function getResumenesSolicitudCeseTema(
   rol: string,
   status: string,
   criterioBusqueda: string = "",
   esCicloVigente: boolean = true,
+  areaConocimientoId: number = 0,
+  subAreaConocimientoId: number = 0,
   page: number = 0,
   size: number = 10
 ): Promise<PageResponse<SolicitudCeseTemaResumen>> {
@@ -49,12 +113,13 @@ export async function getResumenesSolicitudCeseTema(
           estadoSolicitud: status,
           criterioBusqueda,
           esCicloVigente,
+          areaConocimientoId,
+          subAreaConocimientoId,
           page,
           size
         },
       },
     );
-    console.log(response.data);
     return response.data;
   } catch (error: unknown) {
     if (axios.isAxiosError(error)) {

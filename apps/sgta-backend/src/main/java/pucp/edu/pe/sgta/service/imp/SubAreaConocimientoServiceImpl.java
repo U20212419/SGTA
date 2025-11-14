@@ -245,4 +245,20 @@ public class SubAreaConocimientoServiceImpl implements SubAreaConocimientoServic
 			.collect(Collectors.toList());
     }
 
+	@Override
+    public List<InfoSubAreaConocimientoDto> listarTodosCarreraUsuarioComiteCoordinadorAsociadosTemaAlumnoAsesorPorUusarioRol(Integer usuarioId, Integer areaConocimientoId, String rolename) {
+        List<Object[]> rows = subAreaConocimientoRepository.listarTodosCarreraUsuarioComiteCoordinadorAsociadosTemaAlumnoAsesorPorUsuarioRol(usuarioId, areaConocimientoId, rolename);
+		List<InfoSubAreaConocimientoDto> result = new ArrayList<>(rows.size());
+		for (Object[] row : rows) {
+			InfoAreaConocimientoDto areaTematica = new InfoAreaConocimientoDto();
+			areaTematica.setIdArea(((Number) row[2]).intValue());
+			InfoSubAreaConocimientoDto dto = new InfoSubAreaConocimientoDto();
+			dto.setIdTema(((Number) row[0]).intValue());
+			dto.setNombre((String) row[1]);
+			dto.setAreaTematica(areaTematica);
+			result.add(dto);
+		}
+		return result;
+    }
+
 }

@@ -5,6 +5,7 @@ import lombok.Setter;
 import pucp.edu.pe.sgta.util.Utils;
 
 import java.time.Instant;
+import java.util.Arrays;
 
 @Getter
 @Setter
@@ -21,6 +22,7 @@ public class SolicitudCeseTemaResumenDto {
     String correoSolicitante;
     String nombreAsesorActual;
     String temaCodigo;
+    String[] subareasTematicas;
     Integer cantidadElementos;
 
 
@@ -45,6 +47,7 @@ public class SolicitudCeseTemaResumenDto {
 
         dto.estadoAccion = (String) result[10];
         dto.temaCodigo = (String) result[11];
+        dto.subareasTematicas = (String[]) result[12];
         dto.cantidadElementos = (Integer) result[13];
         return dto;
     }

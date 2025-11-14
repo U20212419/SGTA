@@ -1507,6 +1507,122 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql STABLE;
 
+
+CREATE OR REPLACE FUNCTION listar_areas_conocimiento_temas_usuario_asociados(
+    p_usuario_id INTEGER,
+	p_rolename TEXT DEFAULT ''
+)
+RETURNS TABLE (
+    area_conocimiento_id INTEGER,
+    nombre TEXT
+)
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        ar.area_conocimiento_id,
+        ar.nombre::TEXT
+    FROM
+        area_conocimiento ar
+    WHERE
+		((p_rolename IN ('alumno', 'asesor')
+		AND
+		  (
+		    EXISTS (
+                SELECT 1
+                FROM usuario_tema ut
+                JOIN sub_area_conocimiento_tema sat
+                    ON sat.tema_id = ut.tema_id
+                JOIN sub_area_conocimiento sac
+                    ON sac.sub_area_conocimiento_id = sat.sub_area_conocimiento_id
+                WHERE
+                    ut.usuario_id = p_usuario_id
+                    AND ut.asignado = TRUE
+                    AND sac.area_conocimiento_id = ar.area_conocimiento_id
+            )
+		  )
+		)
+		OR
+		((p_rolename IN ('coordinador', 'comite')
+		  AND
+		    (
+		      EXISTS (
+                SELECT 1
+                FROM usuario_carrera uscarr
+                WHERE
+                    uscarr.carrera_id = ar.carrera_id
+					AND uscarr.activo = TRUE
+              )
+			)
+		))
+	    )
+		
+    ORDER BY ar.nombre;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+
+CREATE OR REPLACE FUNCTION listar_sub_areas_conocimiento_temas_usuario_asociados(
+    p_usuario_id INTEGER,
+	p_area_conocimiento_id INTEGER DEFAULT 0,
+	p_rolename TEXT DEFAULT ''
+)
+RETURNS TABLE (
+    sub_area_conocimiento_id INTEGER,
+    nombre_sub_area_conocimiento TEXT,
+	area_conocimiento_id INTEGER
+)
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        subar.sub_area_conocimiento_id,
+        subar.nombre::TEXT AS nombre_sub_area_conocimiento,
+		areaconoc.area_conocimiento_id
+    FROM
+        sub_area_conocimiento subar
+	JOIN
+		area_conocimiento areaconoc
+	ON areaconoc.area_conocimiento_id = subar.area_conocimiento_id
+    WHERE
+		((p_area_conocimiento_id = 0) OR (p_area_conocimiento_id <> 0 AND subar.area_conocimiento_id = p_area_conocimiento_id))
+		AND
+		((p_rolename IN ('alumno', 'asesor')
+		AND
+		  (
+		    EXISTS (
+                SELECT 1
+                FROM usuario_tema ut
+                JOIN sub_area_conocimiento_tema sat ON sat.tema_id = ut.tema_id
+                WHERE
+                    ut.usuario_id = p_usuario_id
+                    AND ut.asignado = TRUE
+                    AND sat.sub_area_conocimiento_id = subar.sub_area_conocimiento_id
+            )
+		  )
+		)
+		OR
+		((p_rolename IN ('coordinador', 'comite')
+		  AND
+		    (
+		      EXISTS (
+                SELECT 1
+				FROM usuario_carrera uscarr
+                JOIN area_conocimiento ar ON ar.carrera_id = uscarr.carrera_id
+				JOIN sub_area_conocimiento_tema sat ON sat.sub_area_conocimiento_id = subar.sub_area_conocimiento_id
+				WHERE
+                    subar.sub_area_conocimiento_id = sat.sub_area_conocimiento_id
+					AND uscarr.activo = TRUE
+              )
+			)
+		))
+	    )
+		
+    ORDER BY subar.nombre;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+
 CREATE OR REPLACE FUNCTION listar_enlaces_usuario(p_usuario_id INTEGER)
 RETURNS TABLE (
     enlace_usuario_id INTEGER,

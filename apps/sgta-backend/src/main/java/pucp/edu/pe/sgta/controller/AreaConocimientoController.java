@@ -6,9 +6,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import pucp.edu.pe.sgta.dto.AreaConocimientoDto;
+import pucp.edu.pe.sgta.dto.UsuarioDto;
 import pucp.edu.pe.sgta.dto.asesores.InfoAreaConocimientoDto;
 import pucp.edu.pe.sgta.service.inter.AreaConocimientoService;
 import pucp.edu.pe.sgta.service.inter.JwtService;
+import pucp.edu.pe.sgta.service.inter.UsuarioService;
 import jakarta.servlet.http.HttpServletRequest;
 
 import java.util.List;
@@ -20,6 +22,9 @@ public class AreaConocimientoController {
 
     @Autowired
     AreaConocimientoService areaConocimientoService;
+    
+    @Autowired
+    UsuarioService usuarioService;
 
     @Autowired
     private JwtService jwtService;
@@ -76,6 +81,7 @@ public class AreaConocimientoController {
             @RequestParam(name = "usuarioId") Integer usuarioId) {
         return areaConocimientoService.listarPorCarrerasUsuarioParaPerfil(usuarioId);
     }
+    
 
     @GetMapping("/listarPorIdExpo/{idExpo}")
     public List<AreaConocimientoDto> listarPorIdExpo(@PathVariable Integer idExpo) {
@@ -87,4 +93,22 @@ public class AreaConocimientoController {
         return areaConocimientoService.getAllByTemaId(temaId);
     }
 
+    @GetMapping("/listarAsociadosRol") //listado de todas las areas de la carrrera para el coordinador y comite y asociados a temas para alumnos y asesores
+    public List<InfoAreaConocimientoDto> listarPorCarrerasUsuarioParaPerfil(
+        @RequestParam(name = "rolename") String rolename,
+        HttpServletRequest request) {
+        String cognitoId = jwtService.extractSubFromRequest(request);
+        if (cognitoId == null){
+			throw new ResponseStatusException(
+				HttpStatus.UNAUTHORIZED,
+				"No autorizado para listar solicitudes de cambio de tema pendientes");
+		}
+		UsuarioDto user = usuarioService.findByCognitoId(cognitoId);
+		if (user == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + cognitoId);
+        }
+        return areaConocimientoService.listarTodosCarreraUsuarioComiteCoordinadorAsociadosTemaAlumnoAsesorPorUsuarioRol(user.getId(), rolename);
+    }
 }

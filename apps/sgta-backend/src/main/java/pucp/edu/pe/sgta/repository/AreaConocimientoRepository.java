@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import pucp.edu.pe.sgta.dto.asesores.InfoAreaConocimientoDto;
 import pucp.edu.pe.sgta.model.AreaConocimiento;
 
 public interface AreaConocimientoRepository extends JpaRepository<AreaConocimiento, Integer> {
@@ -26,4 +27,7 @@ public interface AreaConocimientoRepository extends JpaRepository<AreaConocimien
     List<Object[]> listarParaPerfilPorUsuarioId(@Param("usuarioId") Integer usuarioId);
 
     List<AreaConocimiento> findAllByCarreraIdAndActivoTrueOrderByNombreAsc(Integer idCarrera);
+
+    @Query(value = "select * from listar_areas_conocimiento_temas_usuario_asociados(:idUsuario, :rolename)", nativeQuery = true)
+    List<InfoAreaConocimientoDto> listarTodosCarreraUsuarioComiteCoordinadorAsociadosTemaAlumnoAsesorPorUusarioRol(Integer idUsuario, String rolename);
 }

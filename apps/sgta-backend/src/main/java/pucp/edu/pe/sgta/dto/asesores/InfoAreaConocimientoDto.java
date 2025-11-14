@@ -9,6 +9,13 @@ public class InfoAreaConocimientoDto {
     private Integer idArea;
     private String nombre;
 
+    public InfoAreaConocimientoDto(){};
+    
+    public InfoAreaConocimientoDto(Integer idArea, String nombre){
+        this.idArea = idArea;
+        this.nombre = nombre;
+    }
+
     public static InfoAreaConocimientoDto fromQuery(Object[] result){
         InfoAreaConocimientoDto dto = new InfoAreaConocimientoDto();
         dto.idArea = (Integer) result[0];
