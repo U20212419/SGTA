@@ -11,6 +11,7 @@ export interface SolicitudCeseTemaResumen {
   nombreSolicitante: string;
   correoSolicitante: string;
   nombreAsesorActual: string;
+  subareasTematicas: string[];
 }
 
 export interface DetalleSolicitudCeseTema {

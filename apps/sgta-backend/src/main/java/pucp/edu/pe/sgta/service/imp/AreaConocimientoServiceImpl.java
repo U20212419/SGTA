@@ -227,5 +227,11 @@ public class AreaConocimientoServiceImpl implements AreaConocimientoService {
                 .toList();
     }
 
+    @Override
+    public List<InfoAreaConocimientoDto> listarTodosCarreraUsuarioComiteCoordinadorAsociadosTemaAlumnoAsesorPorUsuarioRol(Integer usuarioId, String rolename) {
+        return areaConocimientoRepository.listarTodosCarreraUsuarioComiteCoordinadorAsociadosTemaAlumnoAsesorPorUusarioRol(usuarioId, rolename);
+    }
+
+    
 
 }

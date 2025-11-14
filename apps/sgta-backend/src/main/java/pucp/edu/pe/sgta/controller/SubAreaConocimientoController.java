@@ -5,10 +5,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import pucp.edu.pe.sgta.dto.SubAreaConocimientoDto;
+import pucp.edu.pe.sgta.dto.UsuarioDto;
+import pucp.edu.pe.sgta.dto.asesores.InfoAreaConocimientoDto;
 import pucp.edu.pe.sgta.dto.asesores.InfoSubAreaConocimientoDto;
 import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.SubAreaConocimientoService;
-
+import pucp.edu.pe.sgta.service.inter.UsuarioService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 
@@ -16,6 +18,9 @@ import java.util.List;
 @RequestMapping("/api/subAreaConocimiento")
 public class SubAreaConocimientoController {
 
+    @Autowired
+    UsuarioService usuarioService;
+    
     @Autowired
     SubAreaConocimientoService subAreaConocimientoService;
 
@@ -73,6 +78,26 @@ public class SubAreaConocimientoController {
         } catch (RuntimeException e) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
         }
+    }
+
+    @GetMapping("/listarAsociadosRolAreaTematica") //listado de todas las areas de la carrrera para el coordinador y comite y asociados a temas para alumnos y asesores
+    public List<InfoSubAreaConocimientoDto> listarAsociadosRolAreaTematica(
+        @RequestParam(name = "areaTematicaId") Integer areaTematicaId,    
+        @RequestParam(name = "rolename") String rolename,
+        HttpServletRequest request) {
+        String cognitoId = jwtService.extractSubFromRequest(request);
+        if (cognitoId == null){
+			throw new ResponseStatusException(
+				HttpStatus.UNAUTHORIZED,
+				"No autorizado para listar solicitudes de cambio de tema pendientes");
+		}
+		UsuarioDto user = usuarioService.findByCognitoId(cognitoId);
+		if (user == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + cognitoId);
+        }
+        return subAreaConocimientoService.listarTodosCarreraUsuarioComiteCoordinadorAsociadosTemaAlumnoAsesorPorUusarioRol(user.getId(), areaTematicaId, rolename);
     }
 
 }

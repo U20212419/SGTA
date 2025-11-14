@@ -24,6 +24,19 @@ export interface AreaTematica {
   nombre: string;
 }
 
+
+export interface SubAreaTematicaRequest {
+  idTema: number;
+  nombre: string;
+  areaTematica: AreaTematica;
+}
+
+export interface SubAreaTematica {
+  id: number;
+  nombre: string;
+  areaTematicaId: number;
+}
+
 export interface TemaInteres {
   idTema: number;
   nombre: string;

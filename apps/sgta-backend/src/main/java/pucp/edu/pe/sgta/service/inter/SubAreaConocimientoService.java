@@ -29,4 +29,6 @@ public interface SubAreaConocimientoService {
 	List<InfoSubAreaConocimientoDto> listarPorCarrerasUsuarioParaPerfil(Integer idUsuario);
 
 	List<SubAreaConocimientoDto> findAllByIds(Collection<Integer> ids);
+
+	List<InfoSubAreaConocimientoDto> listarTodosCarreraUsuarioComiteCoordinadorAsociadosTemaAlumnoAsesorPorUusarioRol(Integer usuarioId, Integer areaConocimientoId, String rolename);
 }
