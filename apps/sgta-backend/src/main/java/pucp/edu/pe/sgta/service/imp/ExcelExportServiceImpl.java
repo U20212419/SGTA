@@ -881,6 +881,19 @@ public class ExcelExportServiceImpl implements IExcelExportService {
                                     CellStyle headerStyle, CellStyle titleStyle,
                                     CellStyle dataStyle, CellStyle dateStyle) {
         List<ReporteJuradoDTO> data = reportService.getReporteJurados(cognitoSub, ciclo);
+        
+        // Eliminar duplicados basados en temaId + nombreJurado
+        List<ReporteJuradoDTO> uniqueData = data.stream()
+            .collect(java.util.stream.Collectors.toMap(
+                dto -> dto.getTemaId() + "-" + dto.getNombreJurado(),
+                dto -> dto,
+                (existing, replacement) -> existing // Mantener el primero en caso de duplicados
+            ))
+            .values()
+            .stream()
+            .sorted(java.util.Comparator.comparing(ReporteJuradoDTO::getTemaId))
+            .collect(java.util.stream.Collectors.toList());
+        
         XSSFSheet sheet = workbook.createSheet(ciclo + " - Jurados");
         int rowNum = 0;
 
@@ -902,8 +915,8 @@ public class ExcelExportServiceImpl implements IExcelExportService {
             sheet.setColumnWidth(i, 5000);
         }
 
-        // Datos
-        for (ReporteJuradoDTO dto : data) {
+        // Datos (usando la lista sin duplicados)
+        for (ReporteJuradoDTO dto : uniqueData) {
             Row row = sheet.createRow(rowNum++);
             int col = 0;
             setCellValue(row, col++, dto.getTemaId(), dataStyle);
