@@ -22,6 +22,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import axiosInstance from "@/lib/axios/axios-instance";
+import { cleanErrorMessage } from "@/lib/utils";
 import { Eye, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Toaster, toast } from "sonner";
@@ -375,6 +376,13 @@ export function PropuestasTable({
                     return;
                   }
 
+                  if (selected.fechaLimite && new Date(selected.fechaLimite) < new Date()) {
+                    toast.error("La fecha límite para postular a este tema ha expirado", {
+                      position: "bottom-right",
+                    });
+                    return;
+                  }
+
                   try {
                     const { idToken } = useAuthStore.getState();
                     if (!idToken || !selected) {
@@ -394,9 +402,13 @@ export function PropuestasTable({
                     setOpenPostularDialog(false);
                     setSelected(null);
                     setComentario("");
-                  } catch (error) {
+                  } catch (error: any) {
                     console.error("Error en la postulación:", error);
-                    toast.error("Ya has postulado a un tema.", {
+                    /*toast.error("Ya has postulado a un tema.", {
+                      position: "bottom-right",
+                    });*/
+                    const message = error.response?.data?.message || "Error al enviar la postulación";
+                    toast.error(cleanErrorMessage(message), {
                       position: "bottom-right",
                     });
                   }

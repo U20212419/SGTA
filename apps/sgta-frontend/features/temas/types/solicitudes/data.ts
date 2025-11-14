@@ -155,6 +155,15 @@ export async function listarSolicitudesCambioTemasPorEstadoCriterioBusqueda(
   return data;
 }
 
+// Get tamaño
+export async function lenTemasPorCarrera(
+  carreraId: number,
+  estado: EstadoTemaNombre,
+): Promise<number> {
+  const temas = await listarTemasPorCarrera(carreraId, estado, 2000, 0); // TODO: Debe traer un number
+  return temas.length;
+}
+
 
 /**
  * Obtener temas similares a un tema dado

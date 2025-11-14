@@ -5,6 +5,7 @@ export interface Tema {
   titulo: string;
   resumen: string;
   objetivos: string;
+  objetivosEspecificos: string;
   metodologia: string;
   portafolioUrl: string;
   activo: boolean;

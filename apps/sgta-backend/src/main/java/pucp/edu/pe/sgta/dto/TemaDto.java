@@ -36,6 +36,8 @@ public class TemaDto {
 
     private String objetivos;
 
+    private String objetivosEspecificos;
+
     private String metodologia;
 
     private String requisitos;

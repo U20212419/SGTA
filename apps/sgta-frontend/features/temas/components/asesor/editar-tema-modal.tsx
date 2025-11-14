@@ -114,6 +114,7 @@ const EditarTemaDialog: React.FC<EditarTemaDialogProps> = ({
     tesistas?: string;
     fechaLimite?: string;
     area?: string;
+    objetivosEspecificos?: string;
   }>({});
 
   const [coasesoresDisponibles, setCoasesoresDisponibles] = useState<
@@ -360,7 +361,10 @@ const EditarTemaDialog: React.FC<EditarTemaDialogProps> = ({
       nuevosErrores.resumen = "Debe ingresar la descripción del tema.";
     }
     if (!temaData.objetivos || temaData.objetivos.trim() === "") {
-      nuevosErrores.objetivos = "Debe ingresar los objetivos del tema.";
+      nuevosErrores.objetivos = "Debe ingresar los objetivos generales del tema.";
+    }
+    if (!temaData.objetivosEspecificos || temaData.objetivosEspecificos.trim() === "") {
+      nuevosErrores.objetivosEspecificos = "Debe ingresar los objetivos específicos del tema.";
     }
     if (!temaData.subareas || temaData.subareas.length === 0) {
       nuevosErrores.subareas = "Debe seleccionar al menos una subárea.";
@@ -483,17 +487,32 @@ const EditarTemaDialog: React.FC<EditarTemaDialogProps> = ({
                 )}
               </div>
 
-              {/* Objetivos */}
+              {/* Objetivos generales*/}
               <div className="space-y-2">
-                <Label>Objetivos</Label>
+                <Label>Objetivos Generales</Label>
                 <Textarea
-                  placeholder="Describa los objetivos del tema de tesis"
+                  placeholder="Describa los objetivos generales del tema de tesis"
                   value={temaData.objetivos}
                   onChange={(e) => handleChange("objetivos", e.target.value)}
                 />
                 {errores.objetivos && (
                   <p className="text-red-500 text-xs mt-1">
                     {errores.objetivos}
+                  </p>
+                )}
+              </div>
+
+              {/* Objetivos específicos*/}
+              <div className="space-y-2">
+                <Label>Objetivos Específicos</Label>
+                <Textarea
+                  placeholder="Describa los objetivos específicos del tema de tesis"
+                  value={temaData.objetivosEspecificos}
+                  onChange={(e) => handleChange("objetivosEspecificos", e.target.value)}
+                />
+                {errores.objetivosEspecificos && (
+                  <p className="text-red-500 text-xs mt-1">
+                    {errores.objetivosEspecificos}
                   </p>
                 )}
               </div>
@@ -699,6 +718,7 @@ const mapTemaCreate = (tema: Tema, carrera: Carrera, asesor: Coasesor) => {
         : []),
     ],
     requisitos: tema.requisitos,
+    objetivosEspecificos: tema.objetivosEspecificos,
   } as TemaCreateLibre;
 };
 

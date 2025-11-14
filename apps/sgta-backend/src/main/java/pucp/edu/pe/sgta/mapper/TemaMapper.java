@@ -14,6 +14,7 @@ public class TemaMapper {
         dto.setCodigo(tema.getCodigo());
         dto.setResumen(tema.getResumen());
         dto.setObjetivos(tema.getObjetivos());
+        dto.setObjetivosEspecificos(tema.getObjetivosEspecificos());
         dto.setMetodologia(tema.getMetodologia());
         dto.setFechaCreacion(tema.getFechaCreacion());
         dto.setFechaLimite(tema.getFechaLimite());
@@ -42,6 +43,7 @@ public class TemaMapper {
         tema.setCodigo(dto.getCodigo());
         tema.setResumen(dto.getResumen());
         tema.setObjetivos(dto.getObjetivos());
+        tema.setObjetivosEspecificos(dto.getObjetivosEspecificos());
         
         // ----- AÑADE ESTA LÍNEA (MAPEo Principal) -----
         tema.setEtapaProyecto(dto.getEtapaProyecto());
