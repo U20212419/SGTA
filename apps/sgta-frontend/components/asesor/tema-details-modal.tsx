@@ -204,12 +204,22 @@ export const TemaDetailsDialog: React.FC<TemaDetailsDialogProps> = ({
                 )}
               </div>
 
-              {/* Objetivos */}
+              {/* Objetivos generales*/}
               {tema.objetivos && tema.objetivos.trim() !== "" && (
                 <div>
-                  <p className="text-sm font-medium">Objetivos</p>
+                  <p className="text-sm font-medium">Objetivos Generales</p>
                   <p className="bg-muted p-2 rounded-md whitespace-pre-line">
                     {tema.objetivos}
+                  </p>
+                </div>
+              )}
+
+              {/* Objetivos especificos*/}
+              {tema.objetivosEspecificos && tema.objetivosEspecificos.trim() !== "" && (
+                <div>
+                  <p className="text-sm font-medium">Objetivos Específicos</p>
+                  <p className="bg-muted p-2 rounded-md whitespace-pre-line">
+                    {tema.objetivosEspecificos}
                   </p>
                 </div>
               )}

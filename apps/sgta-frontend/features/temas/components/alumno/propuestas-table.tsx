@@ -19,8 +19,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
-  DialogTrigger,
+  DialogTitle
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -347,159 +346,20 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
                           : "Preinscrito"}
                     </Badge>
                   </TableCell>
+
+                  {/* Botones de acción */}
                   <TableCell className="text-right">
-                    <Dialog open={openDialog} onOpenChange={setOpenDialog}>
-                      <DialogTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => {
-                            setSelectedPropuesta(p);
-                            setOpenDialog(true); // abrir el modal
-                          }}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent className="w-[90vw] max-w-3xl sm:max-w-3xl">
-                        <DialogHeader>
-                          <DialogTitle>Detalles de la Propuesta</DialogTitle>
-                          <DialogDescription>
-                            Información completa sobre la propuesta
-                          </DialogDescription>
-                        </DialogHeader>
-
-                        {selectedPropuesta && (
-                          <div className="space-y-6 py-4">
-                            {/* Título y área */}
-                            <div className="space-y-1">
-                              <Label>Título</Label>
-                              <p>{selectedPropuesta.titulo}</p>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                              <div className="space-y-1">
-                                <Label>Área</Label>
-                                <p>{Array.isArray(selectedPropuesta.subareas) && selectedPropuesta.subareas.length > 0
-                                  ? selectedPropuesta.subareas.map((s: SubAreaConocimiento) => s.nombre).join(", ")
-                                  : "—"}</p>
-                              </div>
-                              {selectedPropuesta.fechaLimite && (
-                                <div className="space-y-1">
-                                  <Label>Fecha Límite</Label>
-                                  <p>
-                                    {new Date(
-                                      selectedPropuesta.fechaLimite
-                                    ).toLocaleDateString()}
-                                  </p>
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Tipo y postulaciones */}
-                            <div className="grid grid-cols-2 gap-4">
-                              <div className="space-y-1">
-                                <Label>Tipo</Label>
-                                <Badge
-                                  variant="outline"
-                                  className={
-                                    selectedPropuesta.tipo === "directa"
-                                      ? "bg-purple-100 text-purple-800"
-                                      : "bg-green-100 text-green-800"
-                                  }
-                                >
-                                  {selectedPropuesta.tipo === "directa"
-                                    ? "Directa"
-                                    : "General"}
-                                </Badge>
-                              </div>
-                              <div className="space-y-1">
-                                <Label>Postulaciones</Label>
-                                <p>{selectedPropuesta.cantPostulaciones}</p>
-                              </div>
-                            </div>
-
-                            {/* Cotesistas invitados pendientes */}
-                            {selectedPropuesta.tesistas.filter((t) => !t.creador).length > 0 && (
-                              <div className="space-y-2">
-                                <Label>Cotesistas</Label>
-                                {selectedPropuesta.tesistas
-                                  .filter((t) => !t.creador)
-                                  .map((t, i) => (
-                                    <div
-                                      key={i}
-                                      className="p-3 bg-gray-50 rounded-md border flex justify-between items-center"
-                                    >
-                                      <span>
-                                        {t.nombres} {t.primerApellido}
-                                      </span>
-                                      {t.rol === "Alumno" && t.rechazado === true && (
-                                        <Badge className="bg-red-100 text-red-800">Rechazado</Badge>
-                                      )}
-                                      {t.rol === "Tesista" && t.rechazado === false && t.asignado === false &&(
-                                        <Badge className="bg-green-100 text-green-800">Aceptado</Badge>
-                                      )}
-                                      {t.rol === "Alumno" && t.rechazado === false && t.asignado === false &&(
-                                        <Badge className="bg-yellow-100 text-yellow-800">Pendiente</Badge>
-                                      )}
-                                    </div>
-                                  ))}
-                              </div>
-                            )}
-                            {(() => {
-                              const cp = selectedPropuesta!;
-                              const visibles = cp.tipo === "preinscrito"
-                                ? cp.coasesores.filter(c => c.asignado === true)
-                                : cp.coasesores.filter(c => c.rechazado !== true);
-                              return visibles.length > 0 ? (
-                                <div className="space-y-2">
-                                  <Label>Asesor(es) Propuesto(s)</Label>
-                                  {visibles.map(c => (
-                                    <p key={c.id}>
-                                      {c.nombres} {c.primerApellido}
-                                    </p>
-                                  ))}
-                                </div>
-                              ) : null;
-                            })()}
-
-                            <Separator />
-
-                            <div className="space-y-2">
-                              <Label>Resumen</Label>
-                              <div className="p-3 bg-gray-50 rounded-md border">
-                                <p>{selectedPropuesta.resumen}</p>
-                              </div>
-                            </div>
-                            <div className="space-y-2">
-                              <Label>Objetivos Generales</Label>
-                              <div className="p-3 bg-gray-50 rounded-md border">
-                                <p>{selectedPropuesta.objetivos}</p>
-                              </div>
-                            </div>
-                            <div className="space-y-2">
-                              <Label>Objetivos Específicos</Label>
-                              <div className="p-3 bg-gray-50 rounded-md border">
-                                <p>{selectedPropuesta.objetivosEspecificos}</p>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                        <DialogFooter>
-                          <Button
-                            variant="outline"
-                            onClick={() => {
-                              setOpenDialog(false);        
-                              setTimeout(() => setSelectedPropuesta(null), 200); 
-                            }}
-                          >
-                            Cerrar
-                          </Button>
-                        </DialogFooter>
-                      </DialogContent>
-                    </Dialog>
-
-                    {/* Botones de acción */}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => {
+                        setSelectedPropuesta(p);
+                        setOpenDialog(true); // abrir el modal
+                      }}
+                    >
+                      <Eye className="h-4 w-4" />
+                    </Button>
+                    
                     <Button
                       variant="ghost"
                       size="icon"
@@ -519,6 +379,150 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
           </TableBody>
         </Table>
       </div>
+
+      <Dialog open={openDialog} onOpenChange={setOpenDialog}>
+        <DialogContent className="w-[90vw] max-w-3xl sm:max-w-3xl flex flex-col max-h-[80vh]">
+          <DialogHeader>
+            <DialogTitle>Detalles de la Propuesta</DialogTitle>
+            <DialogDescription>
+              Información completa sobre la propuesta
+            </DialogDescription>
+          </DialogHeader>
+          <Separator/>
+          <div className="overflow-y-auto pr-4 space-y-6">
+          {selectedPropuesta && (
+            <div className="space-y-6">
+              <div className="space-y-1">
+                <Label>Código</Label>
+                <p>{selectedPropuesta.codigo}</p>
+              </div>
+              {/* Título y área */}
+              <div className="space-y-1">
+                <Label>Título</Label>
+                <p>{selectedPropuesta.titulo}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Label>Área</Label>
+                  <p>{Array.isArray(selectedPropuesta.subareas) && selectedPropuesta.subareas.length > 0
+                    ? selectedPropuesta.subareas.map((s: SubAreaConocimiento) => s.nombre).join(", ")
+                    : "—"}</p>
+                </div>
+                {selectedPropuesta.fechaLimite && (
+                  <div className="space-y-1">
+                    <Label>Fecha Límite</Label>
+                    <p>
+                      {new Date(
+                        selectedPropuesta.fechaLimite
+                      ).toLocaleDateString()}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Tipo y postulaciones */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Label>Tipo</Label>
+                  <Badge
+                    variant="outline"
+                    className={
+                      selectedPropuesta.tipo === "directa"
+                        ? "bg-purple-100 text-purple-800"
+                        : "bg-green-100 text-green-800"
+                    }
+                  >
+                    {selectedPropuesta.tipo === "directa"
+                      ? "Directa"
+                      : "General"}
+                  </Badge>
+                </div>
+                <div className="space-y-1">
+                  <Label>Postulaciones</Label>
+                  <p>{selectedPropuesta.cantPostulaciones}</p>
+                </div>
+              </div>
+
+              {/* Cotesistas invitados pendientes */}
+              {selectedPropuesta.tesistas.filter((t) => !t.creador).length > 0 && (
+                <div className="space-y-2">
+                  <Label>Cotesistas</Label>
+                  {selectedPropuesta.tesistas
+                    .filter((t) => !t.creador)
+                    .map((t, i) => (
+                      <div
+                        key={i}
+                        className="p-3 bg-gray-50 rounded-md border flex justify-between items-center"
+                      >
+                        <span>
+                          {t.nombres} {t.primerApellido}
+                        </span>
+                        {t.rol === "Alumno" && t.rechazado === true && (
+                          <Badge className="bg-red-100 text-red-800">Rechazado</Badge>
+                        )}
+                        {t.rol === "Tesista" && t.rechazado === false && t.asignado === false &&(
+                          <Badge className="bg-green-100 text-green-800">Aceptado</Badge>
+                        )}
+                        {t.rol === "Alumno" && t.rechazado === false && t.asignado === false &&(
+                          <Badge className="bg-yellow-100 text-yellow-800">Pendiente</Badge>
+                        )}
+                      </div>
+                    ))}
+                </div>
+              )}
+              {(() => {
+                const cp = selectedPropuesta!;
+                const visibles = cp.tipo === "preinscrito"
+                  ? cp.coasesores.filter(c => c.asignado === true)
+                  : cp.coasesores.filter(c => c.rechazado !== true);
+                return visibles.length > 0 ? (
+                  <div className="space-y-2">
+                    <Label>Asesor(es) Propuesto(s)</Label>
+                    {visibles.map(c => (
+                      <p key={c.id}>
+                        {c.nombres} {c.primerApellido}
+                      </p>
+                    ))}
+                  </div>
+                ) : null;
+              })()}
+
+              <Separator />
+
+              <div className="space-y-2">
+                <Label>Resumen</Label>
+                <div className="p-3 bg-gray-50 rounded-md border">
+                  <p>{selectedPropuesta.resumen}</p>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Objetivos Generales</Label>
+                <div className="p-3 bg-gray-50 rounded-md border">
+                  <p>{selectedPropuesta.objetivos}</p>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Objetivos Específicos</Label>
+                <div className="p-3 bg-gray-50 rounded-md border">
+                  <p>{selectedPropuesta.objetivosEspecificos}</p>
+                </div>
+              </div>
+            </div>
+          )}
+          </div>
+          <DialogFooter className="flex-shrink-0 border-t bg-background/95 px-4 pt-3">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setOpenDialog(false);        
+                setTimeout(() => setSelectedPropuesta(null), 200); 
+              }}
+            >
+              Cerrar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={openPendienteModal} onOpenChange={setOpenPendienteModal}>
         <DialogContent className="w-[90vw] max-w-3xl sm:max-w-3xl">
