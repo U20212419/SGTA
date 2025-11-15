@@ -33,7 +33,6 @@ import pucp.edu.pe.sgta.service.inter.EmailService;
 import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.SimilarityService;
 import pucp.edu.pe.sgta.service.inter.TemaService;
-import pucp.edu.pe.sgta.service.inter.UsuarioService;
 import pucp.edu.pe.sgta.service.inter.UsuarioXCarreraService;
 import pucp.edu.pe.sgta.dto.temas.AsignarJuradosRequest;
 import pucp.edu.pe.sgta.dto.temas.AsignarJuradosResponse;
@@ -60,9 +59,6 @@ public class TemaController {
 	
 	@Autowired
 	TemaService temaService;
-
-	@Autowired
-	UsuarioService usuarioService;
 
 	@Autowired
 	UsuarioRepository usuarioRepository;
@@ -834,6 +830,9 @@ public class TemaController {
 	public Page<SolicitudInscripcionTemaDto> filtrarCompletoSolicitudInscripcionTemas(
 		@RequestParam(value = "criterioBusqueda", required = false) String criterioBusqueda,
         @RequestParam(value = "estadoNombre",     required = false) String estadoNombre,
+		@RequestParam(name = "esCicloVigente", defaultValue = "True") Boolean escicloVigente,
+        @RequestParam(name = "areaConocimientoId", defaultValue = "0") Integer areaConocimientoId,
+        @RequestParam(name = "subAreaConocimientoId", defaultValue = "0") Integer subAreaConocimientoId,
         @PageableDefault(size = 10, page = 0) Pageable pageable,
 		HttpServletRequest request
 	) {
@@ -843,16 +842,13 @@ public class TemaController {
 				HttpStatus.UNAUTHORIZED,
 				"No autorizado para listar solicitudes de cambio de tema pendientes");
 		}
-		UsuarioDto user = usuarioService.findByCognitoId(cognitoId);
-		if (user == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Usuario no encontrado con Cognito ID: " + cognitoId);
-        }
 		return temaService.listarCompletoSolicitudInscripcionTemas(
-			user.getId(),
+			cognitoId,
 			criterioBusqueda,
             estadoNombre,
+			escicloVigente,
+			areaConocimientoId,
+			subAreaConocimientoId,
             pageable
 		);
 	}
@@ -1155,7 +1151,10 @@ public class TemaController {
     public Page<SolicitudCambioTemaDto> listSolicitudesCambioTemaByUsuarioEstadoSolicitud(
 			@RequestParam(value = "criterioBusqueda", defaultValue = "") String criterioBusqueda,
 			@RequestParam(value = "estadoSolicitud", defaultValue = "") String estadoSolicitud,
-			@RequestParam(value = "tipoSolicitud", defaultValue = "") String tipoSolicitud,		
+			@RequestParam(value = "tipoSolicitud", defaultValue = "") String tipoSolicitud,
+			@RequestParam(name = "esCicloVigente", defaultValue = "True") Boolean escicloVigente,
+        	@RequestParam(name = "areaConocimientoId", defaultValue = "0") Integer areaConocimientoId,
+        	@RequestParam(name = "subAreaConocimientoId", defaultValue = "0") Integer subAreaConocimientoId,
             @PageableDefault(size = 10, page = 0) Pageable pageable,
             HttpServletRequest request) {
         
@@ -1165,17 +1164,14 @@ public class TemaController {
 				HttpStatus.UNAUTHORIZED,
 				"No autorizado para listar solicitudes de cambio de tema pendientes");
 		}
-		UsuarioDto user = usuarioService.findByCognitoId(cognitoId);
-        if (user == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Usuario no encontrado con Cognito ID");
-        }
 		return temaService.listSolicitudesCambioTemaByUsuarioEstadoTipoSolicitud(
-			user.getId(),
+			cognitoId,
 			criterioBusqueda,
 			tipoSolicitud,
 			estadoSolicitud,
+			escicloVigente,
+			areaConocimientoId,
+			subAreaConocimientoId,
 			pageable
 		);
             

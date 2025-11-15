@@ -1,7 +1,9 @@
 "use client";
 
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -9,9 +11,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import CessationRequestPagination from "@/features/asesores/components/cessation-request/pagination-cessation-request";
-import { Search, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Loader2, Search, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pageSolicitudesInscripcionTemaTexts } from "../../temas/types/solicitudes/constants";
 import { SolicitudInscripcionTema } from "../../temas/types/solicitudes/entities";
 import { EstadoTemaNombre } from "../../temas/types/temas/enums";
@@ -20,198 +23,451 @@ import { RolSolicitudTemaEnum } from "../dtos/RolSolicitudTemaDto";
 import { listarSolicitudesInscripcionTemasPorCarrera } from "@/features/temas/types/solicitudes/data";
 import { PageResponse } from "@/features/configuracion/services/etapa-formativa-ciclo";
 import { useDebounce } from "@/hooks/use-debounce";
+import { getAreasConocimientoAsociadosRol, getSubAreasConocimientoAsociadosRol } from "@/features/asesores/services/cese-tema-services";
+import { AreaTematica, SubAreaTematica } from "@/features/asesores/types/perfil/entidades";
 
 interface SolicitudesInscripcionTemasProps {
   readonly rolename: RolSolicitudTemaEnum;
 }
 
-const PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 1500;
 
-// Hook personalizado para debounce (igual al tuyo)
+// Mapeo de estados para los tabs (usando los estados reales del sistema)
+const ESTADOS_TABS = {
+  TODAS: "",
+  [EstadoTemaNombre.INSCRITO]: EstadoTemaNombre.INSCRITO,
+  [EstadoTemaNombre.OBSERVADO]: EstadoTemaNombre.OBSERVADO,
+  [EstadoTemaNombre.REGISTRADO]: EstadoTemaNombre.REGISTRADO,
+  [EstadoTemaNombre.RECHAZADO]: EstadoTemaNombre.RECHAZADO,
+};
 
 export default function SolicitudesInscripcionTemas({
   rolename
 }: SolicitudesInscripcionTemasProps) {
   // Estados principales
-  const [estadoTema, setEstadoTema] = useState<EstadoTemaNombre>(EstadoTemaNombre.INSCRITO);
+  const [estadoTema, setEstadoTema] = useState<string>(""); // "" para todas
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(0);
   const [loading, setLoading] = useState(false);
+  
+  // Estados de filtros adicionales
+  const [areaId, setAreaId] = useState(0);
+  const [subAreaId, setSubAreaId] = useState(0);
+  const [esCicloVigente, setEsCicloVigente] = useState(true);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   
   // Datos de paginación
   const [solicitudes, setSolicitudes] = useState<SolicitudInscripcionTema[]>([]);
   const [totalPages, setTotalPages] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
 
+  // Estados para áreas y subáreas
+  const [todasLasAreas, setTodasLasAreas] = useState<AreaTematica[]>([]);
+  const [todasLasSubAreas, setTodasLasSubAreas] = useState<SubAreaTematica[]>([]);
+  const [filtersLoading, setFiltersLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
   // Debounce del search query
   const debouncedSearchQuery = useDebounce(searchQuery, SEARCH_DEBOUNCE_MS);
 
-  // Request id para evitar race conditions (solo aplicamos la respuesta más reciente)
-  const requestIdRef = useRef(0);
+  // Ref para evitar dobles llamadas
+  const abortControllerRef = useRef<AbortController | null>(null);
 
-  // Flag para evitar que el debounced posterior repita una búsqueda cuando ya hicimos fetch manual (clear)
-  const skipNextDebouncedFetchRef = useRef(false);
+  // Cargar todas las áreas y subáreas una sola vez al inicio
+  useEffect(() => {
+    const loadAllFilters = async () => {
+      setFiltersLoading(true);
+      try {
+        // Obtener el rol apropiado (ajustar según tu lógica)
+        const rol = rolename === RolSolicitudTemaEnum.COORDINADOR ? "coordinador" : 
+                    rolename === RolSolicitudTemaEnum.COMITE ? "comite" : "asesor";
 
-  // Ref para trackear los parámetros de la última búsqueda exitosa
-  const lastFetchParams = useRef({ page: 0, estado: estadoTema, busqueda: "" });
+        // Cargar áreas temáticas
+        const areasTematicas = await getAreasConocimientoAsociadosRol(rol);
+        const areasConTodas: AreaTematica[] = [
+          { idArea: 0, nombre: "Todas las áreas" },
+          ...areasTematicas
+        ];
+        setTodasLasAreas(areasConTodas);
+
+        // Cargar TODAS las subáreas
+        const todasSubAreas = await getSubAreasConocimientoAsociadosRol(0);
+        const subareasConTodas: SubAreaTematica[] = [
+          { id: 0, nombre: "Todas las subáreas", areaTematicaId: 0 },
+          ...todasSubAreas
+        ];
+        setTodasLasSubAreas(subareasConTodas);
+      } catch (error) {
+        console.error("Error al cargar filtros:", error);
+        setTodasLasAreas([{ idArea: 0, nombre: "Todas las áreas" }]);
+        setTodasLasSubAreas([{ id: 0, nombre: "Todas las subáreas", areaTematicaId: 0 }]);
+        setError("No se pudieron cargar los filtros.");
+      } finally {
+        setFiltersLoading(false);
+      }
+    };
+    loadAllFilters();
+  }, [rolename]);
+
+  // Filtrar subáreas en el frontend
+  const subAreasFiltradas = useMemo(() => {
+    if (areaId === 0) {
+      return todasLasSubAreas;
+    }
+    
+    const subareasFiltradas = todasLasSubAreas.filter(
+      (subarea) => subarea.areaTematicaId === areaId || subarea.id === 0
+    );
+    
+    return subareasFiltradas;
+  }, [areaId, todasLasSubAreas]);
+
+  // Resetear subárea cuando cambia el área
+  useEffect(() => {
+    if (subAreaId !== 0) {
+      const subAreaExists = subAreasFiltradas.some((sa) => sa.id === subAreaId);
+      if (!subAreaExists) {
+        setSubAreaId(0);
+      }
+    }
+  }, [subAreasFiltradas, subAreaId]);
 
   // Función para cargar solicitudes
   const fetchSolicitudes = useCallback(async (
     page: number,
-    estado: EstadoTemaNombre,
-    criterioBusqueda: string
+    estado: string,
+    criterioBusqueda: string,
+    cicloVigente: boolean,
+    area: number,
+    subArea: number,
+    size: number,
+    signal?: AbortSignal
   ) => {
-    const thisRequestId = ++requestIdRef.current;
     setLoading(true);
+    setError(null);
 
     try {
       const response: PageResponse<SolicitudInscripcionTema> = 
         await listarSolicitudesInscripcionTemasPorCarrera(
           {
             criterioBusqueda: criterioBusqueda,
-            estadoNombre: estado
+            estadoNombre: estado as EstadoTemaNombre,
+            esCicloVigente: cicloVigente,
+            areaConocimientoId: area,
+            subAreaConocimientoId: subArea,
           },
           {
             page: page,
-            size: PAGE_SIZE
+            size: size
           }
         );
 
-      // si durante la espera se inició otra petición, se ignora esta respuesta
-      if (thisRequestId !== requestIdRef.current) return;
-
-      // aplicamos resultado
-      lastFetchParams.current = { page, estado, busqueda: criterioBusqueda };
-      setSolicitudes(response.content);
-      setTotalPages(response.totalPages);
-      setTotalElements(response.totalElements);
-    } catch (error) {
-      // si falla y es la última petición, reseteamos datos
-      if (thisRequestId !== requestIdRef.current) return;
-      console.error("Error cargando solicitudes:", error);
-      setSolicitudes([]);
-      setTotalPages(0);
-      setTotalElements(0);
+      // Solo actualizar si la petición no fue cancelada
+      if (!signal?.aborted) {
+        setSolicitudes(response.content);
+        setTotalPages(response.totalPages);
+        setTotalElements(response.totalElements);
+      }
+    } catch (err) {
+      if (!signal?.aborted) {
+        console.error("Error cargando solicitudes:", err);
+        setError("No se pudieron cargar las solicitudes. Por favor, intente nuevamente.");
+        setSolicitudes([]);
+        setTotalPages(0);
+        setTotalElements(0);
+      }
     } finally {
-      // solo apagamos el loading si esta respuesta sigue siendo la última
-      if (thisRequestId === requestIdRef.current) setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   }, []);
 
-  // Cuando cambia la búsqueda (debounced) o el estado, hacemos fetch en page 0 (una sola vez)
+  // Resetear a página 0 cuando cambian los filtros
   useEffect(() => {
-    // Si el clear ya hizo fetch manualmente, ignoramos esta ejecución y limpiamos el flag.
-    if (skipNextDebouncedFetchRef.current) {
-      skipNextDebouncedFetchRef.current = false;
-      return;
+    setCurrentPage(0);
+  }, [estadoTema, debouncedSearchQuery, areaId, subAreaId, esCicloVigente, itemsPerPage]);
+
+  // Efecto principal para cargar solicitudes
+  useEffect(() => {
+    // Cancelar petición anterior si existe
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
     }
 
-    // Forzamos la página visual a 0 (si ya era 0 no provoca fetch adicional)
-    setCurrentPage(0);
+    // Crear nuevo controlador de cancelación
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
 
-    // Ejecutamos fetch para página 0 con la búsqueda debounced
-    fetchSolicitudes(0, estadoTema, debouncedSearchQuery);
-  }, [debouncedSearchQuery, estadoTema, fetchSolicitudes]);
+    // Realizar la petición
+    fetchSolicitudes(
+      currentPage,
+      estadoTema,
+      debouncedSearchQuery,
+      esCicloVigente,
+      areaId,
+      subAreaId,
+      itemsPerPage,
+      abortController.signal
+    );
 
-  // Handler para cambiar de página (la paginación llama a esto)
-  const handlePageChange = async (page: number) => {
-    const newPageIndex = page - 1;
-    setCurrentPage(newPageIndex);
-    // hacemos fetch directo para esa página (no depende de efectos adicionales)
-    await fetchSolicitudes(newPageIndex, estadoTema, debouncedSearchQuery);
+    // Cleanup
+    return () => {
+      abortController.abort();
+    };
+  }, [
+    currentPage,
+    estadoTema,
+    debouncedSearchQuery,
+    esCicloVigente,
+    areaId,
+    subAreaId,
+    itemsPerPage,
+    fetchSolicitudes,
+  ]);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page - 1);
   };
 
-  const handleTabChange = (newEstado: EstadoTemaNombre) => {
+  const handleTabChange = (newEstado: string) => {
     setEstadoTema(newEstado);
-
   };
 
-  // Clear del search: limpiamos input, seteamos page 0 y hacemos fetch inmediato con cadena vacía.
-  const handleClearSearch = async () => {
-    // Limpiar el input visual
+  const handleClearSearch = () => {
     setSearchQuery("");
-
-    // Reiniciar paginación visual
-    setCurrentPage(0);
-
-    // Evitar que el debounced más tarde (por haber escrito antes) repita la misma búsqueda vacía
-    skipNextDebouncedFetchRef.current = true;
-
-    // Hacemos el fetch inmediato con cadena vacía
-    await fetchSolicitudes(0, estadoTema, "");
-    
   };
 
-  // Get Texts
-  const estadoConfig = pageSolicitudesInscripcionTemaTexts.states[estadoTema as keyof typeof pageSolicitudesInscripcionTemaTexts.states];
-  const { title, description } = estadoConfig || { title: "", description: "" };
+  const handleAreaChange = (value: number) => {
+    setAreaId(value);
+  };
+
+  const handleSubAreaChange = (value: number) => {
+    setSubAreaId(value);
+  };
+
+  // Get Texts basado en el estado actual
+  const getEstadoConfig = () => {
+    if (estadoTema === "") {
+      return {
+        title: "Todas las Solicitudes",
+        description: "Revise y gestione todas las solicitudes de inscripción de temas.",
+        label: "Todas"
+      };
+    }
+    
+    const estadoKey = estadoTema as EstadoTemaNombre;
+    const config = pageSolicitudesInscripcionTemaTexts.states[estadoKey as keyof typeof pageSolicitudesInscripcionTemaTexts.states];
+    
+    return config || {
+      title: "Solicitudes de Inscripción de Temas",
+      description: "Revise y gestione las solicitudes de inscripción de temas.",
+      label: "Solicitudes"
+    };
+  };
+
+  const estadoConfig = getEstadoConfig();
+  const { title, description } = estadoConfig;
 
   return (
-    <div className="space-y-8 mt-4 flex flex-col overflow-auto">
-      <div className="flex flex-col md:flex-row gap-4 items-start md:items-center">
-        {/* Selector de estado */}
-        <Select
-          value={estadoTema}
-          onValueChange={(value) => handleTabChange(value as EstadoTemaNombre)}
-        >
-          <SelectTrigger className="w-[220px]">
-            <SelectValue placeholder="Selecciona estado" />
-          </SelectTrigger>
-          <SelectContent>
-            {Object.entries(pageSolicitudesInscripcionTemaTexts.states).map(([key, estado]) => (
-              <SelectItem key={key} value={key}>
-                {estado.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {/* Searchbar */}
-        <div className="relative w-full md:flex-1">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder={pageSolicitudesInscripcionTemaTexts.searchbar.placeholder}
-            className="pl-8 w-full"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          {searchQuery && (
-            <X
-              className="absolute right-2.5 top-2.5 h-4 w-4 text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-              onClick={handleClearSearch}
-            />
+    <div className="container mx-auto py-8 px-4 max-w-9xl space-y-6">
+      {/* Header */}
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight text-foreground mb-2">
+          Solicitudes de Inscripción de Temas
+        </h1>
+        <p className="text-muted-foreground max-w-3xl">
+          {description}
+          {totalElements > 0 && (
+            <span className="ml-2 text-primary font-medium">
+              ({totalElements} {totalElements === 1 ? "resultado" : "resultados"})
+            </span>
           )}
-        </div>
+        </p>
       </div>
 
-      {/* Table */}
-      <Card className="flex flex-col flex-1">
-        {/* Header */}
-        <CardHeader>
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold">{title}</h2>
-            <p className="text-sm text-muted-foreground">
-              {description}
-              {!loading && totalElements >= 0 && (
-                <span className="ml-2 text-primary font-medium">
-                  ({totalElements} {totalElements === 1 ? "resultado" : "resultados"})
-                </span>
-              )}
-            </p>
+      {/* Filters Card */}
+      <Card className="p-4 shadow-sm">
+        <div className="space-y-4">
+          {/* Primera fila: Tabs de estado + Switch + Items por página */}
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <Tabs value={estadoTema} onValueChange={handleTabChange}>
+              <TabsList className="flex-wrap">
+                <TabsTrigger value="">Todas</TabsTrigger>
+                <TabsTrigger value={EstadoTemaNombre.INSCRITO}>
+                  {pageSolicitudesInscripcionTemaTexts.states[EstadoTemaNombre.INSCRITO].label}
+                </TabsTrigger>
+                <TabsTrigger value={EstadoTemaNombre.OBSERVADO}>
+                  {pageSolicitudesInscripcionTemaTexts.states[EstadoTemaNombre.OBSERVADO].label}
+                </TabsTrigger>
+                <TabsTrigger value={EstadoTemaNombre.REGISTRADO}>
+                  {pageSolicitudesInscripcionTemaTexts.states[EstadoTemaNombre.REGISTRADO].label}
+                </TabsTrigger>
+                <TabsTrigger value={EstadoTemaNombre.RECHAZADO}>
+                  {pageSolicitudesInscripcionTemaTexts.states[EstadoTemaNombre.RECHAZADO].label}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+
+            <div className="flex items-center gap-4">
+              {/* Switch de ciclo vigente */}
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="ciclo-vigente"
+                  checked={esCicloVigente}
+                  onCheckedChange={setEsCicloVigente}
+                />
+                <Label htmlFor="ciclo-vigente" className="text-sm font-medium cursor-pointer">
+                  Solo ciclo vigente
+                </Label>
+              </div>
+
+              {/* Selector de items por página */}
+              <div className="flex items-center space-x-2">
+                <Label htmlFor="items-per-page" className="text-sm font-medium whitespace-nowrap">
+                  Mostrar:
+                </Label>
+                <Select
+                  value={itemsPerPage.toString()}
+                  onValueChange={(value) => setItemsPerPage(Number(value))}
+                >
+                  <SelectTrigger id="items-per-page" className="w-20">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="10">10</SelectItem>
+                    <SelectItem value="25">25</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
           </div>
-        </CardHeader>
-        
-        {/* Solicitudes */}
-        <CardContent className="flex-1">
+
+          {/* Segunda fila: Selectores de área y subárea + búsqueda */}
+          <div className="flex flex-col md:flex-row gap-4">
+            {/* Selector de Área Temática */}
+            <div className="flex-1">
+              <Label htmlFor="area-tematica" className="text-sm font-medium mb-2 block">
+                Área Temática
+              </Label>
+              <Select
+                value={areaId.toString()}
+                onValueChange={(value) => handleAreaChange(Number(value))}
+                disabled={filtersLoading}
+              >
+                <SelectTrigger id="area-tematica" className="w-full">
+                  <SelectValue>
+                    <div className="break-words whitespace-normal overflow-hidden" style={{ lineHeight: "1rem", maxHeight: "4rem" }}>
+                      {filtersLoading ? (
+                        <span className="flex items-center">
+                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                          Cargando filtros...
+                        </span>
+                      ) : todasLasAreas.length === 0 ? (
+                        "No hay áreas disponibles"
+                      ) : (
+                        todasLasAreas.find((a) => a.idArea === areaId)?.nombre || "Seleccionar área"
+                      )}
+                    </div>
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {todasLasAreas.length === 0 ? (
+                    <SelectItem value="0" disabled>
+                      No hay áreas disponibles
+                    </SelectItem>
+                  ) : (
+                    todasLasAreas.map((area) => (
+                      <SelectItem key={area.idArea} value={area.idArea.toString()}>
+                        {area.nombre}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Selector de Subárea Temática */}
+            <div className="flex-1">
+              <Label htmlFor="subarea-tematica" className="text-sm font-medium mb-2 block">
+                Subárea temática
+              </Label>
+              <Select
+                value={subAreaId.toString()}
+                onValueChange={(value) => handleSubAreaChange(Number(value))}
+                disabled={filtersLoading}
+              >
+                <SelectTrigger id="subarea-tematica" className="w-full">
+                  <SelectValue>
+                    <div className="break-words whitespace-normal overflow-hidden" style={{ lineHeight: "1rem", maxHeight: "4rem" }}>
+                      {filtersLoading ? (
+                        <span className="flex items-center">
+                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                          Cargando filtros...
+                        </span>
+                      ) : subAreasFiltradas.length === 0 ? (
+                        "No hay subáreas disponibles"
+                      ) : (
+                        subAreasFiltradas.find((sa) => sa.id === subAreaId)?.nombre || "Seleccionar subárea"
+                      )}
+                    </div>
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {subAreasFiltradas.length === 0 ? (
+                    <SelectItem value="0" disabled>
+                      No hay subáreas disponibles
+                    </SelectItem>
+                  ) : (
+                    subAreasFiltradas.map((subArea) => (
+                      <SelectItem key={subArea.id} value={subArea.id.toString()}>
+                        {subArea.nombre}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Barra de búsqueda */}
+            <div className="flex-1">
+              <Label htmlFor="search" className="text-sm font-medium mb-2 block">
+                Búsqueda
+              </Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Input
+                  id="search"
+                  className="pl-10 w-full"
+                  placeholder={pageSolicitudesInscripcionTemaTexts.searchbar.placeholder}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                {searchQuery && (
+                  <X
+                    className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 hover:text-gray-600 cursor-pointer"
+                    onClick={handleClearSearch}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Table Card */}
+      <Card>
+        <CardContent className="pt-6">
           <SolicitudesInscripcionTemaTable
             solicitudes={solicitudes}
             isLoading={loading}
             rolename={rolename}
+            error={error}
           />
         </CardContent>
 
-        {/* Pagination ABAJO */}
+        {/* Pagination */}
         {!loading && totalPages > 1 && (
           <div className="px-6 pb-6">
             <CessationRequestPagination

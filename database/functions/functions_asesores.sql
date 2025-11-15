@@ -1509,8 +1509,7 @@ $$ LANGUAGE plpgsql STABLE;
 
 
 CREATE OR REPLACE FUNCTION listar_areas_conocimiento_temas_usuario_asociados(
-    p_usuario_id INTEGER,
-	p_rolename TEXT DEFAULT ''
+    p_usuario_id INTEGER
 )
 RETURNS TABLE (
     area_conocimiento_id INTEGER,
@@ -1524,39 +1523,15 @@ BEGIN
         ar.nombre::TEXT
     FROM
         area_conocimiento ar
-    WHERE
-		((p_rolename IN ('alumno', 'asesor')
-		AND
-		  (
-		    EXISTS (
-                SELECT 1
-                FROM usuario_tema ut
-                JOIN sub_area_conocimiento_tema sat
-                    ON sat.tema_id = ut.tema_id
-                JOIN sub_area_conocimiento sac
-                    ON sac.sub_area_conocimiento_id = sat.sub_area_conocimiento_id
-                WHERE
-                    ut.usuario_id = p_usuario_id
-                    AND ut.asignado = TRUE
-                    AND sac.area_conocimiento_id = ar.area_conocimiento_id
-            )
-		  )
-		)
-		OR
-		((p_rolename IN ('coordinador', 'comite')
-		  AND
-		    (
-		      EXISTS (
-                SELECT 1
-                FROM usuario_carrera uscarr
-                WHERE
-                    uscarr.carrera_id = ar.carrera_id
-					AND uscarr.activo = TRUE
-              )
-			)
-		))
-	    )
-		
+    WHERE  
+      EXISTS (
+        SELECT 1
+        FROM usuario_carrera uscarr
+        WHERE
+          uscarr.carrera_id = ar.carrera_id
+	      AND uscarr.activo = TRUE
+      )
+	AND ar.activo = TRUE 
     ORDER BY ar.nombre;
 END;
 $$ LANGUAGE plpgsql STABLE;
@@ -1564,8 +1539,7 @@ $$ LANGUAGE plpgsql STABLE;
 
 CREATE OR REPLACE FUNCTION listar_sub_areas_conocimiento_temas_usuario_asociados(
     p_usuario_id INTEGER,
-	p_area_conocimiento_id INTEGER DEFAULT 0,
-	p_rolename TEXT DEFAULT ''
+	p_area_conocimiento_id INTEGER DEFAULT 0
 )
 RETURNS TABLE (
     sub_area_conocimiento_id INTEGER,
@@ -1587,37 +1561,16 @@ BEGIN
     WHERE
 		((p_area_conocimiento_id = 0) OR (p_area_conocimiento_id <> 0 AND subar.area_conocimiento_id = p_area_conocimiento_id))
 		AND
-		((p_rolename IN ('alumno', 'asesor')
-		AND
-		  (
-		    EXISTS (
-                SELECT 1
-                FROM usuario_tema ut
-                JOIN sub_area_conocimiento_tema sat ON sat.tema_id = ut.tema_id
-                WHERE
-                    ut.usuario_id = p_usuario_id
-                    AND ut.asignado = TRUE
-                    AND sat.sub_area_conocimiento_id = subar.sub_area_conocimiento_id
-            )
-		  )
-		)
-		OR
-		((p_rolename IN ('coordinador', 'comite')
-		  AND
-		    (
-		      EXISTS (
-                SELECT 1
-				FROM usuario_carrera uscarr
-                JOIN area_conocimiento ar ON ar.carrera_id = uscarr.carrera_id
-				JOIN sub_area_conocimiento_tema sat ON sat.sub_area_conocimiento_id = subar.sub_area_conocimiento_id
-				WHERE
-                    subar.sub_area_conocimiento_id = sat.sub_area_conocimiento_id
-					AND uscarr.activo = TRUE
-              )
-			)
-		))
-	    )
-		
+		  EXISTS (
+          SELECT 1
+	      FROM usuario_carrera uscarr
+          JOIN area_conocimiento ar ON ar.carrera_id = uscarr.carrera_id
+		  WHERE
+            ar.area_conocimiento_id = subar.area_conocimiento_id
+		    AND uscarr.activo = TRUE
+			AND ar.activo = TRUE
+          )
+	    AND subar.activo = TRUE
     ORDER BY subar.nombre;
 END;
 $$ LANGUAGE plpgsql STABLE;
@@ -1879,7 +1832,11 @@ BEGIN
       WHERE ts.nombre = 'Cese de tema'
         AND t.estado_tema_id = ANY(v_estados_temas_validos_ids)
 		AND (
-          p_estado_solicitud = ''
+          (p_estado_solicitud = ''
+		  AND ((es.nombre = 'ACEPTACION_AUTOMATICA' OR es.nombre = 'ACEPTADA')
+		  OR (es.nombre = 'PENDIENTE' AND t.estado_tema_id = ANY(v_estados_temas_validos_pendiente_ids) AND t.activo = TRUE)
+		  OR (es.nombre = 'RECHAZADA'))
+		  )
           OR (p_estado_solicitud = 'ACEPTADA' AND (es.nombre = 'ACEPTACION_AUTOMATICA' OR es.nombre = 'ACEPTADA'))
           OR (p_estado_solicitud = 'PENDIENTE' AND es.nombre = 'PENDIENTE' AND t.estado_tema_id = ANY(v_estados_temas_validos_pendiente_ids) AND t.activo = TRUE)
           OR (p_estado_solicitud = 'RECHAZADA' AND es.nombre = 'RECHAZADA')
@@ -1943,8 +1900,6 @@ BEGIN
 			(p_ciclo_vigente = TRUE AND s.fecha_creacion >= v_fecha_inicio_ciclo_vigente AND s.fecha_creacion <= v_fecha_fin_ciclo_vigente)
 		)
 		AND (
-			(p_area_conocimiento_id = 0
-			OR (p_area_conocimiento_id <> 0 AND
 			EXISTS(
 				SELECT 1
 				FROM sub_area_conocimiento_tema subatem
@@ -1954,13 +1909,11 @@ BEGIN
 				AND subatem.activo = TRUE
 				AND arcon.activo = TRUE
 				AND subacon.activo = TRUE
-				AND arcon.area_conocimiento_id = p_area_conocimiento_id
+				AND ((p_area_conocimiento_id = 0) OR (p_area_conocimiento_id <> 0 AND arcon.area_conocimiento_id = p_area_conocimiento_id))
 				LIMIT 1
-			)))
+			)
 		)
 		AND (
-			(p_sub_area_conocimiento_id = 0
-			OR (p_sub_area_conocimiento_id <> 0 AND
 			EXISTS(
 				SELECT 1
 				FROM sub_area_conocimiento_tema subatem
@@ -1968,9 +1921,9 @@ BEGIN
 				WHERE subatem.tema_id = t.tema_id
 				AND subatem.activo = TRUE
 				AND subacon.activo = TRUE
-				AND subacon.sub_area_conocimiento_id = p_sub_area_conocimiento_id
+				AND ((p_sub_area_conocimiento_id = 0) OR (p_sub_area_conocimiento_id <> 0 AND subacon.sub_area_conocimiento_id = p_sub_area_conocimiento_id))
 				LIMIT 1
-			)))
+			)
 		)
     ),
     total_cte AS (
@@ -2038,7 +1991,7 @@ BEGIN
       sf.tema_codigo,
 	  -- Obtener TODAS las subareas del tema (sin filtrar por p_area_conocimiento_id)
 	  COALESCE((
-		SELECT ARRAY_AGG(subacon.nombre || ' (' || arcon.nombre || ')')
+		SELECT ARRAY_AGG(subacon.nombre || ' (' || arcon.nombre || ')' ORDER BY arcon.nombre, subacon.nombre)
 		FROM sub_area_conocimiento_tema subatem
 		JOIN sub_area_conocimiento subacon ON subacon.sub_area_conocimiento_id = subatem.sub_area_conocimiento_id
 		JOIN area_conocimiento arcon ON arcon.area_conocimiento_id = subacon.area_conocimiento_id

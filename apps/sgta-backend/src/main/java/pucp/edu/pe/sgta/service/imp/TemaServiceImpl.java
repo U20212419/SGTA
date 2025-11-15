@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.repository.query.Param;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -3631,11 +3632,19 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 	@Override
 	@Transactional
 	public Page<SolicitudInscripcionTemaDto> listarCompletoSolicitudInscripcionTemas(
-			Integer userId,
+			String userCId,
 			String criterioBusqueda,
 			String estadoNombre,
+			Boolean escicloVigente,
+			Integer areaConocimientoId,
+			Integer subAreaConocimientoId,
         	Pageable pageable) {
-		
+		UsuarioDto user = usuarioService.findByCognitoId(userCId);
+		if (user == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + userCId);
+        }
 		// 1) Normalizar parámetros para evitar nulls
 		String filtroCriterio = (criterioBusqueda != null ? criterioBusqueda.trim() : "");
     	String filtroEstado = (estadoNombre != null ? estadoNombre.trim() : "");
@@ -3646,9 +3655,12 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 
 		// 3) Llamar a la función SQL
 		List<Object[]> rows = temaRepository.listarCompletoSolicitudInscripcionTemas(
-				userId,		
+				user.getId(),		
 				filtroCriterio,
 				filtroEstado,
+				escicloVigente,
+				areaConocimientoId,
+				subAreaConocimientoId,
 				limit,
 				offset
 		);
@@ -3657,7 +3669,7 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 		long totalElementos = 0;
 		if (!rows.isEmpty()) {
 			// El total_count es la ultima columna extraida
-			totalElementos = ((Number) rows.get(0)[23]).longValue();
+			totalElementos = ((Number) rows.get(0)[24]).longValue();
 		}
 
 		// 5) Mapear cada Object[] a SolicitudInscripcionTemaDto
@@ -3694,6 +3706,9 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 			// observacion_solicitud
 			dto.setObservacionSolicitud((String) r[21]);
 
+			// subareas_conocimiento
+			dto.setSubareasConocimiento((String[]) r[23]);
+
 			// asesores_id, asesores_nombres, asesores_primerApellido, asesores_segundoApellido, asesores_correoElectronico, asesores_codigoPucp, asesor_roles, asesor_asignado
 			List<SolicitudInscripcionTemaDto.AsesorInfo> listaAsesores = new ArrayList<>();
 			Integer[] asesorIdsArr = (Integer[]) r[3];
@@ -3703,8 +3718,7 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 			String[] asesorCorreosElectronicosArr = (String[]) r[7];
 			String[] asesorCodigosPucpArr = (String[]) r[8];
 			String[] asesorRolesArr = (String[]) r[9];
-			Boolean[] asesorAsignadoArr = (Boolean[]) r[17];
-			if (asesorIdsArr != null && asesorNombresArr != null && asesorPrimerApellidosArr != null && asesorSegundoApellidosArr != null && asesorCorreosElectronicosArr != null && asesorCodigosPucpArr != null && asesorAsignadoArr!=null) {
+			if (asesorIdsArr != null && asesorNombresArr != null && asesorPrimerApellidosArr != null && asesorSegundoApellidosArr != null && asesorCorreosElectronicosArr != null && asesorCodigosPucpArr != null) {
 				for (int i = 0; i < asesorIdsArr.length; i++) {
 					SolicitudInscripcionTemaDto.AsesorInfo asesor = new SolicitudInscripcionTemaDto.AsesorInfo();
 					asesor.setId(asesorIdsArr[i]);
@@ -3713,8 +3727,8 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 					asesor.setSegundoApellido(asesorSegundoApellidosArr[i]);
 					asesor.setCorreoElectronico(asesorCorreosElectronicosArr[i]);
 					asesor.setCodigoPucp(asesorCodigosPucpArr[i]);
-					asesor.setRol(asesorRolesArr[i]); // "Asesor" o "Coasesor"
-					asesor.setAsignado(asesorAsignadoArr[i]);
+					asesor.setRol(asesorRolesArr[i]);
+					asesor.setAsignado(false);
 					listaAsesores.add(asesor);
 				}
 			}
@@ -3728,8 +3742,8 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 			String[] tesistaSegundoApellidosArr = (String[]) r[13];
 			String[] tesistaCorreosElectronicosArr = (String[]) r[14];
 			String[] tesistaCodigosPucpArr = (String[]) r[15];
-			Boolean[] tesistaAsignadoArr = (Boolean[]) r[18];
-			if (tesistaIdsArr != null && tesistaNombresArr != null && tesistaAsignadoArr != null) {
+			
+			if (tesistaIdsArr != null && tesistaNombresArr != null) {
 				for (int i = 0; i < tesistaIdsArr.length; i++) {
 					SolicitudInscripcionTemaDto.TesistaInfo tesista = new SolicitudInscripcionTemaDto.TesistaInfo();
 					tesista.setId(tesistaIdsArr[i]);
@@ -3738,7 +3752,7 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 					tesista.setSegundoApellido(tesistaSegundoApellidosArr[i]);
 					tesista.setCorreoElectronico(tesistaCorreosElectronicosArr[i]);
 					tesista.setCodigoPucp(tesistaCodigosPucpArr[i]);
-					tesista.setAsignado(tesistaAsignadoArr[i]);
+					tesista.setAsignado(false);
 					listaTesistas.add(tesista);
 				}
 			}
@@ -4204,12 +4218,21 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 	@Override
 	@Transactional
 	public Page<SolicitudCambioTemaDto> listSolicitudesCambioTemaByUsuarioEstadoTipoSolicitud(
-			Integer userId, 
+			String userCId, 
 			String searchCriteria, 
 			String tipoSolicitud, 
 			String estadoSolicitud,
+			Boolean escicloVigente,
+			Integer areaConocimientoId,
+			Integer subAreaConocimientoId,
 			Pageable pageable) {
-		
+		UsuarioDto user = usuarioService.findByCognitoId(userCId);
+        if (user == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + userCId);
+        }
+
 		String filtroCriterio = (searchCriteria != null ? searchCriteria.trim() : "");
 		String filtroTipoSolicitud = (tipoSolicitud != null ? tipoSolicitud.trim() : "");
 		String filtroEstadoSolicitud = (estadoSolicitud != null ? estadoSolicitud.trim() : "");
@@ -4218,16 +4241,19 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 		int offset = (int) pageable.getOffset();
 
 		List<Object[]> rows = temaRepository.listSolicitudesCambioTemaByUsuarioEstadoTipoSolicitud(
-				userId,
+				user.getId(),
 				filtroTipoSolicitud,
 				filtroEstadoSolicitud,
 				filtroCriterio,
+				escicloVigente,
+				areaConocimientoId,
+				subAreaConocimientoId,
 				limit,
 				offset);
 
 		long totalElementos = 0;
 		if (!rows.isEmpty()) {
-			totalElementos = ((Number) rows.get(0)[20]).longValue();
+			totalElementos = ((Number) rows.get(0)[21]).longValue();
 		}
 
 		ObjectMapper mapper = new ObjectMapper();
@@ -4256,6 +4282,8 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 			}
 
 			dto.setTemaCodigo((String) r[19]);
+
+			dto.setSubareasTematicas((String[]) r[20]);
 
 			List<SolicitudCambioTemaDto.UsuarioSolicitudInfo> listaUsuarios = new ArrayList<>();
 			

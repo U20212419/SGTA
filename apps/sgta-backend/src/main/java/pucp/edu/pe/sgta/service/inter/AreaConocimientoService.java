@@ -31,5 +31,5 @@ public interface AreaConocimientoService {
 
 	List<InfoAreaConocimientoDto> listarPorCarrerasUsuarioParaPerfil(Integer idUsuario);
 
-	List<InfoAreaConocimientoDto> listarTodosCarreraUsuarioComiteCoordinadorAsociadosTemaAlumnoAsesorPorUsuarioRol(Integer userId, String rolename);
+	List<InfoAreaConocimientoDto> listarTodosPorUsuario(String userCId);
 }

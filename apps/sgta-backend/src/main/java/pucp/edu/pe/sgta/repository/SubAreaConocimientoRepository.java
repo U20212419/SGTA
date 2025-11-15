@@ -22,7 +22,7 @@ public interface SubAreaConocimientoRepository extends JpaRepository<SubAreaCono
     List<SubAreaConocimiento> findByAreaConocimiento_IdIn(Set<Integer> areaIds);
     List<SubAreaConocimiento> findAllById(Iterable<Integer> ids);
 
-    @Query(value = "select * from listar_sub_areas_conocimiento_temas_usuario_asociados(:idUsuario, :idAreaConocimiento, :rolename)", nativeQuery = true)
-    List<Object[]> listarTodosCarreraUsuarioComiteCoordinadorAsociadosTemaAlumnoAsesorPorUsuarioRol(Integer idUsuario, Integer idAreaConocimiento, String rolename);
+    @Query(value = "select * from listar_sub_areas_conocimiento_temas_usuario_asociados(:idUsuario, :idAreaConocimiento)", nativeQuery = true)
+    List<Object[]> listarTodosPorUsuario(Integer idUsuario, Integer idAreaConocimiento);
 
 }

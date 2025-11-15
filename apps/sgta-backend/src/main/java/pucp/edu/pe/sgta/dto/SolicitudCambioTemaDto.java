@@ -29,6 +29,7 @@ public class SolicitudCambioTemaDto {
     private ZonedDateTime fechaCreacion;
     private ZonedDateTime fechaModificacion;
     private List<UsuarioSolicitudInfo> usuarios; // lista de remitentes (JSON)
+    String[] subareasTematicas;
 
     @Data
     @Builder

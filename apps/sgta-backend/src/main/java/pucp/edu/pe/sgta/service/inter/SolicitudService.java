@@ -25,7 +25,7 @@ public interface SolicitudService {
     AprobarSolicitudCambioAsesorResponseDto aprobarSolicitudCambioAsesor(Integer solicitudId, String response);
     void crearSolicitudAprobacionTema(Tema tema);
     SolicitudTemaDto findAllSolicitudesByTema(Integer temaId, int page, int size);
-    SolicitudTemaDetalleDto findInformacionSolicitudTemaPorSolicitud(Integer solicitudId, Integer usuarioId);
+    SolicitudTemaDetalleDto findInformacionSolicitudTemaPorSolicitud(String usuarioCId, Integer solicitudId);
     void atenderSolicitudTemaInscrito(SolicitudTemaDto solicitudAtendida, String usuarioId);
     pucp.edu.pe.sgta.dto.asesores.SolicitudCambioAsesorDto registrarSolicitudCambioAsesor(pucp.edu.pe.sgta.dto.asesores.SolicitudCambioAsesorDto solicitud, String cognitoId);
     List<SolicitudCambioAsesorResumenDto> listarResumenSolicitudCambioAsesorUsuario(Integer idUsuario, String rolSolicitud);
@@ -51,7 +51,7 @@ public interface SolicitudService {
 
     List<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaUsuario(String cognitoId, List<String> roles);
     
-    Page<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(Integer userId, String criterioBusqueda, String rolUsuario, String estadoSolicitud, Boolean esCicloVigente, Integer areaConocimientoId, Integer subAreaConocimientoId, Pageable pageable);
+    Page<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(String userCId, String criterioBusqueda, String rolUsuario, String estadoSolicitud, Boolean esCicloVigente, Integer areaConocimientoId, Integer subAreaConocimientoId, Pageable pageable);
 
     DetalleSolicitudCeseTema listarDetalleSolicitudCeseTema(Integer idSolicitud, String idUsuarioCognito);
 
