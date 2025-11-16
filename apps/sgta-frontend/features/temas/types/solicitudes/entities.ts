@@ -38,11 +38,12 @@ export interface SolicitudDetalleTesista{
 export interface SolicitudDetalle{
     solicitudId: number,
     temaId: number,
-    codigo: string,
+    codigoTema: string,
     titulo: string,
     resumen: string,
     metodologia: string,
     objetivos: string,
+    objetivosEspecificos: string,
     fechaLimite: string,
     fechaCreacion: string,
     fechaModificacion: string,

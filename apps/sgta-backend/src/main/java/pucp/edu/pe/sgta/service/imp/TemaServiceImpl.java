@@ -3655,7 +3655,7 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 
 		// 3) Llamar a la función SQL
 		List<Object[]> rows = temaRepository.listarCompletoSolicitudInscripcionTemas(
-				user.getId(),		
+				user.getId(),
 				filtroCriterio,
 				filtroEstado,
 				escicloVigente,

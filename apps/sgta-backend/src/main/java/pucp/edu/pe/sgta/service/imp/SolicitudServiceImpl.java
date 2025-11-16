@@ -450,6 +450,7 @@ public class SolicitudServiceImpl implements SolicitudService {
         String titulo = (String) row[2];
         String resumen = (String) row[3];
         String objetivos = (String) row[4];
+        String objetivosEspecificos = (String) row[38];
         String requisitos = row[5] != null ? (String) row[5] : "";
         String observacionSolicitud = (String) row[34];
         LocalDate fechaLimite = row[7] != null ? ((java.sql.Date) row[7]).toLocalDate() : null;
@@ -476,14 +477,12 @@ public class SolicitudServiceImpl implements SolicitudService {
         String[] asesorCorreoElectronico = new String[0];
         String[] asesorCodigos = new String[0];
         String[] asesorRoles = new String[0];
-        Boolean[] asesorAsignado = new Boolean[0];
         Integer[] tesistaIds = new Integer[0];
         String[] tesistaNombres = new String[0];
         String[] tesistaPrimerApellido = new String[0];
         String[] tesistaSegundoApellido = new String[0];
         String[] tesistaCorreoElectronico = new String[0];
         String[] tesistaCodigos = new String[0];
-        Boolean[] tesistaAsignado = new Boolean[0];
 
         try {
             // Extraer subarea_ids
@@ -621,22 +620,7 @@ public class SolicitudServiceImpl implements SolicitudService {
                             .toArray(String[]::new);
                 }
             }
-            
-            // Extraer asesor_asignado
-            if (row[22] != null) {
-                if (row[22] instanceof java.sql.Array) {
-                    Object[] arr = (Object[]) ((java.sql.Array) row[22]).getArray();
-                    asesorAsignado = Arrays.stream(arr)
-                            .map(obj -> obj != null ? (Boolean) obj : false)
-                            .toArray(Boolean[]::new);
-                } else {
-                    Object[] arr = (Object[]) row[22];
-                    asesorAsignado = Arrays.stream(arr)
-                            .map(obj -> obj != null ? (Boolean) obj : false)
-                            .toArray(Boolean[]::new);
-                }
-            }
-            
+                       
             // Extraer tesista_ids
             if (row[23] != null) {
                 if (row[23] instanceof java.sql.Array) {
@@ -727,20 +711,6 @@ public class SolicitudServiceImpl implements SolicitudService {
                 }
             }
             
-            // Extraer tesista_asignado
-            if (row[29] != null) {
-                if (row[29] instanceof java.sql.Array) {
-                    Object[] arr = (Object[]) ((java.sql.Array) row[29]).getArray();
-                    tesistaAsignado = Arrays.stream(arr)
-                            .map(obj -> obj != null ? (Boolean) obj : false)
-                            .toArray(Boolean[]::new);
-                } else {
-                    Object[] arr = (Object[]) row[29];
-                    tesistaAsignado = Arrays.stream(arr)
-                            .map(obj -> obj != null ? (Boolean) obj : false)
-                            .toArray(Boolean[]::new);
-                }
-            }
 
             if (row[6] != null) {
                 if (row[6] instanceof java.time.Instant) {
@@ -784,11 +754,10 @@ public class SolicitudServiceImpl implements SolicitudService {
         // Construir lista de asesores
         List<SolicitudTemaDetalleDto.AsesorInfo> asesores = new ArrayList<>();
         if (asesorIds != null && asesorNombres != null && asesorCodigos != null && 
-            asesorRoles != null && asesorAsignado != null) {
+            asesorRoles != null) {
             int length = Math.min(asesorIds.length, 
                         Math.min(asesorNombres.length, 
-                        Math.min(asesorCodigos.length, 
-                        Math.min(asesorRoles.length, asesorAsignado.length))));
+                        Math.min(asesorCodigos.length, asesorRoles.length)));
             
             for (int i = 0; i < length; i++) {
                 asesores.add(SolicitudTemaDetalleDto.AsesorInfo.builder()
@@ -799,16 +768,15 @@ public class SolicitudServiceImpl implements SolicitudService {
                         .correoElectronico(asesorCorreoElectronico[i])
                         .codigoPucp(asesorCodigos[i])
                         .rol(asesorRoles[i])
-                        .asignado(asesorAsignado[i])
+                        .asignado(false)
                         .build());
             }
         }
     
         // Construir lista de tesistas
         List<SolicitudTemaDetalleDto.TesistaInfo> tesistas = new ArrayList<>();
-        if (tesistaIds != null && tesistaNombres != null && tesistaAsignado != null) {
-            int length = Math.min(tesistaIds.length, 
-                        Math.min(tesistaNombres.length, tesistaAsignado.length));
+        if (tesistaIds != null && tesistaNombres != null) {
+            int length = Math.min(tesistaIds.length, tesistaNombres.length);
             
             for (int i = 0; i < length; i++) {
                 tesistas.add(SolicitudTemaDetalleDto.TesistaInfo.builder()
@@ -818,7 +786,7 @@ public class SolicitudServiceImpl implements SolicitudService {
                         .segundoApellido(tesistaSegundoApellido[i])
                         .correoElectronico(tesistaCorreoElectronico[i])
                         .codigoPucp(tesistaCodigos[i])
-                        .asignado(tesistaAsignado[i])
+                        .asignado(false)
                         .build());
             }
         }
@@ -827,11 +795,12 @@ public class SolicitudServiceImpl implements SolicitudService {
         return SolicitudTemaDetalleDto.builder()
                 .solicitudId(solicitudIdC)
                 .temaId(temaId)
-                .codigo(codigo)
+                .codigoTema(codigo)
                 .titulo(titulo)
                 .resumen(resumen)
                 .metodologia("")
                 .objetivos(objetivos)
+                .objetivosEspecificos(objetivosEspecificos)
                 .fechaCreacion(fechaCreacion)
                 .fechaLimite(fechaLimite)
                 .fechaModificacion(fechaModificacion)

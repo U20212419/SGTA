@@ -178,7 +178,7 @@ List<Object[]> listarTemasPorAsociarV2(@Param("carreraId") Integer carreraId);
   @Query(
     value = """
       SELECT *
-        FROM listar_solicitudes_inscripcion_temas_filtrado_completo(
+        FROM listar_solicitudes_inscripcion_temas_filtrado(
           :usuario_id,
           :criterio_busqueda,
           :estado_nombre,

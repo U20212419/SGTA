@@ -114,12 +114,12 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, loa
                         <div className="space-y-2">
                           <span className="text-sm font-medium">Comentario</span>
                           <Textarea
-                            placeholder="Escriba su comentario..."
+                            placeholder="El tema propuesto es interesante y relevante, pero sería recomendable acotar el alcance para enfocarse en un caso específico y definir con mayor claridad los objetivos de investigación"
                             value={nuevoComentario}
                             onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                               setNuevoComentario(e.target.value)
                             }
-                            className="min-h-[200px] max-h-[300px] w-full"
+                            className="min-h-[100px] max-h-[300px] w-full"
                             maxLength={1500}
                           />
 
@@ -166,11 +166,6 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, loa
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <Avatar className="size-10">
-                        <AvatarFallback className="bg-primary/10 text-primary text-sm font-semibold">
-                        </AvatarFallback>
-                      </Avatar>
-
                       <div className="[overflow-wrap:anywhere]">
                         <p className="font-semibold text-sm">{comentario.name}</p>
                         <p className="text-xs text-muted-foreground">

@@ -64,9 +64,6 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
                   :mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudCambioTema(solicitud.estadoSolicitud)
                   )}
               </Badge>
-              <Badge variant="secondary" className="text-sm">
-                # {solicitud.solicitudId}
-              </Badge>
             </div>
           </div>
           <Separator className="mb-3 mt-3" />

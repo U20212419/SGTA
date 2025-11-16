@@ -27,6 +27,7 @@ import { joinUsersSolicitudesInscripcionTemas } from "../lib/lib";
 import { mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema, mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema } from "@/features/temas/types/solicitudes/lib";
 import { RolSolicitudTemaEnum } from "../dtos/RolSolicitudTemaDto";
 import { InfoTooltip } from "@/components/custom/info-tooltip";
+import { EstadoSolicitud } from "@/features/temas/types/solicitudes/enums";
 
 export interface SolicitudesInscripcionTemaTableProps {
   readonly solicitudes: readonly SolicitudInscripcionTema[];
@@ -182,8 +183,8 @@ export function SolicitudesInscripcionTemaTable({
         {/* Acciones */}
         <TableCell className="w-[10%] text-center">
           <TooltipProvider>
-            {[EstadoTemaNombre.INSCRITO].includes(
-              sol.estadoTemaNombre
+            {[EstadoSolicitud.PENDIENTE as string].includes(
+              sol.estadoSolicitudNombre.toLowerCase()
             ) ? (
               <Tooltip>
                 <TooltipTrigger asChild>
