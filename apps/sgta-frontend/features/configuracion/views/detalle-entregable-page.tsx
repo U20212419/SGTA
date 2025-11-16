@@ -26,6 +26,9 @@ import { toast } from "sonner";
 import AppLoading from "@/components/loading/app-loading";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+
 
 interface DetalleEntregablePageProps {
   etapaId: string;
@@ -495,11 +498,39 @@ const DetalleEntregablePage: React.FC<DetalleEntregablePageProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
             {/* Tercera línea */}
-            <div className="md:col-span-3">
+            <div>
               <h3 className="text-sm font-medium text-muted-foreground mb-1">
                 Descripción
               </h3>
               <p>{entregable.descripcion}</p>
+            </div>
+            <div>
+              <h3 className="text-sm font-medium text-muted-foreground mb-1">
+                Tipo de entrega
+              </h3>
+              <Badge
+                variant="outline"
+                className={entregable.esEvaluable
+                  ? "bg-blue-100 text-blue-800 hover:bg-blue-100"
+                  : "bg-gray-100 text-gray-800 hover:bg-gray-100"
+                }
+              >
+                {entregable.esEvaluable ? "Evaluable" : "No evaluable"}
+              </Badge>
+            </div>
+            <div>
+              <h3 className="text-sm font-medium text-muted-foreground mb-1">
+                Estado del Entregable
+              </h3>
+              <Badge
+                variant="outline"
+                className={entregable.activo ?? true
+                  ? "bg-green-100 text-green-800 hover:bg-green-100"
+                  : "bg-gray-100 text-gray-800 hover:bg-gray-100"
+                }
+              >
+                {entregable.activo ?? true ? "Activo" : "No Activo"}
+              </Badge>
             </div>
           </div>
         </CardContent>
