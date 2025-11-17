@@ -4669,7 +4669,7 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 		Integer[] subareaArray = subareaIds.toArray(new Integer[0]);
 		
 		String sql = "SELECT usuario_id, nombres, primer_apellido, segundo_apellido, " +
-					"correo_electronico, subarea_ids, subarea_nombres " +
+					"correo_electronico, subarea_ids, subarea_nombres, codigo_pucp " +
 					"FROM listar_profesores_por_subareas_con_match(:subareaIds)";
 		
 		@SuppressWarnings("unchecked")
@@ -4703,6 +4703,7 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 					.primerApellido((String) fila[2])
 					.segundoApellido((String) fila[3])
 					.correoElectronico((String) fila[4])
+					.codigoPucp((String) fila[7])
 					.subareas(subareasList) // Ahora con las subáreas pobladas
 					.build();
 					
