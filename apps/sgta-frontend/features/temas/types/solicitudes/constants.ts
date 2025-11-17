@@ -154,7 +154,7 @@ export const pageSolicitudesCambioTemaTexts = {
     },
   },
   searchbar: {
-    placeholder: "Buscar por título, tesis o tipo de solicitud ...",
+    placeholder: "Buscar por código de tema, título de tema o remitente",
   },
   initialPagesList: initialPagesListSolicitudesCambioTema,
 };

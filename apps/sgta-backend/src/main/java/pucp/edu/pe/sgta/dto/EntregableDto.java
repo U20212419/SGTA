@@ -23,4 +23,5 @@ public class EntregableDto {
     private Integer maximoDocumentos;
     private String extensionesPermitidas;
     private Integer pesoMaximoDocumento;
+    private boolean activo;
 }

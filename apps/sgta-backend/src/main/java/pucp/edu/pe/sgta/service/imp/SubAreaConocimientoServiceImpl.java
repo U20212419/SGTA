@@ -2,10 +2,13 @@ package pucp.edu.pe.sgta.service.imp;
 
 import jakarta.persistence.*;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
 import pucp.edu.pe.sgta.dto.asesores.InfoAreaConocimientoDto;
 import pucp.edu.pe.sgta.dto.asesores.InfoSubAreaConocimientoDto;
 import pucp.edu.pe.sgta.dto.AreaConocimientoDto;
 import pucp.edu.pe.sgta.dto.SubAreaConocimientoDto;
+import pucp.edu.pe.sgta.dto.UsuarioDto;
 import pucp.edu.pe.sgta.mapper.InfoSubAreaConocimientoMapper;
 import pucp.edu.pe.sgta.mapper.AreaConocimientoMapper;
 import pucp.edu.pe.sgta.mapper.SubAreaConocimientoMapper;
@@ -21,6 +24,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+
 import pucp.edu.pe.sgta.event.AuditoriaEvent;
 import java.time.OffsetDateTime;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -246,8 +251,14 @@ public class SubAreaConocimientoServiceImpl implements SubAreaConocimientoServic
     }
 
 	@Override
-    public List<InfoSubAreaConocimientoDto> listarTodosCarreraUsuarioComiteCoordinadorAsociadosTemaAlumnoAsesorPorUusarioRol(Integer usuarioId, Integer areaConocimientoId, String rolename) {
-        List<Object[]> rows = subAreaConocimientoRepository.listarTodosCarreraUsuarioComiteCoordinadorAsociadosTemaAlumnoAsesorPorUsuarioRol(usuarioId, areaConocimientoId, rolename);
+    public List<InfoSubAreaConocimientoDto> listarTodosPorUsuario(String usuarioCId, Integer areaConocimientoId) {
+        UsuarioDto user = usuarioService.findByCognitoId(usuarioCId);
+		if (user == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + usuarioCId);
+        }
+		List<Object[]> rows = subAreaConocimientoRepository.listarTodosPorUsuario(user.getId(), areaConocimientoId);
 		List<InfoSubAreaConocimientoDto> result = new ArrayList<>(rows.size());
 		for (Object[] row : rows) {
 			InfoAreaConocimientoDto areaTematica = new InfoAreaConocimientoDto();

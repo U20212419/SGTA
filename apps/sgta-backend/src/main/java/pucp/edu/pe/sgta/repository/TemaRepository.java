@@ -16,6 +16,7 @@ import jakarta.transaction.Transactional;
 import pucp.edu.pe.sgta.dto.TemaConLinkDTO;
 import pucp.edu.pe.sgta.model.Tema;
 import pucp.edu.pe.sgta.model.TemaSimilar;
+import software.amazon.awssdk.services.cloudfront.endpoints.internal.Value.Bool;
 
 @Repository
 public interface TemaRepository extends JpaRepository<Tema, Integer> {
@@ -181,6 +182,9 @@ List<Object[]> listarTemasPorAsociarV2(@Param("carreraId") Integer carreraId);
           :usuario_id,
           :criterio_busqueda,
           :estado_nombre,
+          :esCicloVigente,
+          :areaConocimientoId,
+          :subAreaConocimientoId,
           :limit,
           :offset
         )
@@ -188,11 +192,14 @@ List<Object[]> listarTemasPorAsociarV2(@Param("carreraId") Integer carreraId);
     nativeQuery = true
   )
   List<Object[]> listarCompletoSolicitudInscripcionTemas(
-      @Param("usuario_id")        Integer usuarioId,
-      @Param("criterio_busqueda") String criterioBusqueda,
-      @Param("estado_nombre")     String estadoNombre,
-      @Param("limit")             Integer limit,
-      @Param("offset")            Integer offset
+      @Param("usuario_id")                Integer usuarioId,
+      @Param("criterio_busqueda")         String criterioBusqueda,
+      @Param("estado_nombre")             String estadoNombre,
+      @Param("esCicloVigente")            Boolean esCicloVigente,
+      @Param("areaConocimientoId")        Integer areaConocimientoId,
+      @Param("subAreaConocimientoId")     Integer subAreaConocimientoId,
+      @Param("limit")                     Integer limit,
+      @Param("offset")                    Integer offset
   );
   
 
@@ -204,6 +211,9 @@ List<Object[]> listarTemasPorAsociarV2(@Param("carreraId") Integer carreraId);
           :tipo_solicitud,
           :solicitud_state,
           :criterio_busqueda,
+          :escicloVigente,
+          :areaConocimientoId,
+          :subAreaConocimientoId,
           :limit,
           :offset
         )
@@ -211,12 +221,15 @@ List<Object[]> listarTemasPorAsociarV2(@Param("carreraId") Integer carreraId);
     nativeQuery = true
   )
   List<Object[]> listSolicitudesCambioTemaByUsuarioEstadoTipoSolicitud(
-      @Param("usuario_id")        Integer usuarioId,
-      @Param("tipo_solicitud")    String tipoSolicitud,
-      @Param("solicitud_state")   String solicitudState,
-      @Param("criterio_busqueda") String criterioBusqueda,
-      @Param("limit")             Integer limit,
-      @Param("offset")            Integer offset
+      @Param("usuario_id")            Integer usuarioId,
+      @Param("tipo_solicitud")        String tipoSolicitud,
+      @Param("solicitud_state")       String solicitudState,
+      @Param("criterio_busqueda")     String criterioBusqueda,
+      @Param("escicloVigente")        Boolean escicloVigente,
+			@Param("areaConocimientoId")    Integer areaConocimientoId,
+			@Param("subAreaConocimientoId") Integer subAreaConocimientoId,
+      @Param("limit")                 Integer limit,
+      @Param("offset")                Integer offset
   );
 
   @Query(value = "SELECT * FROM listar_temas_activos()", nativeQuery = true)

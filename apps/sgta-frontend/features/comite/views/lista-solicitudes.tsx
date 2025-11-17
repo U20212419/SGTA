@@ -55,16 +55,6 @@ const ListaSolicitudesPage: React.FC<ListaSolicitudesProps> = ({rolename})  => {
         ))}
       </TabsList>
 
-      {/* Título general */}
-      <div>
-        <h1 className="text-3xl font-bold text-[#042354]">
-          {texts[selectedTab].title}
-        </h1>
-        <p className="text-muted-foreground">
-          {texts[selectedTab].description}
-        </p>
-      </div>
-
       {/* Content */}
       <TabsContent value={TypeView.Tema}>
         <SolicitudesInscripcionTemas

@@ -117,6 +117,7 @@ export interface SolicitudInscripcionTema {
   temaCodigo: string,
   asesores: SolicitudInscripcionTemaAsesores[],
   tesistas: SolicitudInscripcionTemaTesistas[]
+  subareasConocimiento: string[]
 }
 export interface SolicitudInscripcionTemaPages {
   pages: Record<number, SolicitudInscripcionTema[]>;
@@ -216,15 +217,16 @@ export interface User {
 }
 
 export interface SolicitudGeneral {
-  solicitud_id: number;
+  solicitudId: number;
   titulo: string;
   descripcion: string;
-  tipo_solicitud: SolicitudType;
-  estado_solicitud: StatusSolicitudCambioTema;
+  tipoSolicitud: SolicitudType;
+  estadoSolicitud: StatusSolicitudCambioTema;
   temaId: number;
   fechaCreacion: string; // formato ISO
   temaCodigo: string;
   usuarios: User[];
+  subareasTematicas: string[]
 }
 
 export interface SolicitudTema {

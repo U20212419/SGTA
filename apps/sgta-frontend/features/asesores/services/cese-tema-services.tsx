@@ -39,12 +39,7 @@ export async function getAreasConocimientoAsociadosRol(
   console.log(rol);
   try {
     const response = await axiosInstance.get(
-      "/areaConocimiento/listarAsociadosRol",
-      {
-        params: {
-          rolename: rol
-        },
-      },
+      "/areaConocimiento/listarAsociadosPorUsuarioCarrera"
     );
     return response.data;
   } catch (error: unknown) {
@@ -62,16 +57,14 @@ export async function getAreasConocimientoAsociadosRol(
 
 
 export async function getSubAreasConocimientoAsociadosRol(
-  rol: string,
   areaTematicaId: number = 0
 ): Promise<SubAreaTematica[]> {
   try {
     const response = await axiosInstance.get(
-      "/subAreaConocimiento/listarAsociadosRolAreaTematica",
+      "/subAreaConocimiento/listarAsociadosPorUsuarioCarreraAreaTematica",
       {
         params: {
-          areaTematicaId,
-          rolename: rol
+          areaTematicaId
         },
       },
     );

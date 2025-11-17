@@ -73,6 +73,9 @@ interface PaginationSolicitudesInscripcionTemasParams {
 interface SearchParamsSolicitudesInscripcionTemas {
   criterioBusqueda?: string;
   estadoNombre: EstadoTemaNombre;
+  esCicloVigente?: boolean;
+  areaConocimientoId?: number;
+  subAreaConocimientoId?: number;
 }
 
 export async function listarSolicitudesInscripcionTemasPorCarrera(
@@ -83,6 +86,9 @@ export async function listarSolicitudesInscripcionTemasPorCarrera(
     params: {
       criterioBusqueda: searchParams.criterioBusqueda ?? "",
       estadoNombre: searchParams.estadoNombre ?? "",
+      esCicloVigente: searchParams.esCicloVigente ?? true,
+      areaConocimientoId: searchParams.areaConocimientoId ?? 0,
+      subAreaConocimientoId: searchParams.subAreaConocimientoId ?? 0,
       page: paginationParams?.page ?? 0,
       size: paginationParams?.size ?? 10
     },
@@ -134,6 +140,9 @@ interface SearchParamsSolicitudesCambioTemas {
   criterioBusqueda?: string;
   estadoSolicitud: StatusSolicitudCambioTema;
   tipoSolicitud?: TipoSolicitudCambioTema;
+  esCicloVigente?: boolean;
+  areaConocimientoId?: number;
+  subAreaConocimientoId?: number;
 }
 
 export async function listarSolicitudesCambioTemasPorEstadoCriterioBusqueda(
@@ -146,6 +155,9 @@ export async function listarSolicitudesCambioTemasPorEstadoCriterioBusqueda(
       params: {
         criterioBusqueda: searchParams.criterioBusqueda ?? "",
         estadoSolicitud: searchParams.estadoSolicitud,
+        esCicloVigente: searchParams.esCicloVigente ?? true,
+        areaConocimientoId: searchParams.areaConocimientoId ?? 0,
+        subAreaConocimientoId: searchParams.subAreaConocimientoId ?? 0,
         tipoSolicitud: (searchParams.tipoSolicitud ?? "") === "all" ? "" : (searchParams.tipoSolicitud ?? ""),
         page: paginationParams?.page ?? 0,
         size: paginationParams?.size ?? 10

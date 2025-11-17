@@ -28,6 +28,6 @@ public interface AreaConocimientoRepository extends JpaRepository<AreaConocimien
 
     List<AreaConocimiento> findAllByCarreraIdAndActivoTrueOrderByNombreAsc(Integer idCarrera);
 
-    @Query(value = "select * from listar_areas_conocimiento_temas_usuario_asociados(:idUsuario, :rolename)", nativeQuery = true)
-    List<InfoAreaConocimientoDto> listarTodosCarreraUsuarioComiteCoordinadorAsociadosTemaAlumnoAsesorPorUusarioRol(Integer idUsuario, String rolename);
+    @Query(value = "select * from listar_areas_conocimiento_temas_usuario_asociados(:idUsuario)", nativeQuery = true)
+    List<InfoAreaConocimientoDto> listarTodosPorUsuario(Integer idUsuario);
 }

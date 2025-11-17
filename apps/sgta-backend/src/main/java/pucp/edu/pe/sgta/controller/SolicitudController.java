@@ -16,12 +16,10 @@ import org.springframework.web.server.ResponseStatusException;
 import pucp.edu.pe.sgta.dto.SolicitudCeseDto;
 import pucp.edu.pe.sgta.dto.SolicitudTemaDetalleDto;
 import pucp.edu.pe.sgta.dto.TemaDto;
-import pucp.edu.pe.sgta.dto.UsuarioDto;
 import pucp.edu.pe.sgta.dto.asesores.*;
 import pucp.edu.pe.sgta.dto.temas.SolicitudTemaDto;
 import pucp.edu.pe.sgta.service.inter.JwtService;
 import pucp.edu.pe.sgta.service.inter.SolicitudService;
-import pucp.edu.pe.sgta.service.inter.UsuarioService;
 
 import org.springframework.http.HttpStatus;
 
@@ -35,8 +33,6 @@ import java.util.Map;
 @RequestMapping("/api/solicitudes")
 public class SolicitudController {
 
-    @Autowired
-    private UsuarioService usuarioService;
     @Autowired
     private SolicitudService solicitudService;
     @Autowired
@@ -55,8 +51,7 @@ public class SolicitudController {
         @PathVariable Integer id,
         HttpServletRequest request){    
         String sub = jwtService.extractSubFromRequest(request);
-		UsuarioDto usuDto = usuarioService.findByCognitoId(sub);
-		return ResponseEntity.ok(solicitudService.findInformacionSolicitudTemaPorSolicitud(id, usuDto.getId()));
+		return ResponseEntity.ok(solicitudService.findInformacionSolicitudTemaPorSolicitud(sub, id));
 	}
 
     @PostMapping("/atenderSolicitudTemaInscrito")
@@ -227,13 +222,8 @@ public class SolicitudController {
 				HttpStatus.UNAUTHORIZED,
 				"No autorizado para listar solicitudes de cambio de tema pendientes");
 		}
-		UsuarioDto user = usuarioService.findByCognitoId(cognitoId);
-		if (user == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Usuario no encontrado con Cognito ID: " + cognitoId);
-        }
-        return solicitudService.listarResumenSolicitudCeseTemaPorCarrerasUsuario(user.getId(), criterioBusqueda, rolUsuario, estadoSolicitud, escicloVigente, areaConocimientoId, subAreaConocimientoId, pageable);
+		
+        return solicitudService.listarResumenSolicitudCeseTemaPorCarrerasUsuario(cognitoId, criterioBusqueda, rolUsuario, estadoSolicitud, escicloVigente, areaConocimientoId, subAreaConocimientoId, pageable);
     }
 
     @GetMapping("/listarDetalleSolicitudCeseTema")

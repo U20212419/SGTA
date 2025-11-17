@@ -11,6 +11,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Eye, Upload } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -181,43 +187,77 @@ export function EntregablesTable({
                 </TableCell>
                 {/* Acciones */}
                 <TableCell className="text-center">
-                  <div className="flex justify-end gap-2">
-                    {entregable.entregableEstado != "no_enviado" && (
-                      <Dialog>
-                        <Link
-                          href={{
-                            pathname: `/alumno/mi-proyecto/entregables/${entregable.entregableId}`,
-                            query: { tema: entregable.temaId },
-                          }}
-                        >
-                          <Button variant="ghost" size="icon">
-                            <Eye className="h-4 w-4" />
-                            <span className="sr-only">Ver detalles</span>
-                          </Button>
-                        </Link>
-                      </Dialog>
-                    )}
-                    {new Date() <= new Date(entregable.entregableFechaFin) && (
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleOpenDialog(entregable)}
+                  <TooltipProvider>
+                    <div className="flex justify-end gap-2">
+                      {entregable.entregableEstado != "no_enviado" && (
+                        <Dialog>
+                          <Link
+                            href={{
+                              pathname: `/alumno/mi-proyecto/entregables/${entregable.entregableId}`,
+                              query: { tema: entregable.temaId },
+                            }}
                           >
-                            <Upload className="h-4 w-4" />
-                          </Button>
-                        </DialogTrigger>
-                        {selectedEntregable && (
-                          <EntregablesModal
-                            entregable={selectedEntregable}
-                            setSelectedEntregable={setSelectedEntregable}
-                            handleUpdateEntregable={handleUpdateEntregable}
-                          ></EntregablesModal>
-                        )}
-                      </Dialog>
-                    )}
-                  </div>
+                            <Button variant="ghost" size="icon">
+                              <Eye className="h-4 w-4" />
+                              <span className="sr-only">Ver detalles</span>
+                            </Button>
+                          </Link>
+                        </Dialog>
+                      )}
+                      {(() => {
+                        const now = new Date();
+                        const fechaInicio = new Date(entregable.entregableFechaInicio);
+                        const fechaFin = new Date(entregable.entregableFechaFin);
+                        const dentroDeRango = now >= fechaInicio && now <= fechaFin;
+                        const activo = entregable.entregableActivo;
+                        const habilitado = dentroDeRango && activo;
+
+                        let tooltipMessage = "";
+                        if (!activo) {
+                          tooltipMessage = "Este entregable no está disponible actualmente.";
+                        } else if (!dentroDeRango) {
+                          if (now < fechaInicio) {
+                            tooltipMessage = "El plazo de entrega aún no ha iniciado.";
+                          } else {
+                            tooltipMessage = "El plazo de entrega ha finalizado.";
+                          }
+                        }
+
+                        return (
+                          <Dialog>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span>
+                                  <DialogTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      disabled={!habilitado}
+                                      onClick={() => habilitado && handleOpenDialog(entregable)}
+                                    >
+                                      <Upload className="h-4 w-4" />
+                                    </Button>
+                                  </DialogTrigger>
+                                </span>
+                              </TooltipTrigger>
+                              {!habilitado && (
+                                <TooltipContent>
+                                  <p>{tooltipMessage}</p>
+                                </TooltipContent>
+                              )}
+                            </Tooltip>
+                            {selectedEntregable && habilitado && (
+                              <EntregablesModal
+                                entregable={selectedEntregable}
+                                setSelectedEntregable={setSelectedEntregable}
+                                handleUpdateEntregable={handleUpdateEntregable}
+                              ></EntregablesModal>
+                            )}
+                          </Dialog>
+                        );
+                      })()}
+                    </div>
+                  </TooltipProvider>
                 </TableCell>
               </TableRow>
             ))

@@ -90,10 +90,10 @@ export function SolicitudesTableGeneral({
     );
   } else {
     tableBodyContent = filtrados.map((sol) => (
-      <TableRow key={sol.solicitud_id}>
+      <TableRow key={sol.solicitudId}>
         {/* Description */}
         <TableCell className="max-w-xs whitespace-normal">
-          {sol.tipo_solicitud}
+          {sol.tipoSolicitud}
         </TableCell>
         {/* Description */}
         <TableCell className="max-w-xs whitespace-normal">
@@ -116,9 +116,9 @@ export function SolicitudesTableGeneral({
         <TableCell>
           <Badge
             variant="outline"
-            className={mapEstadoSolToClassName(sol.estado_solicitud)}
+            className={mapEstadoSolToClassName(sol.estadoSolicitud)}
           >
-            {titleCase(sol.estado_solicitud)}
+            {titleCase(sol.estadoSolicitud)}
           </Badge>
         </TableCell>
 

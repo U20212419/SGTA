@@ -52,6 +52,7 @@ import pucp.edu.pe.sgta.service.inter.HistorialAccionService;
 import pucp.edu.pe.sgta.service.inter.NotificacionService;
 import pucp.edu.pe.sgta.service.inter.SolicitudService;
 import pucp.edu.pe.sgta.service.inter.TemaService;
+import pucp.edu.pe.sgta.service.inter.UsuarioService;
 import pucp.edu.pe.sgta.util.*;
 import org.springframework.data.jpa.domain.Specification; // Para queries dinámicas
 
@@ -82,6 +83,8 @@ public class SolicitudServiceImpl implements SolicitudService {
     private TemaRepository temaRepository;
     @Autowired
     private UsuarioXCarreraRepository usuarioXCarreraRepository;
+    @Autowired
+    private UsuarioService usuarioService;
     @Autowired
     private TemaService temaService;
     @Autowired
@@ -426,9 +429,10 @@ public class SolicitudServiceImpl implements SolicitudService {
     }
 
     @Override
-    public SolicitudTemaDetalleDto findInformacionSolicitudTemaPorSolicitud(Integer solicitudId, Integer usuarioId) {
+    public SolicitudTemaDetalleDto findInformacionSolicitudTemaPorSolicitud(String usuarioCId, Integer solicitudId) {
+        UsuarioDto usuDto = usuarioService.findByCognitoId(usuarioCId);
         // La función SQL siempre retorna máximo 1 resultado (tiene LIMIT 1)
-        List<Object[]> solicitudesData = solicitudRepository.findInformacionSolicitudTemaPorSolicitudWithProcedure(solicitudId, usuarioId);
+        List<Object[]> solicitudesData = solicitudRepository.findInformacionSolicitudTemaPorSolicitudWithProcedure(solicitudId, usuDto.getId());
         
         // Validar si no hay resultados
         if (solicitudesData == null || solicitudesData.isEmpty()) {
@@ -1153,11 +1157,17 @@ public class SolicitudServiceImpl implements SolicitudService {
     }
 
     @Override
-    public Page<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(Integer userId, String criterioBusqueda, String rolUsuario, String estadoSolicitud, Boolean esCicloVigente, Integer areaConocimientoId, Integer subAreaConocimientoId, Pageable pageable) {
+    public Page<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(String userCId, String criterioBusqueda, String rolUsuario, String estadoSolicitud, Boolean esCicloVigente, Integer areaConocimientoId, Integer subAreaConocimientoId, Pageable pageable) {
+        UsuarioDto user = usuarioService.findByCognitoId(userCId);
+		if (user == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + userCId);
+        }
         int limit = pageable.getPageSize();
 		int offset = (int) pageable.getOffset();
 
-        List<Object[]> queryRes = solicitudRepository.listarResumenSolicitudCeseTemaPorCarrerasUsuario(userId, criterioBusqueda, rolUsuario, estadoSolicitud, esCicloVigente, areaConocimientoId, subAreaConocimientoId, limit, offset);
+        List<Object[]> queryRes = solicitudRepository.listarResumenSolicitudCeseTemaPorCarrerasUsuario(user.getId(), criterioBusqueda, rolUsuario, estadoSolicitud, esCicloVigente, areaConocimientoId, subAreaConocimientoId, limit, offset);
 
         List<SolicitudCeseTemaResumenDto> solicitudes = new ArrayList<>();
         for(Object[] res : queryRes){

@@ -3,6 +3,8 @@ package pucp.edu.pe.sgta.service.imp;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
 import pucp.edu.pe.sgta.dto.AreaConocimientoDto;
 import pucp.edu.pe.sgta.mapper.AreaConocimientoMapper;
 import pucp.edu.pe.sgta.model.AreaConocimiento;
@@ -26,6 +28,8 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+
 import pucp.edu.pe.sgta.event.AuditoriaEvent;
 
 
@@ -228,8 +232,14 @@ public class AreaConocimientoServiceImpl implements AreaConocimientoService {
     }
 
     @Override
-    public List<InfoAreaConocimientoDto> listarTodosCarreraUsuarioComiteCoordinadorAsociadosTemaAlumnoAsesorPorUsuarioRol(Integer usuarioId, String rolename) {
-        return areaConocimientoRepository.listarTodosCarreraUsuarioComiteCoordinadorAsociadosTemaAlumnoAsesorPorUusarioRol(usuarioId, rolename);
+    public List<InfoAreaConocimientoDto> listarTodosPorUsuario(String usuarioCId) {
+        UsuarioDto user = usuarioService.findByCognitoId(usuarioCId);
+		if (user == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + usuarioCId);
+        }
+        return areaConocimientoRepository.listarTodosPorUsuario(user.getId());
     }
 
     
