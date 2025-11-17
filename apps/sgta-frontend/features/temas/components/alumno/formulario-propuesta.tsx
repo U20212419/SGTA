@@ -239,11 +239,11 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
           subareasSeleccionadas.map(s => s.id)
         );
         if (!res.data) throw new Error("Error cargando asesores");
-        const data: Array<{ id: number; nombres: string; primerApellido: string }> = res.data;
+        const data: Array<{ id: number; codigoPucp: string; nombres: string; primerApellido: string }> = res.data;
         setAsesores(
           data.map((u) => ({
             id: String(u.id),
-            nombre: `${u.nombres} ${u.primerApellido}`.trim(),
+            nombre: `${u.nombres} ${u.primerApellido} (${u.codigoPucp || ""})`.trim(),
           }))
         );
       } catch (err) {
@@ -331,6 +331,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
         toast.error("Error", { description: "No se encontró al estudiante",
                                   duration: 5000,
                                 });
+        return;
       }
       const data: Usuario = res.data;
       const nuevo: Estudiante = {
@@ -673,7 +674,10 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
           {/* ASESOR (solo directa) */}
           {formData.tipo === "directa" && (
             <div>
-              <Label className="mb-2">Asesor</Label>
+              <Label className="mb-2">
+                Asesor
+                <InfoTooltip content="Asesor relacionado a las subáreas seleccionadas"/>
+              </Label>
               <Select
                 value={formData.asesor}
                 onValueChange={handleSelectStr("asesor")}
@@ -732,17 +736,22 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
                 >
                   <CalendarIcon className="mr-2 h-4 w-4" />
                   {formData.fechaLimite 
-                    ? format(new Date(formData.fechaLimite), "dd/MM/yyyy", { locale: es }) 
+                    ? format(new Date(formData.fechaLimite + "T00:00:00"), "dd/MM/yyyy", { locale: es }) 
                     : "Seleccione una fecha"}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="start">
                 <Calendar
                   mode="single"
-                  selected={formData.fechaLimite ? new Date(formData.fechaLimite) : undefined}
+                  selected={
+                    formData.fechaLimite
+                      ? new Date(formData.fechaLimite + "T00:00:00")
+                      : undefined
+                  }
                   onSelect={(date) => {
                     if (date) {
                       const formattedDate = format(date, "yyyy-MM-dd");
+                      console.log("Fecha seleccionada:", formattedDate);
                       handleChange("fechaLimite")({
                         target: { value: formattedDate }
                       } as React.ChangeEvent<HTMLInputElement>);
