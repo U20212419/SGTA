@@ -46,8 +46,8 @@ export const navigationItems: Record<string, NavigationItem[]> = {
       href: "/alumno/temas",
       icon: FileText,
       children: [
-        { name: "Temas", 
-          href: "/alumno/temas/temas", 
+        { name: "Temas",
+          href: "/alumno/temas/temas",
           icon: FileText
         },
         {
@@ -55,13 +55,18 @@ export const navigationItems: Record<string, NavigationItem[]> = {
           href: "/alumno/temas/catalogo-de-temas",
           icon: FolderOpen,
         },
-        
+
         {
           name: "Postulaciones de asesores",
           href: "/alumno/temas/postulaciones-de-asesores",
           icon: CheckSquare,
         },
       ],
+    },
+    {
+      name: "Cronograma del curso",
+      href: "/alumno/cronograma",
+      icon: Calendar,
     },
     {
       name: "Mi proyecto",

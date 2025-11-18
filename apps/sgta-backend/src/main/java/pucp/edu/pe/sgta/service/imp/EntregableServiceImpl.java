@@ -80,7 +80,8 @@ public class EntregableServiceImpl implements EntregableService {
                             (boolean) resultado[7], // es evaluable
                             resultado[8] != null ? ((Number) resultado[8]).intValue() : null, // maximo_documentos
                             resultado[9] != null ? (String) resultado[9] : null, // extensiones_permitidas
-                            resultado[10] != null ? ((Number) resultado[10]).intValue() : null // peso_maximo_documento
+                            resultado[10] != null ? ((Number) resultado[10]).intValue() : null, // peso_maximo_documento
+                            (boolean) resultado[11] // activo
                     ))
                     .collect(Collectors.toList());
         } catch (Exception e) {
@@ -143,6 +144,7 @@ public class EntregableServiceImpl implements EntregableService {
         entregableToUpdate.setMaximoDocumentos(entregableDto.getMaximoDocumentos());
         entregableToUpdate.setExtensionesPermitidas(entregableDto.getExtensionesPermitidas());
         entregableToUpdate.setPesoMaximoDocumento(entregableDto.getPesoMaximoDocumento());
+        entregableToUpdate.setActivo(entregableDto.isActivo());
         entregableToUpdate.setFechaModificacion(OffsetDateTime.now());
         entregableRepository.save(entregableToUpdate);
         historialAccionService.registrarAccion(cognitoId, "Se actualizó el entregable " + entregableDto.getId());

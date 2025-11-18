@@ -8,4 +8,5 @@ export interface Entregable {
   maximoDocumentos: number | null;
   extensionesPermitidas: string | null;
   pesoMaximoDocumento: number | null;
+  activo?: boolean;
 };

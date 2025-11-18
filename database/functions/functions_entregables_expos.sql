@@ -24,7 +24,8 @@ RETURNS TABLE (
     es_evaluable BOOLEAN,
     maximo_documentos INTEGER,
     extensiones_permitidas TEXT,
-    peso_maximo_documento INTEGER
+    peso_maximo_documento INTEGER,
+    activo BOOLEAN
 ) AS $$
 BEGIN
     RETURN QUERY
@@ -39,9 +40,10 @@ BEGIN
         e.es_evaluable,
         e.maximo_documentos,
         e.extensiones_permitidas,
-        e.peso_maximo_documento
+        e.peso_maximo_documento,
+        e.activo
     FROM entregable e
-    INNER JOIN etapa_formativa_x_ciclo efc 
+    INNER JOIN etapa_formativa_x_ciclo efc
         ON e.etapa_formativa_x_ciclo_id = efc.etapa_formativa_x_ciclo_id
     WHERE efc.etapa_formativa_x_ciclo_id = etapaFormativaXCicloId
       AND e.activo = TRUE;
