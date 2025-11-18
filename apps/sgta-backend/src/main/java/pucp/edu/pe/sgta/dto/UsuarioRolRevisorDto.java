@@ -20,4 +20,5 @@ public class UsuarioRolRevisorDto {
     private Integer carreraId;
     private String carreraNombre;
     private Integer etapaFormativaXCicloId;
+    private Boolean salonActivo;
 }

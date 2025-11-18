@@ -11,4 +11,5 @@ export interface RevisorPorAsignar {
   carreraId: number;
   carreraNombre: string;
   etapaFormativaXCicloId: number;
+  salonActivo: boolean;
 };
