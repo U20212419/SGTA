@@ -1,5 +1,4 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { Book, FileText, Target } from "lucide-react";
 import { SolicitudDetalle } from "../../temas/types/solicitudes/entities";
 import { Badge } from "@/components/ui/badge";
@@ -17,14 +16,11 @@ export const InfoDetalleSolicitudTema: React.FC<
       <CardTitle className="flex items-center gap-2">
         <FileText className="w-5 h-5" />
         Información del Tema
-        <Badge variant="secondary" className="text-sm">
-          {solicitud.codigoTema}
-        </Badge>
       </CardTitle>
     </CardHeader>
     <CardContent>
       {/* Project Title */}
-      <div>
+      <div className="mb-4">
         <h4 className="font-semibold mb-2 flex items-center gap-2">
           <FileText className="w-4 h-4" />
           Título del proyecto
@@ -32,34 +28,30 @@ export const InfoDetalleSolicitudTema: React.FC<
         
         <p>{solicitud.titulo}</p>
       </div>
-      <Separator className="mb-3 mt-3" />
       {/* Project Summary */}
-      <div>
+      <div className="mb-4">
         <h4 className="font-semibold mb-2 flex items-center gap-2">
           <FileText className="w-4 h-4" />
           Resumen del proyecto
         </h4>
         <p>{solicitud.resumen}</p>
       </div>
-      <Separator className="mb-3 mt-3" />
       {/* Project Goals */}
-      <div>
+      <div className="mb-4">
         <h4 className="font-semibold mb-2 flex items-center gap-2">
           <Target className="w-4 h-4" />
           Objetivos del proyecto
         </h4>
         <p>{solicitud.objetivos}</p>
       </div>
-      <Separator className="mb-3 mt-3" />
       {/* Specific Project Goals */}
-      <div>
+      <div className="mb-4">
         <h4 className="font-semibold mb-2 flex items-center gap-2">
           <Target className="w-4 h-4" />
           Objetivos específicos del proyecto
         </h4>
         <p>{solicitud.objetivosEspecificos}</p>
       </div>
-      <Separator className="mb-3 mt-3" />
       {/* Project Subareas */}
       <div>
         <h4 className="font-semibold mb-2 flex items-center gap-2">

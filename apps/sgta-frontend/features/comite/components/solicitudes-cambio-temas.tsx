@@ -3,7 +3,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -16,15 +15,17 @@ import CessationRequestPagination from "@/features/asesores/components/cessation
 import { Loader2, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SolicitudesTableGeneral } from "../../temas/components/coordinador/table-solicitudes-general";
-import { SolicitudGeneral } from "../../temas/types/solicitudes/entities";
+import { CicloVigencia, SolicitudGeneral } from "../../temas/types/solicitudes/entities";
 import { StatusSolicitudCambioTema } from "@/features/temas/types/solicitudes/enums";
 import { pageSolicitudesCambioTemaTexts } from "@/features/temas/types/solicitudes/constants";
 import { RolSolicitudTemaEnum } from "../dtos/RolSolicitudTemaDto";
-import { listarSolicitudesCambioTemasPorEstadoCriterioBusqueda, TipoSolicitudCambioTema, tiposSolicitudCambioTema } from "@/features/temas/types/solicitudes/data";
+import { listarSolicitudesCambioTemasPorEstadoCriterioBusqueda, listarTodosLosCiclosIndicaVigentes, TipoSolicitudCambioTema, tiposSolicitudCambioTema } from "@/features/temas/types/solicitudes/data";
 import { PageResponse } from "@/features/configuracion/services/etapa-formativa-ciclo";
 import { useDebounce } from "@/hooks/use-debounce";
 import { getAreasConocimientoAsociadosRol, getSubAreasConocimientoAsociadosRol } from "@/features/asesores/services/cese-tema-services";
 import { AreaTematica, SubAreaTematica } from "@/features/asesores/types/perfil/entidades";
+import { CicloVigenciaDropdown } from "./CicloVigenciaDropdown";
+import { InfoTooltip } from "@/components/custom/info-tooltip";
 
 interface SolicitudesCambioTemasProps {
   readonly rolename: RolSolicitudTemaEnum;
@@ -35,37 +36,61 @@ const SEARCH_DEBOUNCE_MS = 1500;
 export default function SolicitudesCambioTemas({
   rolename
 }: SolicitudesCambioTemasProps) {
-  // Estados principales
-  const [estadoSolicitud, setEstadoSolicitud] = useState<string>(""); // "" para todas
+  const [estadoSolicitud, setEstadoSolicitud] = useState<string>("");
   const [tipoSolicitud, setTipoSolicitud] = useState<TipoSolicitudCambioTema>(TipoSolicitudCambioTema.TODOS);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(0);
   const [loading, setLoading] = useState(false);
   
-  // Estados de filtros adicionales
   const [areaId, setAreaId] = useState(0);
   const [subAreaId, setSubAreaId] = useState(0);
-  const [esCicloVigente, setEsCicloVigente] = useState(true);
+  const [cicloId, setCicloId] = useState(0);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   
-  // Datos de paginación
   const [solicitudes, setSolicitudes] = useState<SolicitudGeneral[]>([]);
   const [totalPages, setTotalPages] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
 
-  // Estados para áreas y subáreas
   const [todasLasAreas, setTodasLasAreas] = useState<AreaTematica[]>([]);
   const [todasLasSubAreas, setTodasLasSubAreas] = useState<SubAreaTematica[]>([]);
+  const [todosLosCiclos, setTodosLosCiclos] = useState<CicloVigencia[]>([]);
+  const [hayCicloVigente, setHayCicloVigente] = useState<boolean>(false);
   const [filtersLoading, setFiltersLoading] = useState(true);
+  const [ciclosLoading, setCiclosLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Debounce del search query
   const debouncedSearchQuery = useDebounce(searchQuery, SEARCH_DEBOUNCE_MS);
 
-  // Ref para evitar dobles llamadas
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  // Cargar todas las áreas y subáreas una sola vez al inicio
+  useEffect(() => {
+    const loadCiclos = async () => {
+      setCiclosLoading(true);
+      try {
+        const ciclos = await listarTodosLosCiclosIndicaVigentes();
+        setTodosLosCiclos(ciclos);
+        
+        const primerCicloVigente = ciclos.find((c) => c.esVigente);
+        const existeCicloVigente = ciclos.some((c) => c.esVigente);
+        setHayCicloVigente(existeCicloVigente);
+        
+        if (primerCicloVigente) {
+          setCicloId(primerCicloVigente.id);
+        } else {
+          setCicloId(0);
+        }
+      } catch (error) {
+        console.error("Error al cargar ciclos:", error);
+        setTodosLosCiclos([]);
+        setCicloId(0);
+        setError("No se pudieron cargar los ciclos.");
+      } finally {
+        setCiclosLoading(false);
+      }
+    };
+    loadCiclos();
+  }, []);
+
   useEffect(() => {
     const loadAllFilters = async () => {
       setFiltersLoading(true);
@@ -98,7 +123,6 @@ export default function SolicitudesCambioTemas({
     loadAllFilters();
   }, [rolename]);
 
-  // Filtrar subáreas en el frontend
   const subAreasFiltradas = useMemo(() => {
     if (areaId === 0) {
       return todasLasSubAreas;
@@ -111,7 +135,6 @@ export default function SolicitudesCambioTemas({
     return subareasFiltradas;
   }, [areaId, todasLasSubAreas]);
 
-  // Resetear subárea cuando cambia el área
   useEffect(() => {
     if (subAreaId !== 0) {
       const subAreaExists = subAreasFiltradas.some((sa) => sa.id === subAreaId);
@@ -121,13 +144,12 @@ export default function SolicitudesCambioTemas({
     }
   }, [subAreasFiltradas, subAreaId]);
 
-  // Función para cargar solicitudes
   const fetchSolicitudes = useCallback(async (
     page: number,
     estado: string,
     tipo: TipoSolicitudCambioTema,
     criterioBusqueda: string,
-    cicloVigente: boolean,
+    ciclo: number,
     area: number,
     subArea: number,
     size: number,
@@ -143,7 +165,7 @@ export default function SolicitudesCambioTemas({
             criterioBusqueda: criterioBusqueda,
             estadoSolicitud: estado as StatusSolicitudCambioTema,
             tipoSolicitud: tipo,
-            esCicloVigente: cicloVigente,
+            cicloId: ciclo,
             areaConocimientoId: area,
             subAreaConocimientoId: subArea,
           },
@@ -173,13 +195,15 @@ export default function SolicitudesCambioTemas({
     }
   }, []);
 
-  // Resetear a página 0 cuando cambian los filtros
   useEffect(() => {
     setCurrentPage(0);
-  }, [estadoSolicitud, tipoSolicitud, debouncedSearchQuery, areaId, subAreaId, esCicloVigente, itemsPerPage]);
+  }, [estadoSolicitud, tipoSolicitud, debouncedSearchQuery, areaId, subAreaId, cicloId, itemsPerPage]);
 
-  // Efecto principal para cargar solicitudes
   useEffect(() => {
+    if (filtersLoading || ciclosLoading) {
+      return;
+    }
+
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
@@ -192,7 +216,7 @@ export default function SolicitudesCambioTemas({
       estadoSolicitud,
       tipoSolicitud,
       debouncedSearchQuery,
-      esCicloVigente,
+      cicloId,
       areaId,
       subAreaId,
       itemsPerPage,
@@ -207,10 +231,12 @@ export default function SolicitudesCambioTemas({
     estadoSolicitud,
     tipoSolicitud,
     debouncedSearchQuery,
-    esCicloVigente,
+    cicloId,
     areaId,
     subAreaId,
     itemsPerPage,
+    filtersLoading,
+    ciclosLoading,
     fetchSolicitudes,
   ]);
 
@@ -238,7 +264,10 @@ export default function SolicitudesCambioTemas({
     setSubAreaId(value);
   };
 
-  // Get Texts basado en el estado actual
+  const handleCicloChange = (value: number) => {
+    setCicloId(value);
+  };
+
   const getEstadoConfig = () => {
     if (estadoSolicitud === "") {
       return {
@@ -261,16 +290,17 @@ export default function SolicitudesCambioTemas({
   const estadoConfig = getEstadoConfig();
   const { title, description } = estadoConfig;
 
+  const isInitialLoading = filtersLoading || ciclosLoading;
+
   return (
     <div className="container mx-auto py-8 px-4 max-w-9xl space-y-6">
-      {/* Header */}
       <div>
         <h1 className="text-3xl font-bold tracking-tight text-foreground mb-2">
           Solicitudes de Cambio de Tema
         </h1>
         <p className="text-muted-foreground max-w-3xl">
           {description}
-          {totalElements > 0 && (
+          {!isInitialLoading && !loading && (
             <span className="ml-2 text-primary font-medium">
               ({totalElements} {totalElements === 1 ? "resultado" : "resultados"})
             </span>
@@ -278,13 +308,10 @@ export default function SolicitudesCambioTemas({
         </p>
       </div>
 
-      {/* Filters Card */}
       <Card className="p-4 shadow-sm">
         <div className="space-y-4">
-          {/* Primera fila: Tabs de estado + Tipo de solicitud + Switch + Items por página */}
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div className="flex flex-col md:flex-row items-start md:items-center gap-4 flex-1">
-              {/* Tabs de estado */}
               <Tabs value={estadoSolicitud} onValueChange={handleEstadoChange}>
                 <TabsList className="flex-wrap">
                   <TabsTrigger value="">Todas</TabsTrigger>
@@ -299,24 +326,21 @@ export default function SolicitudesCambioTemas({
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
-
-
             </div>
 
             <div className="flex items-center gap-4">
-              {/* Switch de ciclo vigente */}
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="ciclo-vigente"
-                  checked={esCicloVigente}
-                  onCheckedChange={setEsCicloVigente}
-                />
-                <Label htmlFor="ciclo-vigente" className="text-sm font-medium cursor-pointer">
-                  Solo ciclo vigente
-                </Label>
-              </div>
+              {
+                !ciclosLoading && !hayCicloVigente &&
+                <InfoTooltip content="No hay un ciclo actualmente vigente"/>
+              }
 
-              {/* Selector de items por página */}
+              <CicloVigenciaDropdown
+                ciclos={todosLosCiclos}
+                selectedCicloId={cicloId}
+                onCicloChange={handleCicloChange}
+                isLoading={ciclosLoading}
+              />
+
               <div className="flex items-center space-x-2">
                 <Label htmlFor="items-per-page" className="text-sm font-medium whitespace-nowrap">
                   Mostrar:
@@ -338,9 +362,7 @@ export default function SolicitudesCambioTemas({
             </div>
           </div>
 
-          {/* Segunda fila: Selectores de área y subárea + búsqueda */}
           <div className="flex flex-col md:flex-row gap-4">
-            {/* Selector de Área Temática */}
             <div className="flex-1 basis-4">
               <Label htmlFor="area-tematica" className="text-sm font-medium mb-2 block">
                 Área Temática
@@ -348,12 +370,12 @@ export default function SolicitudesCambioTemas({
               <Select
                 value={areaId.toString()}
                 onValueChange={(value) => handleAreaChange(Number(value))}
-                disabled={filtersLoading}
+                disabled={isInitialLoading}
               >
                 <SelectTrigger id="area-tematica" className="w-full">
                   <SelectValue>
                     <div className="break-words whitespace-normal overflow-hidden" style={{ lineHeight: "1rem", maxHeight: "4rem" }}>
-                      {filtersLoading ? (
+                      {isInitialLoading ? (
                         <span className="flex items-center">
                           <Loader2 className="h-4 w-4 animate-spin mr-2" />
                           Cargando filtros...
@@ -382,7 +404,6 @@ export default function SolicitudesCambioTemas({
               </Select>
             </div>
 
-            {/* Selector de Subárea Temática */}
             <div className="flex-1 basis-4">
               <Label htmlFor="subarea-tematica" className="text-sm font-medium mb-2 block">
                 Subárea temática
@@ -390,12 +411,12 @@ export default function SolicitudesCambioTemas({
               <Select
                 value={subAreaId.toString()}
                 onValueChange={(value) => handleSubAreaChange(Number(value))}
-                disabled={filtersLoading}
+                disabled={isInitialLoading}
               >
                 <SelectTrigger id="subarea-tematica" className="w-full">
                   <SelectValue>
                     <div className="break-words whitespace-normal overflow-hidden" style={{ lineHeight: "1rem", maxHeight: "4rem" }}>
-                      {filtersLoading ? (
+                      {isInitialLoading ? (
                         <span className="flex items-center">
                           <Loader2 className="h-4 w-4 animate-spin mr-2" />
                           Cargando filtros...
@@ -423,16 +444,16 @@ export default function SolicitudesCambioTemas({
                 </SelectContent>
               </Select>
             </div>
-            {/* Selector de tipo de solicitud */}
+
             <div className="flex-1 basis-1">
-              <Label htmlFor="area-tematica" className="text-sm font-medium mb-2 block">
+              <Label htmlFor="tipo-solicitud" className="text-sm font-medium mb-2 block">
                 Tipo de Solicitud
               </Label>
               <Select
                 value={tipoSolicitud}
                 onValueChange={(value) => handleTipoChange(value as TipoSolicitudCambioTema)}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="tipo-solicitud" className="w-full">
                   <SelectValue placeholder="Tipo de solicitud" />
                 </SelectTrigger>
                 <SelectContent>
@@ -444,7 +465,7 @@ export default function SolicitudesCambioTemas({
                 </SelectContent>
               </Select>
             </div>
-            {/* Barra de búsqueda */}
+
             <div className="flex-3 max-w-[450px]">
               <Label htmlFor="search" className="text-sm font-medium mb-2 block">
                 Búsqueda
@@ -470,19 +491,17 @@ export default function SolicitudesCambioTemas({
         </div>
       </Card>
 
-      {/* Table Card */}
       <Card>
         <CardContent className="pt-6">
           <SolicitudesTableGeneral
             solicitudes={solicitudes}
-            loading={loading}
+            loading={loading || isInitialLoading}
             roleName={rolename}
             error={error}
           />
         </CardContent>
 
-        {/* Pagination */}
-        {!loading && totalPages > 1 && (
+        {!loading && !isInitialLoading && totalPages > 1 && (
           <div className="px-6 pb-6">
             <CessationRequestPagination
               currentPage={currentPage + 1}

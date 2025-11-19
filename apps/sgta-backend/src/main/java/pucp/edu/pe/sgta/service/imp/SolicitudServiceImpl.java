@@ -11,7 +11,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -175,6 +177,30 @@ public class SolicitudServiceImpl implements SolicitudService {
         //Agregar al usuario remitente
         Usuario usuario = usuarioServiceImpl.buscarUsuarioPorCognito(cognitoId, "Usuario no encontrado");
         usuarioXSolicitudServiceImp.agregarUsuarioSolicitud(usuario, solicitud,AccionSolicitudEnum.SIN_ACCION,RolSolicitudEnum.REMITENTE);*/
+    }
+
+    public SolicitudAcademicaTesistaPermisosDto verificarPermisoSolicitudesAcademicasEstudiante(String cognitoId){
+        UsuarioDto usuDto = usuarioService.findByCognitoId(cognitoId);
+        if (usuDto == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + cognitoId);
+        }
+            List<Object[]> rows1 = solicitudRepository.contarTemasVigentes(usuDto.getId());
+            Long totalTemas = ((Number) rows1.get(0)[0]).longValue();
+
+            List<Object[]> rows2 = solicitudRepository.contarSolicitudesCambioAsesorActivasPendientes(usuDto.getId());
+            Long totalCambioAsesor = ((Number) rows2.get(0)[0]).longValue();
+
+            List<Object[]> rows3 = solicitudRepository.contarSolicitudesCeseTemaActivasPendientes(usuDto.getId());
+            Long totalCeseTema = ((Number) rows3.get(0)[0]).longValue();
+
+            SolicitudAcademicaTesistaPermisosDto permisos = new SolicitudAcademicaTesistaPermisosDto();
+            permisos.setHayTemasVigentes(totalTemas > 0);
+            permisos.setHaySolicitudesCambioAsesorPendientes(totalCambioAsesor > 0);
+            permisos.setHaySolicitudesCeseTemaPendientes(totalCeseTema > 0);
+            return permisos;
+            
     }
 
     public SolicitudCambioAsesorDto findAllSolicitudesCambioAsesor(int page, int size) {
@@ -1126,7 +1152,7 @@ public class SolicitudServiceImpl implements SolicitudService {
     }
 
     @Override
-    public Page<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(String userCId, String criterioBusqueda, String rolUsuario, String estadoSolicitud, Boolean esCicloVigente, Integer areaConocimientoId, Integer subAreaConocimientoId, Pageable pageable) {
+    public Page<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(String userCId, String criterioBusqueda, String rolUsuario, String estadoSolicitud, Integer cicloId, Integer areaConocimientoId, Integer subAreaConocimientoId, Pageable pageable) {
         UsuarioDto user = usuarioService.findByCognitoId(userCId);
 		if (user == null) {
             throw new ResponseStatusException(
@@ -1136,7 +1162,7 @@ public class SolicitudServiceImpl implements SolicitudService {
         int limit = pageable.getPageSize();
 		int offset = (int) pageable.getOffset();
 
-        List<Object[]> queryRes = solicitudRepository.listarResumenSolicitudCeseTemaPorCarrerasUsuario(user.getId(), criterioBusqueda, rolUsuario, estadoSolicitud, esCicloVigente, areaConocimientoId, subAreaConocimientoId, limit, offset);
+        List<Object[]> queryRes = solicitudRepository.listarResumenSolicitudCeseTemaPorCarrerasUsuario(user.getId(), criterioBusqueda, rolUsuario, estadoSolicitud, cicloId, areaConocimientoId, subAreaConocimientoId, limit, offset);
 
         List<SolicitudCeseTemaResumenDto> solicitudes = new ArrayList<>();
         for(Object[] res : queryRes){
@@ -1171,7 +1197,7 @@ public class SolicitudServiceImpl implements SolicitudService {
         detalle.setSolicitante(remitente);
         detalle.setAsesorActual(asesor);
         detalle.setCoordinador(destinatario);
-
+        detalle.setTemaCodigo((String) result[12]);
         return detalle;
     }
 

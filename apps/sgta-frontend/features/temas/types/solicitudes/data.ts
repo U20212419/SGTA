@@ -1,7 +1,7 @@
 import { Carrera, Tema } from "@/features/temas/types/temas/entidades";
 import axiosInstance from "@/lib/axios/axios-instance";
 import { EstadoTemaNombre } from "../temas/enums";
-import { SolicitudDetalle, SolicitudGeneral, SolicitudInscripcionTema, SolicitudTema, TemaSimilar } from "./entities";
+import { CicloVigencia, SolicitudDetalle, SolicitudGeneral, SolicitudInscripcionTema, SolicitudTema, TemaSimilar } from "./entities";
 import { StatusSolicitudCambioTema } from "./enums";
 import { PageResponse } from "@/features/configuracion/services/etapa-formativa-ciclo";
 
@@ -73,7 +73,7 @@ interface PaginationSolicitudesInscripcionTemasParams {
 interface SearchParamsSolicitudesInscripcionTemas {
   criterioBusqueda?: string;
   estadoNombre: EstadoTemaNombre;
-  esCicloVigente?: boolean;
+  cicloId?: number;
   areaConocimientoId?: number;
   subAreaConocimientoId?: number;
 }
@@ -86,7 +86,7 @@ export async function listarSolicitudesInscripcionTemasPorCarrera(
     params: {
       criterioBusqueda: searchParams.criterioBusqueda ?? "",
       estadoNombre: searchParams.estadoNombre ?? "",
-      esCicloVigente: searchParams.esCicloVigente ?? true,
+      cicloId: searchParams.cicloId ?? 0,
       areaConocimientoId: searchParams.areaConocimientoId ?? 0,
       subAreaConocimientoId: searchParams.subAreaConocimientoId ?? 0,
       page: paginationParams?.page ?? 0,
@@ -94,6 +94,12 @@ export async function listarSolicitudesInscripcionTemasPorCarrera(
     },
   });
   return data;
+}
+
+export async function listarTodosLosCiclosIndicaVigentes (
+): Promise<CicloVigencia[]> {
+  const response  = await axiosInstance.get<CicloVigencia[]>("/ciclos/listarTodosLosCiclosIndicaVigentes");
+  return response.data;
 }
 
 
@@ -140,7 +146,7 @@ interface SearchParamsSolicitudesCambioTemas {
   criterioBusqueda?: string;
   estadoSolicitud: StatusSolicitudCambioTema;
   tipoSolicitud?: TipoSolicitudCambioTema;
-  esCicloVigente?: boolean;
+  cicloId?: number;
   areaConocimientoId?: number;
   subAreaConocimientoId?: number;
 }
@@ -155,7 +161,7 @@ export async function listarSolicitudesCambioTemasPorEstadoCriterioBusqueda(
       params: {
         criterioBusqueda: searchParams.criterioBusqueda ?? "",
         estadoSolicitud: searchParams.estadoSolicitud,
-        esCicloVigente: searchParams.esCicloVigente ?? true,
+        cicloId: searchParams.cicloId ?? 0,
         areaConocimientoId: searchParams.areaConocimientoId ?? 0,
         subAreaConocimientoId: searchParams.subAreaConocimientoId ?? 0,
         tipoSolicitud: (searchParams.tipoSolicitud ?? "") === "all" ? "" : (searchParams.tipoSolicitud ?? ""),

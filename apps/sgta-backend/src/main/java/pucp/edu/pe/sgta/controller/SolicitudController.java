@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.server.ResponseStatusException;
 
-
+import pucp.edu.pe.sgta.dto.SolicitudAcademicaTesistaPermisosDto;
 import pucp.edu.pe.sgta.dto.SolicitudCeseDto;
 import pucp.edu.pe.sgta.dto.SolicitudTemaDetalleDto;
 import pucp.edu.pe.sgta.dto.TemaDto;
@@ -207,12 +207,12 @@ public class SolicitudController {
 
     @GetMapping("/listarResumenSolicitudCeseTemaPorCarrerasUsuario")
     public Page<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(
-            @RequestParam(value = "criterioBusqueda", defaultValue =  "") String criterioBusqueda,        
-            @RequestParam(name = "rolUsuario", defaultValue = "coordinador") String rolUsuario,
-            @RequestParam(name = "estadoSolicitud", defaultValue = "") String estadoSolicitud,
-            @RequestParam(name = "esCicloVigente", defaultValue = "True") Boolean escicloVigente,
-            @RequestParam(name = "areaConocimientoId", defaultValue = "0") Integer areaConocimientoId,
-            @RequestParam(name = "subAreaConocimientoId", defaultValue = "0") Integer subAreaConocimientoId,
+            @RequestParam(value = "criterioBusqueda", defaultValue =  "")       String criterioBusqueda,        
+            @RequestParam(name = "rolUsuario", defaultValue = "coordinador")    String rolUsuario,
+            @RequestParam(name = "estadoSolicitud", defaultValue = "")          String estadoSolicitud,
+            @RequestParam(name = "cicloId", defaultValue = "0")                 Integer cicloId,
+            @RequestParam(name = "areaConocimientoId", defaultValue = "0")      Integer areaConocimientoId,
+            @RequestParam(name = "subAreaConocimientoId", defaultValue = "0")   Integer subAreaConocimientoId,
             @PageableDefault(size = 10, page = 0) Pageable pageable,
             HttpServletRequest request
     ){
@@ -223,7 +223,7 @@ public class SolicitudController {
 				"No autorizado para listar solicitudes de cambio de tema pendientes");
 		}
 		
-        return solicitudService.listarResumenSolicitudCeseTemaPorCarrerasUsuario(cognitoId, criterioBusqueda, rolUsuario, estadoSolicitud, escicloVigente, areaConocimientoId, subAreaConocimientoId, pageable);
+        return solicitudService.listarResumenSolicitudCeseTemaPorCarrerasUsuario(cognitoId, criterioBusqueda, rolUsuario, estadoSolicitud, cicloId, areaConocimientoId, subAreaConocimientoId, pageable);
     }
 
     @GetMapping("/listarDetalleSolicitudCeseTema")
@@ -242,4 +242,12 @@ public class SolicitudController {
         System.out.println("Cognito ID: " + cognitoId + ", Tema ID: " + temaId);
 		solicitudService.solicitarDeleteTema(temaId, cognitoId);
 	}
+
+    @GetMapping("/verificarPermisoSolicitudesAcademicasEstudiante")
+	public SolicitudAcademicaTesistaPermisosDto verificarPermisoSolicitudesAcademicasEstudiante(HttpServletRequest request) {
+        String cognitoId = jwtService.extractSubFromRequest(request);
+		return solicitudService.verificarPermisoSolicitudesAcademicasEstudiante(cognitoId);
+	}
+
+
 }

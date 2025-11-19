@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import pucp.edu.pe.sgta.dto.CicloConEtapasDTO;
 import pucp.edu.pe.sgta.dto.CicloConEtapasProjection;
 import pucp.edu.pe.sgta.dto.CicloDto;
+import pucp.edu.pe.sgta.dto.CicloVigenciaDto;
 import pucp.edu.pe.sgta.mapper.CicloMapper;
 import pucp.edu.pe.sgta.model.Ciclo;
 import pucp.edu.pe.sgta.repository.CicloRepository;
@@ -11,9 +12,11 @@ import pucp.edu.pe.sgta.service.inter.CicloService;
 import org.springframework.context.ApplicationEventPublisher;
 import pucp.edu.pe.sgta.event.AuditoriaEvent;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class CicloServiceImpl implements CicloService {
@@ -139,4 +142,29 @@ public class CicloServiceImpl implements CicloService {
                 .map(CicloMapper::toDto)
                 .toList();
     }
+    
+    @Override
+    public List<CicloVigenciaDto> listarTodosLosCiclosIndicaVigentes() {
+        List<Ciclo> ciclos = cicloRepository.findAllCiclosCompletos();
+        final LocalDate hoy = LocalDate.now();
+
+        return ciclos.stream()
+                .map(ciclo -> {
+                    CicloVigenciaDto vigenciaDto = new CicloVigenciaDto();
+                    boolean esVigente = ciclo.getActivo() 
+                                        && !hoy.isBefore(ciclo.getFechaInicio())
+                                        && !hoy.isAfter(ciclo.getFechaFin());
+                    vigenciaDto.setId(ciclo.getId());
+                    vigenciaDto.setSemestre(ciclo.getSemestre()); 
+                    vigenciaDto.setAnio(ciclo.getAnio());
+                    vigenciaDto.setFechaInicio(ciclo.getFechaInicio());
+                    vigenciaDto.setFechaFin(ciclo.getFechaFin());
+                    vigenciaDto.setActivo(ciclo.getActivo());
+                    vigenciaDto.setFechaCreacion(ciclo.getFechaCreacion());
+                    vigenciaDto.setFechaModificacion(ciclo.getFechaModificacion());
+                    vigenciaDto.setEsVigente(esVigente); 
+                    return vigenciaDto;
+                })
+                .toList();
+        }
 }

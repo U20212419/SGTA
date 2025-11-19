@@ -2,7 +2,6 @@ package pucp.edu.pe.sgta.dto.asesores;
 
 import lombok.Getter;
 import lombok.Setter;
-import pucp.edu.pe.sgta.dto.UsuarioSolicitudDto;
 import pucp.edu.pe.sgta.util.Utils;
 
 import java.time.Instant;
@@ -22,6 +21,7 @@ public class DetalleSolicitudCeseTema {
     String fechaResolucion;
     boolean canReviewAsCommitteeMember = false;
     boolean canApproveReject = false;
+    String temaCodigo;
 
     public static DetalleSolicitudCeseTema fromQuery(Object[] query) {
         DetalleSolicitudCeseTema dto = new DetalleSolicitudCeseTema();

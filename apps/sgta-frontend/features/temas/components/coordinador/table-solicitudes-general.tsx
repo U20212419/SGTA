@@ -262,10 +262,10 @@ export function SolicitudesTableGeneral({
             <TableRow className="bg-gray-50">
               <TableHead className="font-semibold text-gray-900 w-[10%]">Código del Tema</TableHead>
               <TableHead className="font-semibold text-gray-900 w-[16%]">Título del Tema</TableHead>
-              <TableHead className="font-semibold text-gray-900 w-[14%]">Subáreas<InfoTooltip content="Lista de subáreas de conocimiento del tema y áreas de conocimiento asociadas a cada subárea" /></TableHead>
+              <TableHead className="font-semibold text-gray-900 w-[14%]">Áreas<InfoTooltip content="Lista de subáreas de conocimiento del tema y áreas de conocimiento asociadas a cada subárea" /></TableHead>
               <TableHead className="font-semibold text-gray-900 w-[14%]">Tipo de solicitud</TableHead>
               <TableHead className="font-semibold text-gray-900 w-[14%]">Remitente</TableHead>
-              <TableHead className="font-semibold text-gray-900 w-[10%]">Fecha de Registro</TableHead>
+              <TableHead className="font-semibold text-gray-900 w-[10%]">Fecha de Envío</TableHead>
               <TableHead className="font-semibold text-gray-900 w-[12%] text-center">Estado</TableHead>
               <TableHead className="font-semibold text-gray-900 w-[10%] text-center">Acción</TableHead>
             </TableRow>

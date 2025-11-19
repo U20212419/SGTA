@@ -1,40 +1,30 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { EditTemaModal } from "@/features/temas/components/alumno/modal-editar-tema";
 import HistorialTemaCard from "@/features/temas/components/asesor/historial-tema-card";
 import axiosInstance from "@/lib/axios/axios-instance";
-import { Calendar, ChevronLeft, Edit, FileText, Target, User } from "lucide-react";
+import { Book, Calendar, ChevronLeft, Clock, Edit, FileText, Target, User } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 
-import { useEffect, useState } from "react";
-
-// Tipos para solicitudes
-interface SolicitudUsuario {
-  usuario_solicitud_id: number;
-  usuario_id: number;
-  nombres: string;
-  primer_apellido: string;
-  segundo_apellido: string;
-  codigo: string;
-  accion_solicitud: string;
-  rol_solicitud: string;
-  comentario: string | null;
-  fecha_creacion: string;
-  fecha_modificacion: string;
-}
+import { useEffect, useState, useMemo } from "react";
+import { SolicitudStatus, SolicitudType } from "../types/solicitudes/entities";
+import { EstadoTemaNombre } from "../types/temas/enums";
+import { Card } from "@/components/ui/card";
+import { InfoTooltip } from "@/components/custom/info-tooltip";
 
 interface Solicitud {
-  solicitud_id: number;
-  descripcion: string;
-  tipo_solicitud: string;
-  estado_solicitud: string;
-  tema_id: number;
-  fecha_creacion: string;
-  fecha_modificacion: string;
-  usuarios: SolicitudUsuario[];
+  solicitudId: number;
+  fechaCreacion: string;
+  cambio: string;
+  justificacion: string;
+  estadoSolicitud: string;
+  tipoSolicitud: string;
+  respuestaSolicitud: string;
+  nombreApellidoRevisorSolicitud: string;
+  fechaHoraRespuestaSolicitud: string;
 }
 
 type Tesista = {
@@ -79,54 +69,69 @@ export function DetalleTemaAlumnoView() {
 
   const [tema, setTema] = useState<Tema | null>(null);
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!idTema) return;
-    setLoading(true);
-    axiosInstance.get(
-      `/temas/findById?idTema=${idTema}`
-    )
-      .then((res) => res.data)
-      .then((data: Tema) => {
-        setTema(data);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, [idTema]);
-
   const [tab, setTab] = useState("detalle");
-
-  // Estado para el modal
   const [openEditModal, setOpenEditModal] = useState(false);
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
   const [loadingSolicitudes, setLoadingSolicitudes] = useState(true);
   const [openSolicitudesModal, setOpenSolicitudesModal] = useState(false);
 
   const { idToken } = useAuthStore();
-
+  
   useEffect(() => {
     if (!idTema) return;
     setLoading(true);
-    axiosInstance.get(
-      `/temas/findById?idTema=${idTema}`
-    )
+    axiosInstance.get(`/temas/findById?idTema=${idTema}`)
       .then((res) => res.data)
       .then((data: Tema) => {
         setTema(data);
-        setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [idTema]);
 
-    axiosInstance.get(
-      "/temas/TodasSolicitudesPendientes?offset=0&limit=100"
-    )
+  useEffect(() => {
+    if (!idTema) return;
+    setLoadingSolicitudes(true);
+    axiosInstance.get(`/temas/listarSolicitudesCambioTemaPorTemaUsuarioRemitente?temaId=${idTema}`)
       .then((res) => res.data)
       .then((data: Solicitud[]) => {
-        setSolicitudes(data.filter((s) => s.tema_id === tema?.id));
-        setLoadingSolicitudes(false);
+        setSolicitudes(data);
       })
-      .catch(() => setLoadingSolicitudes(false));
-  }, [idTema, tema?.id, idToken]);
+      .catch(() => {})
+      .finally(() => setLoadingSolicitudes(false));
+  }, [idTema, idToken]);
+
+  const bloqueosSolicitudes: Partial<Record<SolicitudType, boolean>> = useMemo(() => {
+    return {
+      [SolicitudType.CAMBIO_TITULO]: solicitudes.some(
+        (s) => s.tipoSolicitud === SolicitudType.CAMBIO_TITULO && s.estadoSolicitud === SolicitudStatus.PENDIENTE
+      ),
+      [SolicitudType.CAMBIO_RESUMEN]: solicitudes.some(
+        (s) => s.tipoSolicitud === SolicitudType.CAMBIO_RESUMEN && s.estadoSolicitud === SolicitudStatus.PENDIENTE
+      ),
+      [SolicitudType.CAMBIO_OBJETIVOS]: solicitudes.some(
+        (s) => s.tipoSolicitud === SolicitudType.CAMBIO_OBJETIVOS && s.estadoSolicitud === SolicitudStatus.PENDIENTE
+      ),
+      [SolicitudType.CAMBIO_AREAS]: solicitudes.some(
+        (s) => s.tipoSolicitud === SolicitudType.CAMBIO_AREAS && s.estadoSolicitud === SolicitudStatus.PENDIENTE
+      ),
+      [SolicitudType.CAMBIO_SUBAREAS]: solicitudes.some(
+        (s) => s.tipoSolicitud === SolicitudType.CAMBIO_SUBAREAS && s.estadoSolicitud === SolicitudStatus.PENDIENTE
+      ),
+    };
+  }, [solicitudes]);
+
+  const recargarSolicitudes = () => {
+    if (!idTema) return;
+    setLoadingSolicitudes(true);
+    axiosInstance.get(`/temas/listarSolicitudesCambioTemaPorTemaUsuarioRemitente?temaId=${idTema}`)
+      .then((res) => res.data)
+      .then((data: Solicitud[]) => {
+        setSolicitudes(data);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingSolicitudes(false));
+  };
 
   if (loading) {
     return (
@@ -151,7 +156,6 @@ export function DetalleTemaAlumnoView() {
     )
     .join(", ");
 
-  // Separa asesores y coasesores
   const asesores = tema.coasesores?.filter((a: Coasesor) => a.rol === "Asesor") ?? [];
   const coasesores = tema.coasesores?.filter((a: Coasesor) => a.rol === "Coasesor") ?? [];
 
@@ -163,22 +167,21 @@ export function DetalleTemaAlumnoView() {
     (a: Coasesor) => `${a.nombres} ${a.primerApellido}${a.segundoApellido ? " " + a.segundoApellido : ""}`
   ).join(", ");
 
-  const estadoNombre = tema.estadoTemaNombre === "EN_PROGRESO"
+  const estadoNombre = tema.estadoTemaNombre === EstadoTemaNombre.EN_PROGRESO
     ? "EN PROGRESO"
     : tema.estadoTemaNombre;
 
   const estadoColor =
-    estadoNombre === "REGISTRADO"
+    estadoNombre === EstadoTemaNombre.REGISTRADO
       ? "bg-green-100 text-green-800"
-      : estadoNombre === "INSCRITO"
+      : estadoNombre === EstadoTemaNombre.INSCRITO
       ? "bg-purple-100 text-purple-700"
-      : estadoNombre === "OBSERVADO"
+      : estadoNombre === EstadoTemaNombre.OBSERVADO
       ? "bg-yellow-100 text-yellow-800"
       : estadoNombre === "EN PROGRESO"
       ? "bg-blue-100 text-blue-800"
       : "bg-gray-100 text-gray-700";
 
-  // Prepara los datos del tema para el modal
   const temaData = {
     id: tema.id,
     titulo: tema.titulo,
@@ -200,20 +203,44 @@ export function DetalleTemaAlumnoView() {
   };
 
   const totalSolicitudes = solicitudes.length;
-  const pendientes = solicitudes.filter((s) => s.estado_solicitud === "PENDIENTE").length;
+  const pendientes = solicitudes.filter((s) => s.estadoSolicitud === SolicitudStatus.PENDIENTE).length;
+  const aprobadas = solicitudes.filter((s) => s.estadoSolicitud === SolicitudStatus.ACEPTADA).length;
+  const rechazadas = solicitudes.filter((s) => s.estadoSolicitud === SolicitudStatus.RECHAZADA).length;
 
-  function getCambioYComentario(solicitud: Solicitud): { cambio: string; comentario: string } {
-    const destinatario = solicitud.usuarios.find((u) => u.rol_solicitud === "DESTINATARIO" && u.comentario);
-    if (destinatario && destinatario.comentario) {
-      const [cambio, comentario] = destinatario.comentario.split("|@@|");
-      return { cambio: cambio?.trim() || "", comentario: comentario?.trim() || "" };
+  const formatearFechaHora = (fecha: string) => {
+    if (!fecha) return "";
+    const date = new Date(fecha);
+    const dia = String(date.getDate()).padStart(2, "0");
+    const mes = String(date.getMonth() + 1).padStart(2, "0");
+    const año = date.getFullYear();
+    const horas = String(date.getHours()).padStart(2, "0");
+    const minutos = String(date.getMinutes()).padStart(2, "0");
+    return `${dia}/${mes}/${año}, ${horas}:${minutos}`;
+  };
+
+  const getEstadoBadgeColor = (estado: string) => {
+    switch (estado) {
+      case "PENDIENTE":
+        return "bg-yellow-100 text-yellow-800 border-yellow-300";
+      case "ACEPTADA":
+        return "bg-green-100 text-green-800 border-green-300";
+      case "RECHAZADA":
+        return "bg-red-100 text-red-800 border-red-300";
+      default:
+        return "bg-gray-100 text-gray-800 border-gray-300";
     }
-    return { cambio: "", comentario: "" };
-  }
+  };
+
+  const parsearCambioSubarea = (cambio: string) => {
+    const matches = cambio.match(/\|@\|(.*?)\|@\|/g);
+    if (matches) {
+      return matches.map((m) => m.replace(/\|@\|/g, "")).join(", ");
+    }
+    return cambio;
+  };
 
   return (
     <div className="w-full px-4 py-8 max-w-7xl">
-      {/* Botón volver + Tabs */}
       <div className="mb-6 flex items-center gap-4">
         <button
           onClick={() => router.push("/alumno/temas")}
@@ -326,21 +353,41 @@ export function DetalleTemaAlumnoView() {
                     </div>
                     <div className="text-gray-700 text-sm">{tema.objetivos}</div>
                   </div>
-                  <div>
+                  <div className="mb-4">
                     <div className="font-semibold flex items-center gap-2 mb-1 text-gray-800">
                       <Target className="w-4 h-4" />
                       Objetivos específicos del proyecto
                     </div>
                     <div className="text-gray-700 text-sm">{tema.objetivosEspecificos}</div>
                   </div>
+                  {/* Project Subareas */}
+                  <div>
+                    <div className="font-semibold flex items-center gap-2 text-gray-800">
+                      <Book className="w-4 h-4" />
+                      Subáreas del proyecto <InfoTooltip content="Lista de subáreas de conocimiento del tema" />
+                    </div>
+                    {tema.subareas && tema.subareas.length > 0 ? (
+                      <ul style={{ listStyleType: "disc", paddingLeft: "1.5rem" }}>
+                        {tema.subareas.map((area) => {
+                          const nombre = area.nombre?.trim();
+                          if (nombre) {
+                            return <li key={area.id}>{nombre}</li>;
+                          }
+                          return null;
+                        })}
+                      </ul>
+                    ) : (
+                      <p>No hay subáreas registradas</p>
+                    )}
+                  </div>
                 </div>
+
               </>
             )}
           </div>
           {tab === "detalle" && (
             <div className="flex flex-col gap-6">
-              {/* Solicitudes del Tema */}
-              <div
+              <button
                 className="bg-red-50 border border-red-200 rounded-2xl p-6 shadow-sm cursor-pointer hover:shadow-md transition"
                 onClick={() => setOpenSolicitudesModal(true)}
               >
@@ -355,66 +402,101 @@ export function DetalleTemaAlumnoView() {
                   <span className="text-base font-normal text-gray-500">solicitudes</span>
                 </div>
                 <div className="flex items-center gap-4 mt-2">
-                  <span className="flex items-center gap-1 text-green-600 text-sm"><span className="inline-block w-4 h-4"><svg width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M4 8l3 3 5-5" stroke="#38a169" strokeWidth="2" strokeLinecap="round"/></svg></span>0</span>
-                  <span className="flex items-center gap-1 text-red-600 text-sm"><span className="inline-block w-4 h-4"><svg width="16" height="16" fill="none" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" stroke="#e53e3e" strokeWidth="2"/><path d="M8 5v3" stroke="#e53e3e" strokeWidth="2" strokeLinecap="round"/><circle cx="8" cy="11" r="1" fill="#e53e3e"/></svg></span>{pendientes}</span>
-                  <span className="flex items-center gap-1 text-gray-500 text-sm"><span className="inline-block w-4 h-4"><svg width="16" height="16" fill="none" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" stroke="#a0aec0" strokeWidth="2"/><path d="M5 8h6" stroke="#a0aec0" strokeWidth="2" strokeLinecap="round"/></svg></span>0</span>
+                  <span className="flex items-center gap-1 text-yellow-600 text-sm"><span className="inline-block w-4 h-4"><svg width="16" height="16" fill="none" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" stroke="#d69e2e" strokeWidth="2"/><path d="M8 5v3" stroke="#d69e2e" strokeWidth="2" strokeLinecap="round"/><circle cx="8" cy="11" r="1" fill="#d69e2e"/></svg></span>{pendientes}</span>
+                  <span className="flex items-center gap-1 text-green-600 text-sm"><span className="inline-block w-4 h-4"><svg width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M4 8l3 3 5-5" stroke="#38a169" strokeWidth="2" strokeLinecap="round"/></svg></span>{aprobadas}</span>
+                  <span className="flex items-center gap-1 text-red-600 text-sm"><span className="inline-block w-4 h-4"><svg width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M5 5l6 6M11 5l-6 6" stroke="#e53e3e" strokeWidth="2" strokeLinecap="round"/></svg></span>{rechazadas}</span>
                 </div>
                 {pendientes > 0 && (
-                  <div className="mt-2"><span className="bg-red-200 text-red-800 px-3 py-1 rounded text-xs font-semibold">Pendiente de respuesta</span></div>
+                  <div className="flex flex-start mt-2"><span className="bg-yellow-200 text-yellow-800 px-3 py-1 rounded text-xs font-semibold">Pendiente de respuesta</span></div>
                 )}
-              </div>
+              </button>
 
-              {/* Modal de solicitudes con Dialog */}
               <Dialog open={openSolicitudesModal} onOpenChange={setOpenSolicitudesModal}>
-                <DialogContent className="max-w-lg w-full">
+                <DialogContent className="max-w-[85vw] sm:max-w-[80vw] lg:max-w-[1000px] w-full max-h-[90vh]">
                   <DialogHeader>
-                    <DialogTitle>Solicitudes ({totalSolicitudes})</DialogTitle>
+                    <DialogTitle className="text-xl font-bold">Solicitudes del Tema ({totalSolicitudes})</DialogTitle>
                   </DialogHeader>
-                  <div className="space-y-4 max-h-96 overflow-y-auto">
-                    {solicitudes.length === 0 && <div className="text-gray-500">No hay solicitudes pendientes.</div>}
+                  <div className="space-y-4 overflow-y-auto pr-2 max-h-[calc(90vh-180px)]">
+                    {solicitudes.length === 0 && <div className="text-gray-500 text-center py-8">No hay solicitudes registradas.</div>}
                     {solicitudes.map((solicitud) => {
-                      const { cambio, comentario } = getCambioYComentario(solicitud);
-                      const esCambioSubarea = solicitud.tipo_solicitud?.toUpperCase().includes("SUBÁREA");
+                      const esCambioSubarea = solicitud.tipoSolicitud === SolicitudType.CAMBIO_AREAS || solicitud.tipoSolicitud === SolicitudType.CAMBIO_SUBAREAS;
+                      const cambioMostrado = esCambioSubarea ? parsearCambioSubarea(solicitud.cambio) : solicitud.cambio;
+                      
                       return (
-                        <div key={solicitud.solicitud_id} className="border-b pb-3 last:border-b-0 last:pb-0">
-                          <div className="font-semibold text-base text-[#0a2342]">{solicitud.descripcion}</div>
-                          <div className="text-xs text-gray-500 mb-1">{solicitud.tipo_solicitud}</div>
-                          <div className="inline-block bg-red-100 text-red-700 px-2 py-0.5 rounded text-xs font-semibold mb-1">{solicitud.estado_solicitud}</div>
-                          {cambio && !esCambioSubarea && (
-                            <div className="mt-1 text-sm">
-                              <span className="font-semibold">Cambio propuesto:</span> {cambio}
+                        <div 
+                          key={solicitud.solicitudId} 
+                          className="border border-gray-200 rounded-lg p-5 bg-white shadow-sm"
+                        >
+                          <div className="flex items-start justify-between mb-4">
+                            <div className="flex-1">
+                              <div className="text-base font-semibold text-gray-900 mb-2">{solicitud.tipoSolicitud}</div>
+                              <div className="text-xs text-gray-600 flex items-center gap-1">
+                                <Calendar className="w-3 h-3" />
+                                {formatearFechaHora(solicitud.fechaCreacion)}
+                              </div>
                             </div>
-                          )}
-                          {cambio && esCambioSubarea && (
-                            <div className="mt-1 text-sm">
-                              <span className="font-semibold">Cambio propuesto:</span>{" "}
-                              {
-                                // Si el cambio son IDs, conviértelos a nombres
-                                cambio.split(",").every((id) => /^\d+$/.test(id.trim()))
-                                  ? cambio
-                                      .split(",")
-                                      .map((id) =>
-                                        (tema.subareas || []).find((s) => String(s.id) === id.trim())?.nombre || id.trim()
-                                      )
-                                      .join(", ")
-                                  : cambio
-                              }
-                            </div>
-                          )}
-                          {comentario && (
-                            <div className="mt-1 text-xs text-gray-600">
-                              <span className="font-semibold">Justificación:</span> {comentario}
+                            <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold border ${getEstadoBadgeColor(solicitud.estadoSolicitud)}`}>
+                              {solicitud.estadoSolicitud}
+                            </span>
+                          </div>
+
+                          <div className="space-y-3 mb-4">
+                            {cambioMostrado && (
+                              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                                <div className="text-xs font-semibold text-gray-700 mb-2">Cambio propuesto:</div>
+                                <div className="text-sm text-gray-900">{cambioMostrado}</div>
+                              </div>
+                            )}
+
+                            {solicitud.justificacion && (
+                              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                                <div className="text-xs font-semibold text-gray-700 mb-2">Justificación:</div>
+                                <div className="text-sm text-gray-900">{solicitud.justificacion}</div>
+                              </div>
+                            )}
+                          </div>
+
+                          {solicitud.estadoSolicitud !== SolicitudStatus.PENDIENTE && (
+                            <div className="mt-4 pt-4 border-t border-gray-200">
+                              <div className="text-sm font-semibold text-gray-800 mb-3">Respondido por:</div>
+                              <div className="flex items-center justify-between mb-3">
+                                <div className="flex items-center gap-2">
+                                  <User className="w-4 h-4 text-gray-600" />
+                                  <span className="text-sm font-semibold text-gray-900">
+                                    {solicitud.nombreApellidoRevisorSolicitud}
+                                  </span>
+                                </div>
+                                {solicitud.fechaHoraRespuestaSolicitud && (
+                                  <div className="text-xs text-gray-600 flex items-center gap-1">
+                                    <Clock className="w-4 h-4" />
+                                    {formatearFechaHora(solicitud.fechaHoraRespuestaSolicitud)}
+                                  </div>
+                                )}
+                              </div>
+                              {solicitud.estadoSolicitud === SolicitudStatus.RECHAZADA && solicitud.respuestaSolicitud && (
+                                <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                                  <div className="text-xs font-semibold text-gray-700 mb-2">Comentario del revisor:</div>
+                                  <div className="text-sm text-gray-900">{solicitud.respuestaSolicitud}</div>
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>
                       );
                     })}
                   </div>
+                  <DialogFooter>
+                    <Button 
+                      onClick={() => setOpenSolicitudesModal(false)}
+                      className="bg-white hover:bg-gray-100 text-gray-800 border border-gray-300"
+                    >
+                      Cerrar
+                    </Button>
+                  </DialogFooter>
                 </DialogContent>
               </Dialog>
 
-              {/* Acciones Disponibles */}
-              {["REGISTRADO", "EN_PROGRESO", "PAUSADO"].includes(tema.estadoTemaNombre) && (
+              {[EstadoTemaNombre.REGISTRADO, EstadoTemaNombre.EN_PROGRESO, EstadoTemaNombre.PAUSADO].includes(tema.estadoTemaNombre as EstadoTemaNombre) && (
                 <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
                   <div className="font-semibold mb-2">Acciones Disponibles</div>
                   <Button
@@ -431,29 +513,19 @@ export function DetalleTemaAlumnoView() {
         </div>
       )}
 
-      {/* Modal para editar tema */}
       {openEditModal && (
         <EditTemaModal
           open={openEditModal}
           tema={temaData}
           onOpenChange={setOpenEditModal}
-          onTemaUpdated={(updatedTema) => {
-            setTema((prevTema) =>
-              prevTema
-                ? {
-                    ...prevTema,
-                    titulo: updatedTema.titulo,
-                    resumen: updatedTema.resumen,
-                    objetivos: updatedTema.objetivos,
-                    area: updatedTema.area,
-                  }
-                : null
-            );
+          onTemaUpdated={() => {
+            recargarSolicitudes();
             setOpenEditModal(false);
           }}
+          bloqueosSolicitudes={bloqueosSolicitudes}
+          isVerificationLoading={loadingSolicitudes}
         />
       )}
     </div>
   );
 }
-

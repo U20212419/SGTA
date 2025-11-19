@@ -2,6 +2,7 @@ package pucp.edu.pe.sgta.service.inter;
 
 import pucp.edu.pe.sgta.dto.CicloConEtapasDTO;
 import pucp.edu.pe.sgta.dto.CicloDto;
+import pucp.edu.pe.sgta.dto.CicloVigenciaDto;
 import pucp.edu.pe.sgta.model.Ciclo;
 
 import java.util.List;
@@ -23,4 +24,6 @@ public interface CicloService {
     List<CicloConEtapasDTO> listarCiclosYetapasFormativas();
     
     List<CicloDto> listarTodosLosCiclos();
+    
+    List<CicloVigenciaDto> listarTodosLosCiclosIndicaVigentes();
 }

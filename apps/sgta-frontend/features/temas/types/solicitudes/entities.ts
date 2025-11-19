@@ -120,6 +120,16 @@ export interface SolicitudInscripcionTema {
   tesistas: SolicitudInscripcionTemaTesistas[]
   subareasConocimiento: string[]
 }
+
+export interface CicloVigencia{
+  id: number;
+  anio: number;
+  semestre: string;
+  activo: boolean;
+  esVigente: boolean;
+}
+
+
 export interface SolicitudInscripcionTemaPages {
   pages: Record<number, SolicitudInscripcionTema[]>;
   current: number;
