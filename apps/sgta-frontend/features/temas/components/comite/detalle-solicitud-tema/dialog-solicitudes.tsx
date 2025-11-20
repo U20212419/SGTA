@@ -154,11 +154,24 @@ export const DialogSolicitudes: React.FC<DialogSolicitudesProps> = ({
     </VariantCard>
   );
 
-  function requiresApproval(sol: SolicitudTema): boolean {
+  function isSolicitudTema(
+    sol: SolicitudGeneral | SolicitudTema
+  ): sol is SolicitudTema {
+    return "solicitud_id" in sol;
+  }
+
+  function requiresApproval(sol: SolicitudTema | SolicitudGeneral): boolean {
+    if (isSolicitudTema(sol)) {
+      return (
+        sol.estado_solicitud === "PENDIENTE" &&
+        sol.tipo_solicitud !== SolicitudType.APROBACION_TEMA
+      );
+    }
+
     return (
-      sol.estado_solicitud === "PENDIENTE" &&
-      sol.tipo_solicitud !== SolicitudType.APROBACION_TEMA
-    );
+      sol.estadoSolicitud === "PENDIENTE" &&
+      sol.tipoSolicitud !== SolicitudType.APROBACION_TEMA
+    )
   }
 
   async function handleAceptarSolicitud(
