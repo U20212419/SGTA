@@ -7,7 +7,8 @@ import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/features/auth/hooks/use-auth";
-import { ciclosService } from "@/features/configuracion/services/etapa-formativa-ciclo";
+import { ciclosService, etapaFormativaCicloService } from "@/features/configuracion/services/etapa-formativa-ciclo";
+import type { EtapaFormativaCiclo } from "@/features/configuracion/types/etapa-formativa-ciclo";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { BarChartHorizontal, ChevronDown, ChevronsUpDown, ChevronUp, Download, Loader2, PieChart, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -102,6 +103,10 @@ export function CoordinatorReports() {
   const [ciclos, setCiclos] = useState<{id: number, semestre: string, anio: number, activo: boolean}[]>([]);
   const [loadingCiclos, setLoadingCiclos] = useState(false);
 
+  // Estados para etapas formativas por ciclo
+  const [etapasFormativasCiclo, setEtapasFormativasCiclo] = useState<EtapaFormativaCiclo[]>([]);
+  const [loadingEtapasFormativas, setLoadingEtapasFormativas] = useState(false);
+
   // Años únicos disponibles
   const availableYears = Array.from(new Set(ciclos.map(ciclo => ciclo.anio))).sort((a, b) => b - a);
   
@@ -193,15 +198,64 @@ export function CoordinatorReports() {
     setIsExporting(true);
     try {
       await ExcelExportBackendService.exportToExcel(semesterFilter, config);
-      // Mostrar notificación de éxito
       console.log("Reporte exportado exitosamente");
     } catch (error) {
       console.error("Error al exportar:", error);
-      // Mostrar notificación de error
       alert("Error al exportar el reporte. Por favor, inténtalo de nuevo.");
     } finally {
       setIsExporting(false);
     }
+  };
+
+  // Función para exportar Reporte General
+  const handleExportGeneralReport = async () => {
+    if (selectedEtapasFormativas.length === 0) {
+      alert("Por favor, selecciona al menos un curso para exportar.");
+      return;
+    }
+
+    // Convertir las etapas formativas seleccionadas a ciclos únicos
+    const ciclosUnicos = new Set<string>();
+    selectedEtapasFormativas.forEach(etapaId => {
+      const etapa = etapasFormativasCiclo.find(e => e.id === etapaId);
+      if (etapa) {
+        const ciclo = ciclos.find(c => c.id === etapa.cicloId);
+        if (ciclo) {
+          ciclosUnicos.add(`${ciclo.anio}-${ciclo.semestre}`);
+        }
+      }
+    });
+
+    const ciclosArray = Array.from(ciclosUnicos);
+
+    setIsExportingGeneral(true);
+    try {
+      await ExcelExportBackendService.exportGeneralReport(ciclosArray);
+      console.log("Reporte General exportado exitosamente");
+    } catch (error) {
+      console.error("Error al exportar Reporte General:", error);
+      alert("Error al generar el Reporte General. Por favor, inténtalo de nuevo.");
+    } finally {
+      setIsExportingGeneral(false);
+    }
+  };
+
+  // Función para manejar selección/deselección de ciclos
+  const toggleCicloSelection = (cicloKey: string) => {
+    setSelectedCiclosForGeneral(prev =>
+      prev.includes(cicloKey)
+        ? prev.filter(c => c !== cicloKey)
+        : [...prev, cicloKey]
+    );
+  };
+
+  // Función para manejar selección/deselección de etapas formativas
+  const toggleEtapaFormativaSelection = (etapaId: number) => {
+    setSelectedEtapasFormativas(prev =>
+      prev.includes(etapaId)
+        ? prev.filter(id => id !== etapaId)
+        : [...prev, etapaId]
+    );
   };
 
   // Función para manejar ordenamiento
@@ -288,6 +342,11 @@ export function CoordinatorReports() {
   const [selectedDistributionChart, setSelectedDistributionChart] = useState("advisors");
   const [activeTab, setActiveTab] = useState("topics");
 
+  // Estados para el Reporte General
+  const [selectedCiclosForGeneral, setSelectedCiclosForGeneral] = useState<string[]>([]);
+  const [isExportingGeneral, setIsExportingGeneral] = useState(false);
+  const [selectedEtapasFormativas, setSelectedEtapasFormativas] = useState<number[]>([]); // IDs de etapas formativas seleccionadas
+
   // Descripciones para tooltips
   const topicsDescriptions = {
     areas: "Muestra la cantidad de temas de tesis distribuidos por área de conocimiento. Puede filtrarse por etapa formativa específica.",
@@ -323,7 +382,21 @@ export function CoordinatorReports() {
       }
     };
 
+    const fetchEtapasFormativasCiclo = async () => {
+      try {
+        setLoadingEtapasFormativas(true);
+        const data = await etapaFormativaCicloService.getAllByIdCarrera();
+        setEtapasFormativasCiclo(data.filter(efc => efc.activo));
+      } catch (error) {
+        console.log("Error al cargar etapas formativas por ciclo:", error);
+        setEtapasFormativasCiclo([]);
+      } finally {
+        setLoadingEtapasFormativas(false);
+      }
+    };
+
     fetchCiclos();
+    fetchEtapasFormativasCiclo();
   }, [user]);
 
   useEffect(() => {
@@ -1576,15 +1649,15 @@ export function CoordinatorReports() {
               <span className="hidden sm:inline">Desempeño de Asesores</span>
               <span className="sm:hidden">Desempeño</span>
             </TabsTrigger>
-            <TabsTrigger value="deliverables" className="text-xs sm:text-base flex-1 sm:flex-none">
-              <span className="hidden sm:inline">Notas de Entregables</span>
-              <span className="sm:hidden">Entregables</span>
+            <TabsTrigger value="general-report" className="text-xs sm:text-base flex-1 sm:flex-none">
+              <span className="hidden sm:inline">Reporte General</span>
+              <span className="sm:hidden">General</span>
             </TabsTrigger>
           </TabsList>
           
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-            {/* Ocultar dropdowns cuando está en pestaña "topics" y gráfico "trends" */}
-            {!(activeTab === "topics" && selectedTopicsChart === "trends") && (
+            {/* Ocultar dropdowns cuando está en pestaña "topics" y gráfico "trends" o en "general-report" */}
+            {!(activeTab === "topics" && selectedTopicsChart === "trends") && activeTab !== "general-report" && (
               <div className="flex flex-col sm:flex-row gap-2">
                 <Select value={selectedYear} onValueChange={(value) => {
                   setSelectedYear(value);
@@ -1636,7 +1709,7 @@ export function CoordinatorReports() {
             <Button
               variant="outline"
               className="gap-2 text-base"
-              disabled={isExporting}
+              disabled={isExporting || activeTab === "general-report"}
               onClick={() => setIsExportModalOpen(true)}
             >
               {isExporting ? (
@@ -2001,8 +2074,143 @@ export function CoordinatorReports() {
             </CardContent>
           </Card>
         </TabsContent>
-        <TabsContent value="deliverables" className="space-y-4">
-          <DeliverablesGradesTable semesterFilter={semesterFilter} />
+
+        <TabsContent value="general-report" className="space-y-4">
+          <Card>
+            <CardHeader className="pb-4 px-4 sm:px-6">
+              <CardTitle className="text-base sm:text-lg flex items-center gap-2">
+                Reporte General del Sistema
+              </CardTitle>
+              <p className="text-sm sm:text-base text-gray-600 pt-2">
+                Genera un reporte completo en Excel con toda la información del sistema organizada por ciclos activos.
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-6 px-4 sm:px-6">
+              {/* Descripción */}
+              {/* <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-3">
+                <h3 className="font-semibold text-blue-900">El reporte incluye:</h3>
+                <div className="space-y-2 text-sm text-blue-800">
+                  <div className="flex gap-2">
+                    <span className="font-semibold">•</span>
+                    <span>Una hoja por cada ciclo activo con 45 columnas de información detallada</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <span className="font-semibold">•</span>
+                    <span>Información de temas, tesistas, asesores, progreso, jurados, exposiciones y reuniones</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <span className="font-semibold">•</span>
+                    <span>Datos listos para crear tablas dinámicas en Excel</span>
+                  </div>
+                </div>
+              </div> */}
+
+              {/* Selector de cursos */}
+              <div className="space-y-3">
+                <h3 className="font-semibold text-gray-900">Selecciona los cursos a incluir:</h3>
+
+                {loadingCiclos || loadingEtapasFormativas ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin text-gray-500" />
+                    <span className="ml-2 text-gray-600">Cargando cursos...</span>
+                  </div>
+                ) : etapasFormativasCiclo.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    No hay cursos activos disponibles
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {etapasFormativasCiclo
+                      .filter(efc => efc.activo)
+                      .sort((a, b) => {
+                        // Ordenar por ciclo (año y semestre) descendente
+                        const cicloA = ciclos.find(c => c.id === a.cicloId);
+                        const cicloB = ciclos.find(c => c.id === b.cicloId);
+                        if (cicloA && cicloB) {
+                          if (cicloB.anio !== cicloA.anio) return cicloB.anio - cicloA.anio;
+                          return cicloB.semestre.localeCompare(cicloA.semestre);
+                        }
+                        return 0;
+                      })
+                      .map(etapa => {
+                        const ciclo = ciclos.find(c => c.id === etapa.cicloId);
+                        if (!ciclo) return null;
+
+                        const cicloKey = `${ciclo.anio}-${ciclo.semestre}`;
+                        const isSelected = selectedEtapasFormativas.includes(etapa.id);
+
+                        return (
+                          <div
+                            key={etapa.id}
+                            onClick={() => toggleEtapaFormativaSelection(etapa.id)}
+                            className={`
+                              flex items-center gap-3 p-3 border-2 rounded-lg cursor-pointer transition-all
+                              ${isSelected
+                                ? 'border-[#002855] bg-[#002855] text-white'
+                                : 'border-gray-300 bg-white hover:border-[#002855] hover:bg-blue-50'
+                              }
+                            `}
+                          >
+                            <div className={`
+                              w-5 h-5 border-2 rounded flex items-center justify-center flex-shrink-0
+                              ${isSelected ? 'border-white bg-white' : 'border-gray-400'}
+                            `}>
+                              {isSelected && (
+                                <svg className="w-4 h-4 text-[#002855]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                                </svg>
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-semibold text-sm">{etapa.nombreEtapaFormativa}</span>
+                                <span className={`text-xs px-2 py-0.5 rounded ${isSelected ? 'bg-white/20' : 'bg-blue-100 text-blue-800'}`}>
+                                  {cicloKey}
+                                </span>
+                                <span className={`text-xs px-2 py-0.5 rounded ${isSelected ? 'bg-white/20' : 'bg-green-100 text-green-800'}`}>
+                                  Activo
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+              </div>
+
+              {/* Contador y botón */}
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t">
+                <div className="text-sm text-gray-600">
+                  {selectedEtapasFormativas.length === 0 ? (
+                    <span>No has seleccionado ningún curso</span>
+                  ) : (
+                    <span>
+                      <strong>{selectedEtapasFormativas.length}</strong> curso{selectedEtapasFormativas.length !== 1 ? 's' : ''} seleccionado{selectedEtapasFormativas.length !== 1 ? 's' : ''}
+                    </span>
+                  )}
+                </div>
+
+                <Button
+                  onClick={handleExportGeneralReport}
+                  disabled={isExportingGeneral || selectedEtapasFormativas.length === 0}
+                  className="w-full sm:w-auto bg-[#002855] hover:bg-[#001633]"
+                >
+                  {isExportingGeneral ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Generando...
+                    </>
+                  ) : (
+                    <>
+                      <Download className="h-4 w-4 mr-2" />
+                      Descargar Reporte General en Excel
+                    </>
+                  )}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
 
