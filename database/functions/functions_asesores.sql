@@ -1765,15 +1765,15 @@ $$ LANGUAGE plpgsql;
 
 
 CREATE OR REPLACE FUNCTION listar_solicitudes_cese_tema_resumen_carrera_usuario(
-    p_usuario_id INTEGER,
-	p_criterio_busqueda TEXT,
-    p_rol_usuario TEXT DEFAULT 'coordinador',
-    p_estado_solicitud TEXT DEFAULT '',
-    p_ciclo_vigente BOOL DEFAULT TRUE,
-	p_area_conocimiento_id INTEGER DEFAULT 0,
-    p_sub_area_conocimiento_id INTEGER DEFAULT 0,
-	p_limit INTEGER DEFAULT 100,
-    p_offset INTEGER DEFAULT 0
+    p_usuario_id 				INTEGER,
+	p_criterio_busqueda 		TEXT DEFAULT '',
+    p_rol_usuario 				TEXT DEFAULT 'coordinador',
+    p_estado_solicitud 			TEXT DEFAULT '',
+    p_ciclo_id 					INTEGER	DEFAULT 0,
+	p_area_conocimiento_id 		INTEGER DEFAULT 0,
+    p_sub_area_conocimiento_id 	INTEGER DEFAULT 0,
+	p_limit 					INTEGER DEFAULT 100,
+    p_offset 					INTEGER DEFAULT 0
 )
 RETURNS TABLE (
     solicitud_id INTEGER,
@@ -1792,28 +1792,24 @@ RETURNS TABLE (
     v_total INTEGER
 ) AS $$
 DECLARE
-    v_fecha_inicio_ciclo_vigente DATE DEFAULT NULL;
-	v_fecha_fin_ciclo_vigente DATE DEFAULT NULL;
+    v_fecha_inicio_ciclo_seleccionado DATE DEFAULT NULL;
+  	v_fecha_fin_ciclo_seleccionado DATE DEFAULT NULL;
 	v_estados_temas_validos_pendiente_ids INTEGER[];
 	v_estados_temas_validos_ids INTEGER[];
 BEGIN
     SELECT fecha_inicio, fecha_fin
-	FROM ciclo
-	INTO v_fecha_inicio_ciclo_vigente, v_fecha_fin_ciclo_vigente
-	WHERE CAST(CURRENT_TIMESTAMP AS DATE) >= fecha_inicio
-	AND CAST(CURRENT_TIMESTAMP AS DATE) <= fecha_fin AND activo = TRUE LIMIT 1;
+    FROM ciclo
+    INTO v_fecha_inicio_ciclo_seleccionado, v_fecha_fin_ciclo_seleccionado
+    WHERE ciclo.ciclo_id = p_ciclo_id LIMIT 1;
 	
-	-- Obtener estados válidos para solicitudes pendientes
     SELECT ARRAY_AGG(estado_tema_id) INTO v_estados_temas_validos_pendiente_ids
     FROM estado_tema
     WHERE nombre IN ('INSCRITO', 'REGISTRADO', 'OBSERVADO', 'EN_PROGRESO', 'PAUSADO', 'PENDIENTE_ELIMINACION');
 
-	-- Obtener estados válidos para temas
     SELECT ARRAY_AGG(estado_tema_id) INTO v_estados_temas_validos_ids
     FROM estado_tema
     WHERE nombre IN ('INSCRITO', 'REGISTRADO', 'RECHAZADO', 'OBSERVADO', 'EN_PROGRESO', 'PAUSADO', 'FINALIZADO', 'PENDIENTE_ELIMINACION');
 
-    -- CTE que produce UNA fila por solicitud aplicando TODAS las condiciones de filtrado
     RETURN QUERY
     WITH solicitudes_filtradas AS (
       SELECT
@@ -1823,7 +1819,8 @@ BEGIN
         s.fecha_creacion,
 		s.fecha_modificacion,
         es.nombre::text AS estado_solicitud,
-        t.codigo::text AS tema_codigo
+        t.codigo::text AS tema_codigo,
+        COUNT(*) OVER()::INTEGER AS total_count
       FROM solicitud s
       JOIN tipo_solicitud ts ON s.tipo_solicitud_id = ts.tipo_solicitud_id
       LEFT JOIN estado_solicitud es ON es.estado_solicitud_id = s.estado_solicitud
@@ -1842,7 +1839,6 @@ BEGIN
           OR (p_estado_solicitud = 'RECHAZADA' AND es.nombre = 'RECHAZADA')
         )
         AND (
-          -- Si el rol es alumno/asesor, exige vínculo; si es coordinador/comite, permite todo
           (p_rol_usuario IN ('alumno','asesor') AND (
              EXISTS (
                SELECT 1
@@ -1896,38 +1892,34 @@ BEGIN
           OR (t.codigo::text ILIKE '%' || LOWER(TRIM(p_criterio_busqueda)) || '%')
         )
 		AND (
-			(p_ciclo_vigente = FALSE) OR
-			(p_ciclo_vigente = TRUE AND s.fecha_creacion >= v_fecha_inicio_ciclo_vigente AND s.fecha_creacion <= v_fecha_fin_ciclo_vigente)
+			(p_ciclo_id = 0) OR
+            (p_ciclo_id <> 0 AND s.fecha_creacion >= v_fecha_inicio_ciclo_seleccionado AND s.fecha_creacion <= v_fecha_fin_ciclo_seleccionado)
 		)
-		AND (
-			EXISTS(
-				SELECT 1
-				FROM sub_area_conocimiento_tema subatem
-				JOIN sub_area_conocimiento subacon ON subacon.sub_area_conocimiento_id = subatem.sub_area_conocimiento_id
-				JOIN area_conocimiento arcon ON arcon.area_conocimiento_id = subacon.area_conocimiento_id
-				WHERE subatem.tema_id = t.tema_id
-				AND subatem.activo = TRUE
-				AND arcon.activo = TRUE
-				AND subacon.activo = TRUE
-				AND ((p_area_conocimiento_id = 0) OR (p_area_conocimiento_id <> 0 AND arcon.area_conocimiento_id = p_area_conocimiento_id))
-				LIMIT 1
-			)
-		)
-		AND (
-			EXISTS(
-				SELECT 1
-				FROM sub_area_conocimiento_tema subatem
-				JOIN sub_area_conocimiento subacon ON subacon.sub_area_conocimiento_id = subatem.sub_area_conocimiento_id
-				WHERE subatem.tema_id = t.tema_id
-				AND subatem.activo = TRUE
-				AND subacon.activo = TRUE
-				AND ((p_sub_area_conocimiento_id = 0) OR (p_sub_area_conocimiento_id <> 0 AND subacon.sub_area_conocimiento_id = p_sub_area_conocimiento_id))
-				LIMIT 1
-			)
-		)
-    ),
-    total_cte AS (
-      SELECT COUNT(*)::INTEGER AS total FROM solicitudes_filtradas
+		AND EXISTS(
+            SELECT 1
+            FROM sub_area_conocimiento_tema subatem
+            JOIN sub_area_conocimiento subacon ON subacon.sub_area_conocimiento_id = subatem.sub_area_conocimiento_id
+            JOIN area_conocimiento arcon ON arcon.area_conocimiento_id = subacon.area_conocimiento_id
+            WHERE subatem.tema_id = t.tema_id
+            AND subatem.activo = TRUE
+            AND arcon.activo = TRUE
+            AND subacon.activo = TRUE
+            AND ((p_area_conocimiento_id = 0) OR (p_area_conocimiento_id <> 0 AND arcon.area_conocimiento_id = p_area_conocimiento_id))
+            LIMIT 1
+        )
+		AND EXISTS(
+            SELECT 1
+            FROM sub_area_conocimiento_tema subatem
+            JOIN sub_area_conocimiento subacon ON subacon.sub_area_conocimiento_id = subatem.sub_area_conocimiento_id
+            WHERE subatem.tema_id = t.tema_id
+            AND subatem.activo = TRUE
+            AND subacon.activo = TRUE
+            AND ((p_sub_area_conocimiento_id = 0) OR (p_sub_area_conocimiento_id <> 0 AND subacon.sub_area_conocimiento_id = p_sub_area_conocimiento_id))
+            LIMIT 1
+        )
+      ORDER BY s.fecha_modificacion DESC
+      OFFSET p_offset
+      LIMIT p_limit
     )
     SELECT
       sf.solicitud_id,
@@ -1935,7 +1927,6 @@ BEGIN
       sf.titulo,
       sf.fecha_creacion,
       sf.estado_solicitud,
-      -- remitente: primera fila REMITENTE (si existe)
       (SELECT u.nombres::text
        FROM usuario_solicitud usr
        JOIN usuario u ON u.usuario_id = usr.usuario_id
@@ -1960,7 +1951,6 @@ BEGIN
          AND rs.nombre = 'REMITENTE'
          AND usr.activo = TRUE
        LIMIT 1) AS alumno_correo,
-      -- asesor asignado (si existe)
       (SELECT u.nombres::text
        FROM usuario_tema ut
        JOIN usuario u ON u.usuario_id = ut.usuario_id
@@ -1979,7 +1969,6 @@ BEGIN
          AND ut.activo = TRUE
          AND r.nombre = 'Asesor'
        LIMIT 1) AS asesor_apellido,
-      -- nombre de la accion del usuario que extrae (si existe)
       COALESCE((
         SELECT a.nombre::text
         FROM usuario_solicitud usx
@@ -1989,7 +1978,6 @@ BEGIN
         LIMIT 1
       ), 'SIN_ACCION') AS nombre_accion,
       sf.tema_codigo,
-	  -- Obtener TODAS las subareas del tema (sin filtrar por p_area_conocimiento_id)
 	  COALESCE((
 		SELECT ARRAY_AGG(subacon.nombre || ' (' || arcon.nombre || ')' ORDER BY arcon.nombre, subacon.nombre)
 		FROM sub_area_conocimiento_tema subatem
@@ -2000,11 +1988,8 @@ BEGIN
 		AND arcon.activo = TRUE
 		AND subacon.activo = TRUE
 	  ), ARRAY[]::TEXT[]) AS subareas_conocimiento,
-      (SELECT total FROM total_cte) AS v_total
-    FROM solicitudes_filtradas sf
-    ORDER BY sf.fecha_modificacion DESC
-    OFFSET p_offset
-    LIMIT p_limit;
+      sf.total_count AS v_total
+    FROM solicitudes_filtradas sf;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -2026,7 +2011,8 @@ RETURNS TABLE (
     coordinador_id INTEGER,
     asesor_actual_id INTEGER,
 	can_review_as_committee_member BOOLEAN,
-	can_approve_reject	BOOLEAN
+	can_approve_reject	BOOLEAN,
+	tema_codigo TEXT
 )
 LANGUAGE sql
 AS $$
@@ -2070,7 +2056,8 @@ AS $$
 				AND uc.es_coordinador = TRUE
 				AND uc.activo = TRUE
 			), FALSE
-		) as can_approve_reject
+		) as can_approve_reject,
+		t.codigo::TEXT AS tema_codigo
     FROM solicitud s
     JOIN estado_solicitud es 
         ON s.estado_solicitud = es.estado_solicitud_id
@@ -2106,6 +2093,72 @@ AS $$
         LIMIT 1
     ) asesor_actual ON true
     WHERE s.solicitud_id = p_solicitud_id;
+$$;
+
+CREATE OR REPLACE FUNCTION contar_solicitudes_cambio_asesor_activas_pendientes(p_usuario_id integer)
+RETURNS INTEGER
+LANGUAGE sql
+AS $$
+  SELECT count(*)::INTEGER
+  FROM solicitud sol
+  JOIN tipo_solicitud tsol ON tsol.tipo_solicitud_id = sol.tipo_solicitud_id
+  JOIN estado_solicitud esol ON esol.estado_solicitud_id = sol.estado_solicitud
+  WHERE esol.nombre = 'PENDIENTE'
+    AND tsol.nombre = 'Cambio de asesor (por asesor)'
+    AND sol.activo = TRUE
+    AND EXISTS (
+      SELECT 1
+      FROM usuario_tema ustem
+      WHERE ustem.tema_id = sol.tema_id
+	  	AND ustem.usuario_id = p_usuario_id
+        AND ustem.asignado = TRUE
+        AND ustem.activo = TRUE
+    );
+$$;
+
+CREATE OR REPLACE FUNCTION contar_solicitudes_cese_tema_activas_pendientes(p_usuario_id integer)
+RETURNS INTEGER
+LANGUAGE sql
+AS $$
+  SELECT count(*)::INTEGER
+  FROM solicitud sol
+  JOIN tema tem ON tem.tema_id = sol.tema_id
+  JOIN tipo_solicitud tsol ON tsol.tipo_solicitud_id = sol.tipo_solicitud_id
+  JOIN estado_solicitud esol ON esol.estado_solicitud_id = sol.estado_solicitud
+  WHERE esol.nombre = 'PENDIENTE'
+    AND tsol.nombre = 'Cese de tema'
+    AND sol.activo = TRUE
+    AND EXISTS (
+      SELECT 1
+      FROM usuario_tema ustem
+      WHERE ustem.tema_id = sol.tema_id
+	  	AND ustem.usuario_id = p_usuario_id
+        AND ustem.asignado = TRUE
+        AND ustem.activo = TRUE
+	AND tem.activo = TRUE
+    );
+$$;
+
+CREATE OR REPLACE FUNCTION verificar_tema_vigente_por_usuario(p_usuario_id integer)
+RETURNS INTEGER
+LANGUAGE sql
+AS $$
+  SELECT count(*)::INTEGER
+  FROM tema tem
+  JOIN estado_tema estem ON estem.estado_tema_id = tem.estado_tema_id
+  WHERE estem.nombre in ('INSCRITO', 'OBSERVADO', 'REGISTRADO', 'EN_PROGRESO', 'PAUSADO')
+  AND EXISTS(
+	SELECT 1
+	FROM usuario_tema ustem
+	JOIN rol r ON ustem.rol_id = r.rol_id
+	WHERE r.nombre = 'Tesista'
+	AND ustem.tema_id  = tem.tema_id
+	AND ustem.usuario_id = p_usuario_id
+	AND ustem.asignado = TRUE
+	AND ustem.activo = TRUE
+	
+  ) 
+  AND tem.activo = TRUE
 $$;
 
 CREATE OR REPLACE FUNCTION obtener_perfil_asesor_cese(

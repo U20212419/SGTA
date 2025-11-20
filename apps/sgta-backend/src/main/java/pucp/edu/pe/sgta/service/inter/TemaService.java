@@ -190,7 +190,7 @@ public interface TemaService {
 		String userCId,
 		String criterioBusqueda,
         String estadoNombre,
-		Boolean escicloVigente,
+		Integer cicloId,
 		Integer areaConocimientoId,
 		Integer subAreaConocimientoId,
 		Pageable pageable
@@ -249,11 +249,13 @@ public interface TemaService {
 
 	String listarSolicitudesPendientesPorUsuario(String usuarioId, int offset, int limit);
 
+	List<SolicitudPorTemaDto> listarSolicitudesCambioTemaPorTemaUsuarioRemitente(String usuarioId, Integer temaId);
+
 	String listarObservacionesPendientesPorTema(String usuarioId, int temaId);
 
 	String listAllSolicitudesCambioTemaByUsuario(String usuarioId, int offset, int limit);
 
-	Page<SolicitudCambioTemaDto> listSolicitudesCambioTemaByUsuarioEstadoTipoSolicitud(String userCId,  String searchCriteria,  String tipoSolicitud,  String estadoSolicitud,Boolean escicloVigente, Integer areaConocimientoId, Integer subAreaConocimientoId, Pageable pageable);
+	Page<SolicitudCambioTemaDto> listSolicitudesCambioTemaByUsuarioEstadoTipoSolicitud(String userCId,  String searchCriteria,  String tipoSolicitud,  String estadoSolicitud, Integer cicloId, Integer areaConocimientoId, Integer subAreaConocimientoId, Pageable pageable);
 
 	String listarObservacionesAlumnoPendientes(String usuarioId, int temaId);
 

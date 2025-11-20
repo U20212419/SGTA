@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.servlet.http.HttpServletRequest;
 import pucp.edu.pe.sgta.dto.CicloConEtapasDTO;
 import pucp.edu.pe.sgta.dto.CicloDto;
+import pucp.edu.pe.sgta.dto.CicloVigenciaDto;
 import pucp.edu.pe.sgta.model.Ciclo;
 import pucp.edu.pe.sgta.service.inter.CicloService;
 import pucp.edu.pe.sgta.service.inter.JwtService;
@@ -35,6 +36,11 @@ public class CicloController {
     @GetMapping("/listarTodosLosCiclos")
     public List<CicloDto> listarTodosLosCiclos() {
         return cicloService.listarTodosLosCiclos();
+    }
+
+    @GetMapping("/listarTodosLosCiclosIndicaVigentes")
+    public List<CicloVigenciaDto> listarTodosLosCiclosIndicaVigentes() {
+        return cicloService.listarTodosLosCiclosIndicaVigentes();
     }
 
     @PostMapping("/create")

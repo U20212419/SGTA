@@ -13,8 +13,13 @@ import {
 import { useDirectorioAsesores } from "@/features/asesores/hooks/useDirectorioAsesores";
 import DirectorioAsesoresTable from "@/features/asesores/components/DirectorioAsesoresTable";
 import Breadcrumb from "@/components/layout/breadcrumb";
+import { RolSolicitudTemaEnum } from "@/features/comite/dtos/RolSolicitudTemaDto";
 
-export default function DirectorioAsesoresCoordinadorView() {
+interface propsDirectorio{
+  rolename: RolSolicitudTemaEnum;
+}
+
+export default function DirectorioAsesoresCoordinadorView({ rolename }: propsDirectorio) {
   const {
     profesores,
     search,
@@ -77,7 +82,7 @@ export default function DirectorioAsesoresCoordinadorView() {
         Mostrando {profesores.length} resultado{profesores.length !== 1 && "s"} encontrado{profesores.length !== 1 && "s"}.
       </p>
 
-      <DirectorioAsesoresTable profesores={profesores} onUpdateRoles={updateRoles} />
+      <DirectorioAsesoresTable profesores={profesores} onUpdateRoles={updateRoles} rolename={rolename}/>
     </div>
   );
 }

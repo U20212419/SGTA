@@ -3635,7 +3635,7 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 			String userCId,
 			String criterioBusqueda,
 			String estadoNombre,
-			Boolean escicloVigente,
+			Integer cicloId,
 			Integer areaConocimientoId,
 			Integer subAreaConocimientoId,
         	Pageable pageable) {
@@ -3655,10 +3655,10 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 
 		// 3) Llamar a la función SQL
 		List<Object[]> rows = temaRepository.listarCompletoSolicitudInscripcionTemas(
-				user.getId(),		
+				user.getId(),
 				filtroCriterio,
 				filtroEstado,
-				escicloVigente,
+				cicloId,
 				areaConocimientoId,
 				subAreaConocimientoId,
 				limit,
@@ -4175,7 +4175,67 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
         return result != null ? result.toString() : "[]";
     }
 
-	    @Override
+    @Override
+    @Transactional()
+    public List<SolicitudPorTemaDto> listarSolicitudesCambioTemaPorTemaUsuarioRemitente(String usuarioId, Integer temaId) {
+
+        UsuarioDto usuDto = usuarioService.findByCognitoId(usuarioId);
+        if (usuDto == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + usuarioId);
+        }
+		List<Object[]> rows = temaRepository.listarSolicitudesCambioTemaPorTemaUsuarioRemitente(temaId, usuDto.getId());
+		List<SolicitudPorTemaDto> solicitudes = new ArrayList<>();
+
+		for (Object obj : rows) {
+			Object[] row = (Object[]) obj;
+
+			Integer solicitudId = (Integer) row[0];
+			ZonedDateTime fechaCreacion = null;
+			String cambio = (String) row[2];
+			String justificacion = (String) row[3];
+			String estadoSolicitud = (String) row[4];
+			String tipoSolicitud = (String) row[5];
+			String respuestaSolicitud = (String) row[6];
+			String nombreApellidoRevisorSolicitud = (String) row[7];
+			ZonedDateTime fechaHoraRespuestaSolicitud = null;
+
+			try {
+				if (row[1] != null) {
+					if (row[1] instanceof java.time.Instant) {
+						fechaCreacion = ((java.time.Instant) row[1])
+								.atZone(java.time.ZoneId.systemDefault());
+					}
+				}
+
+				if (row[8] != null) {
+					if (row[8] instanceof java.time.Instant) {
+						fechaHoraRespuestaSolicitud = ((java.time.Instant) row[8])
+								.atZone(java.time.ZoneId.systemDefault());
+					}
+				}
+			} catch (Exception e) {
+				throw new RuntimeException("Error al extraer fechas de la solicitud", e);
+			}
+
+			solicitudes.add(SolicitudPorTemaDto.builder()
+					.solicitudId(solicitudId)
+					.fechaCreacion(fechaCreacion)
+					.cambio(cambio)
+					.justificacion(justificacion)
+					.estadoSolicitud(estadoSolicitud)
+					.tipoSolicitud(tipoSolicitud)
+					.respuestaSolicitud(respuestaSolicitud)
+					.nombreApellidoRevisorSolicitud(nombreApellidoRevisorSolicitud)
+					.fechaHoraRespuestaSolicitud(fechaHoraRespuestaSolicitud)
+					.build());
+		}
+        
+		return solicitudes;
+    }
+
+	@Override
     @Transactional()
     public String listarObservacionesPendientesPorTema(String usuarioId, int temaId) {
         // Si tu función espera un INTEGER para p_usuario_id, convierte o parsea según tu modelo:
@@ -4222,7 +4282,7 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 			String searchCriteria, 
 			String tipoSolicitud, 
 			String estadoSolicitud,
-			Boolean escicloVigente,
+			Integer cicloId,
 			Integer areaConocimientoId,
 			Integer subAreaConocimientoId,
 			Pageable pageable) {
@@ -4245,7 +4305,7 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 				filtroTipoSolicitud,
 				filtroEstadoSolicitud,
 				filtroCriterio,
-				escicloVigente,
+				cicloId,
 				areaConocimientoId,
 				subAreaConocimientoId,
 				limit,

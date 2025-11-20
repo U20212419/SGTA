@@ -108,9 +108,9 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Integer>, 
     List<Object[]> listarResumenSolicitudCeseTemaUsuario(@Param("idUsuario") Integer idUsuario,
                                                         @Param("roles") String roles);
     
-    @Query(value = "SELECT * FROM listar_solicitudes_cese_tema_resumen_carrera_usuario(:idUsuario, :criterioBusqueda, :rolUsuario, :estadoSolicitud, :esCicloVigente, :areaConocimientoId, :subAreaConocimientoId, :limit, :offset)",
+    @Query(value = "SELECT * FROM listar_solicitudes_cese_tema_resumen_carrera_usuario(:idUsuario, :criterioBusqueda, :rolUsuario, :estadoSolicitud, :cicloId, :areaConocimientoId, :subAreaConocimientoId, :limit, :offset)",
     nativeQuery = true)
-    List<Object[]> listarResumenSolicitudCeseTemaPorCarrerasUsuario(@Param("idUsuario") Integer idUsuario, @Param("criterioBusqueda") String criterioBusqueda, @Param("rolUsuario") String rolUsuario, @Param("estadoSolicitud") String estadoSolicitud, @Param("esCicloVigente") Boolean esCicloVigente, @Param("areaConocimientoId") Integer areaConocimientoId, @Param("subAreaConocimientoId") Integer subAreaConocimientoId, @Param("limit") Integer limit, @Param("offset") Integer offset);
+    List<Object[]> listarResumenSolicitudCeseTemaPorCarrerasUsuario(@Param("idUsuario") Integer idUsuario, @Param("criterioBusqueda") String criterioBusqueda, @Param("rolUsuario") String rolUsuario, @Param("estadoSolicitud") String estadoSolicitud, @Param("cicloId") Integer cicloId, @Param("areaConocimientoId") Integer areaConocimientoId, @Param("subAreaConocimientoId") Integer subAreaConocimientoId, @Param("limit") Integer limit, @Param("offset") Integer offset);
 
     @Query(value = "SELECT * FROM obtener_detalle_solicitud_cese(:idSolicitud, :idUsuario)",
             nativeQuery = true)
@@ -135,5 +135,14 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Integer>, 
             List<Integer> solicitudIds,
             Pageable activo
     );
+
+    @Query(value = "SELECT * FROM contar_solicitudes_cambio_asesor_activas_pendientes(:idUsuario)", nativeQuery = true)
+    List<Object[]> contarSolicitudesCambioAsesorActivasPendientes(@Param("idUsuario") Integer idUsuario);
+
+    @Query(value = "SELECT * FROM contar_solicitudes_cese_tema_activas_pendientes(:idUsuario)", nativeQuery = true)
+    List<Object[]> contarSolicitudesCeseTemaActivasPendientes(@Param("idUsuario") Integer idUsuario);
+    
+    @Query(value = "SELECT * FROM verificar_tema_vigente_por_usuario(:idUsuario)", nativeQuery = true)
+    List<Object[]> contarTemasVigentes(@Param("idUsuario") Integer idUsuario);
 }
 

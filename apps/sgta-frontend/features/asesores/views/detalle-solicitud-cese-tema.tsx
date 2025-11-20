@@ -54,6 +54,7 @@ export interface DetalleSolicitudCeseTema {
   fechaResolucion: string | null;
   canReviewAsCommitteeMember: boolean;
   canApproveReject: boolean;
+  temaCodigo: string;
 }
 
 interface SolicitudCeseDetalleProps {
@@ -437,7 +438,7 @@ export default function SolicitudCeseDetalle({
           <div className="flex items-center justify-between gap-3 mb-2">
             <div className="flex items-center gap-3">
               <h1 className="text-2xl font-bold text-gray-900">
-                Solicitud de Cese de Tema #{solicitudData?.solicitudId}
+                Solicitud de Cese de Tema
               </h1>
               <Badge
                 className={getStatusColor(
@@ -446,6 +447,9 @@ export default function SolicitudCeseDetalle({
                 )}
               >
                 {getEstadoGlobalLabel(solicitudData?.estadoGlobal ?? "PENDIENTE")}
+              </Badge>
+              <Badge variant="secondary" className="text-sm">
+                  #{solicitudData?.temaCodigo}
               </Badge>
             </div>
           </div>

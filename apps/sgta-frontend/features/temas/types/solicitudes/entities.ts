@@ -38,11 +38,12 @@ export interface SolicitudDetalleTesista{
 export interface SolicitudDetalle{
     solicitudId: number,
     temaId: number,
-    codigo: string,
+    codigoTema: string,
     titulo: string,
     resumen: string,
     metodologia: string,
     objetivos: string,
+    objetivosEspecificos: string,
     fechaLimite: string,
     fechaCreacion: string,
     fechaModificacion: string,
@@ -119,6 +120,16 @@ export interface SolicitudInscripcionTema {
   tesistas: SolicitudInscripcionTemaTesistas[]
   subareasConocimiento: string[]
 }
+
+export interface CicloVigencia{
+  id: number;
+  anio: number;
+  semestre: string;
+  activo: boolean;
+  esVigente: boolean;
+}
+
+
 export interface SolicitudInscripcionTemaPages {
   pages: Record<number, SolicitudInscripcionTema[]>;
   current: number;

@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -41,6 +40,10 @@ import CessationRequestPagination from "../components/cessation-request/paginati
 import { PageResponse } from "@/features/configuracion/services/etapa-formativa-ciclo";
 import { InfoTooltip } from "@/components/custom/info-tooltip";
 import { AreaTematica, SubAreaTematica } from "../types/perfil/entidades";
+import { CicloVigencia } from "@/features/temas/types/solicitudes/entities";
+import { listarTodosLosCiclosIndicaVigentes } from "@/features/temas/types/solicitudes/data";
+import { CicloVigenciaDropdown } from "@/features/comite/components/CicloVigenciaDropdown";
+
 
 interface SolicitudCeseTemaResumen {
   solicitudId: number;
@@ -58,7 +61,6 @@ interface SolicitudCeseTemaResumen {
 
 const SEARCH_DEBOUNCE_MS = 1500;
 
-// Hook para debounce
 function useDebounce<T>(value: T, delay: number): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);
 
@@ -84,13 +86,16 @@ function RequestSearchFilters({
   onAreaChange,
   subAreaId,
   onSubAreaChange,
-  esCicloVigente,
-  onCicloVigenteChange,
+  cicloId,
+  onCicloChange,
   itemsPerPage,
   onItemsPerPageChange,
   filtersLoading,
+  ciclosLoading,
+  hayCicloVigente,
   areas,
   subAreas,
+  ciclos,
 }: Readonly<{
   searchTerm: string;
   onSearchChange: (term: string) => void;
@@ -100,17 +105,21 @@ function RequestSearchFilters({
   onAreaChange: (value: number) => void;
   subAreaId: number;
   onSubAreaChange: (value: number) => void;
-  esCicloVigente: boolean;
-  onCicloVigenteChange: (value: boolean) => void;
+  cicloId: number;
+  onCicloChange: (value: number) => void;
   itemsPerPage: number;
   onItemsPerPageChange: (value: number) => void;
   filtersLoading: boolean;
+  ciclosLoading: boolean;
+  hayCicloVigente: boolean;
   areas: AreaTematica[];
   subAreas: SubAreaTematica[];
+  ciclos: CicloVigencia[];
 }>) {
+  const isInitialLoading = filtersLoading || ciclosLoading;
+
   return (
     <div className="space-y-4">
-      {/* Primera fila: Tabs de estado + Switch + Items por página */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <Tabs value={statusValue} onValueChange={onStatusValueChange}>
           <TabsList className="flex-wrap">
@@ -122,19 +131,17 @@ function RequestSearchFilters({
         </Tabs>
 
         <div className="flex items-center gap-4">
-          {/* Switch de ciclo vigente */}
-          <div className="flex items-center space-x-2">
-            <Switch
-              id="ciclo-vigente"
-              checked={esCicloVigente}
-              onCheckedChange={onCicloVigenteChange}
-            />
-            <Label htmlFor="ciclo-vigente" className="text-sm font-medium cursor-pointer">
-              Solo ciclo vigente
-            </Label>
-          </div>
+          {!ciclosLoading && !hayCicloVigente && (
+            <InfoTooltip content="No hay un ciclo actualmente vigente" />
+          )}
 
-          {/* Selector de items por página */}
+          <CicloVigenciaDropdown
+            ciclos={ciclos}
+            selectedCicloId={cicloId}
+            onCicloChange={onCicloChange}
+            isLoading={ciclosLoading}
+          />
+
           <div className="flex items-center space-x-2">
             <Label htmlFor="items-per-page" className="text-sm font-medium whitespace-nowrap">
               Mostrar:
@@ -156,9 +163,7 @@ function RequestSearchFilters({
         </div>
       </div>
 
-      {/* Segunda fila: Selectores de área y subárea + búsqueda */}
       <div className="flex flex-col md:flex-row gap-4">
-        {/* Selector de Área Temática */}
         <div className="flex-1">
           <Label htmlFor="area-tematica" className="text-sm font-medium mb-2 block">
             Área Temática
@@ -166,12 +171,12 @@ function RequestSearchFilters({
           <Select
             value={areaId.toString()}
             onValueChange={(value) => onAreaChange(Number(value))}
-            disabled={filtersLoading}
+            disabled={isInitialLoading}
           >
             <SelectTrigger id="area-tematica" className="w-full">
               <SelectValue>
                 <div className="break-words whitespace-normal overflow-hidden" title={areas.find((a) => a.idArea === areaId)?.nombre || "Seleccionar área"} style={{ lineHeight: "1rem", maxHeight: "4rem" }}>
-                  {filtersLoading ? (
+                  {isInitialLoading ? (
                     <span className="flex items-center">
                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
                       Cargando filtros...
@@ -200,7 +205,6 @@ function RequestSearchFilters({
           </Select>
         </div>
 
-        {/* Selector de Subárea Temática */}
         <div className="flex-1">
           <Label htmlFor="subarea-tematica" className="text-sm font-medium mb-2 block">
             Subárea temática
@@ -208,12 +212,12 @@ function RequestSearchFilters({
           <Select
             value={subAreaId.toString()}
             onValueChange={(value) => onSubAreaChange(Number(value))}
-            disabled={filtersLoading}
+            disabled={isInitialLoading}
           >
             <SelectTrigger id="subarea-tematica" className="w-full">
               <SelectValue>
                 <div className="break-words whitespace-normal overflow-hidden" title={subAreas.find((sa) => sa.id === subAreaId)?.nombre || "Seleccionar subárea"} style={{ lineHeight: "1rem", maxHeight: "4rem" }}>
-                  {filtersLoading ? (
+                  {isInitialLoading ? (
                     <span className="flex items-center">
                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
                       Cargando filtros...
@@ -242,7 +246,6 @@ function RequestSearchFilters({
           </Select>
         </div>
 
-        {/* Barra de búsqueda */}
         <div className="flex-1">
           <Label htmlFor="search" className="text-sm font-medium mb-2 block">
             Búsqueda
@@ -269,7 +272,6 @@ function RequestSearchFilters({
   );
 }
 
-// Componente de tabla
 function TablaSolicitudesCeseTema({
   solicitudes = [],
   getEstadoBadge,
@@ -414,9 +416,9 @@ function TablaSolicitudesCeseTema({
                     </div>
                   </TableCell>
 
-                  <TableCell className="w-[12%] align-top">
+                  <TableCell className="w-[12%]">
                     <div
-                      className="font-medium text-gray-900 line-clamp-4 truncate whitespace-nowrap"
+                      className="font-medium text-gray-900 truncate whitespace-nowrap"
                       title={solicitud.fechaEnvio}
                     >
                       {solicitud.fechaEnvio}
@@ -467,25 +469,52 @@ export default function ListadoSolicitudesCeseTema({
 
   const [areaId, setAreaId] = useState(0);
   const [subAreaId, setSubAreaId] = useState(0);
-  const [esCicloVigente, setEsCicloVigente] = useState(true);
+  const [cicloId, setCicloId] = useState(0);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   
-  // Estados para almacenar todas las áreas y subáreas
   const [todasLasAreas, setTodasLasAreas] = useState<AreaTematica[]>([]);
   const [todasLasSubAreas, setTodasLasSubAreas] = useState<SubAreaTematica[]>([]);
+  const [todosLosCiclos, setTodosLosCiclos] = useState<CicloVigencia[]>([]);
+  const [hayCicloVigente, setHayCicloVigente] = useState<boolean>(false);
   const [filtersLoading, setFiltersLoading] = useState(true);
+  const [ciclosLoading, setCiclosLoading] = useState(true);
 
   const debouncedSearchQuery = useDebounce(busqueda, SEARCH_DEBOUNCE_MS);
   
-  // Ref para evitar dobles llamadas
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  // Cargar todas las áreas y subáreas una sola vez al inicio
+  useEffect(() => {
+    const loadCiclos = async () => {
+      setCiclosLoading(true);
+      try {
+        const ciclos = await listarTodosLosCiclosIndicaVigentes();
+        setTodosLosCiclos(ciclos);
+        
+        const primerCicloVigente = ciclos.find((c) => c.esVigente);
+        const existeCicloVigente = ciclos.some((c) => c.esVigente);
+        setHayCicloVigente(existeCicloVigente);
+        
+        if (primerCicloVigente) {
+          setCicloId(primerCicloVigente.id);
+        } else {
+          setCicloId(0);
+        }
+      } catch (error) {
+        console.error("Error al cargar ciclos:", error);
+        setTodosLosCiclos([]);
+        setCicloId(0);
+        setError("No se pudieron cargar los ciclos.");
+      } finally {
+        setCiclosLoading(false);
+      }
+    };
+    loadCiclos();
+  }, []);
+
   useEffect(() => {
     const loadAllFilters = async () => {
       setFiltersLoading(true);
       try {
-        // Cargar áreas temáticas
         const areasTematicas = await getAreasConocimientoAsociadosRol(rol);
         const areasConTodas: AreaTematica[] = [
           { idArea: 0, nombre: "Todas las áreas" },
@@ -493,7 +522,6 @@ export default function ListadoSolicitudesCeseTema({
         ];
         setTodasLasAreas(areasConTodas);
 
-        // Cargar TODAS las subáreas (sin filtro de área, pasando 0)
         const todasSubAreas = await getSubAreasConocimientoAsociadosRol(0);
         const subareasConTodas: SubAreaTematica[] = [
           { id: 0, nombre: "Todas las subáreas", areaTematicaId: 0 },
@@ -512,14 +540,11 @@ export default function ListadoSolicitudesCeseTema({
     loadAllFilters();
   }, [rol]);
 
-  // Filtrar subáreas en el frontend basándose en el área seleccionada
   const subAreasFiltradas = useMemo(() => {
     if (areaId === 0) {
-      // Si está seleccionada "Todas las áreas", mostrar todas las subáreas
       return todasLasSubAreas;
     }
     
-    // Filtrar subáreas que pertenecen al área seleccionada
     const subareasFiltradas = todasLasSubAreas.filter(
       (subarea) => subarea.areaTematicaId === areaId || subarea.id === 0
     );
@@ -527,7 +552,6 @@ export default function ListadoSolicitudesCeseTema({
     return subareasFiltradas;
   }, [areaId, todasLasSubAreas]);
 
-  // Resetear subárea cuando cambia el área y la subárea seleccionada ya no está disponible
   useEffect(() => {
     if (subAreaId !== 0) {
       const subAreaExists = subAreasFiltradas.some((sa) => sa.id === subAreaId);
@@ -542,7 +566,7 @@ export default function ListadoSolicitudesCeseTema({
       page: number,
       estado: string,
       criterio: string,
-      cicloVigente: boolean,
+      ciclo: number,
       area: number,
       subArea: number,
       size: number,
@@ -557,21 +581,19 @@ export default function ListadoSolicitudesCeseTema({
             rol,
             estado,
             criterio,
-            cicloVigente,
+            ciclo,
             area,
             subArea,
             page,
             size
           );
 
-        // Solo actualizar si la petición no fue cancelada
         if (!signal?.aborted) {
           setSolicitudes(response.content);
           setTotalPages(response.totalPages);
           setTotalElements(response.totalElements);
         }
       } catch (err) {
-        // Solo mostrar error si no fue cancelación
         if (!signal?.aborted) {
           console.error("Error al cargar solicitudes:", err);
           setError("No se pudieron cargar las solicitudes.");
@@ -588,35 +610,33 @@ export default function ListadoSolicitudesCeseTema({
     [rol]
   );
 
-  // Resetear a página 0 cuando cambian los filtros (excepto la página misma)
   useEffect(() => {
     setCurrentPage(0);
-  }, [status, debouncedSearchQuery, areaId, subAreaId, esCicloVigente, itemsPerPage]);
+  }, [status, debouncedSearchQuery, areaId, subAreaId, cicloId, itemsPerPage]);
 
-  // Efecto principal para cargar solicitudes
   useEffect(() => {
-    // Cancelar petición anterior si existe
+    if (filtersLoading || ciclosLoading) {
+      return;
+    }
+
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
 
-    // Crear nuevo controlador de cancelación
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
 
-    // Realizar la petición
     fetchSolicitudes(
       currentPage,
       status,
       debouncedSearchQuery,
-      esCicloVigente,
+      cicloId,
       areaId,
       subAreaId,
       itemsPerPage,
       abortController.signal
     );
 
-    // Cleanup: cancelar petición cuando el componente se desmonte o cambien las dependencias
     return () => {
       abortController.abort();
     };
@@ -624,10 +644,12 @@ export default function ListadoSolicitudesCeseTema({
     currentPage,
     status,
     debouncedSearchQuery,
-    esCicloVigente,
+    cicloId,
     areaId,
     subAreaId,
     itemsPerPage,
+    filtersLoading,
+    ciclosLoading,
     fetchSolicitudes,
   ]);
 
@@ -652,6 +674,7 @@ export default function ListadoSolicitudesCeseTema({
   };
 
   const rutaDetalle = getRutaDetalle(rol);
+  const isInitialLoading = filtersLoading || ciclosLoading;
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page - 1);
@@ -671,6 +694,10 @@ export default function ListadoSolicitudesCeseTema({
 
   const handleSubAreaChange = (value: number) => {
     setSubAreaId(value);
+  };
+
+  const handleCicloChange = (value: number) => {
+    setCicloId(value);
   };
 
   const getEstadoBadge = (estado: string) => {
@@ -713,14 +740,13 @@ export default function ListadoSolicitudesCeseTema({
 
   return (
     <div className="container mx-auto py-8 px-4 max-w-7xl space-y-6">
-      {/* Header */}
       <div>
         <h1 className="text-3xl font-bold tracking-tight text-foreground mb-2">
           Solicitudes de Cese de Tema
         </h1>
         <p className="text-muted-foreground max-w-3xl">
           {descripcion}
-          {totalElements > 0 && (
+          {!isInitialLoading && !loading && (
             <span className="ml-2 text-primary font-medium">
               ({totalElements} {totalElements === 1 ? "resultado" : "resultados"})
             </span>
@@ -728,7 +754,6 @@ export default function ListadoSolicitudesCeseTema({
         </p>
       </div>
 
-      {/* Filters Card */}
       <Card className="p-4 shadow-sm">
         <RequestSearchFilters
           searchTerm={busqueda}
@@ -739,34 +764,34 @@ export default function ListadoSolicitudesCeseTema({
           onAreaChange={handleAreaChange}
           subAreaId={subAreaId}
           onSubAreaChange={handleSubAreaChange}
-          esCicloVigente={esCicloVigente}
-          onCicloVigenteChange={setEsCicloVigente}
+          cicloId={cicloId}
+          onCicloChange={handleCicloChange}
           itemsPerPage={itemsPerPage}
           onItemsPerPageChange={setItemsPerPage}
           filtersLoading={filtersLoading}
+          ciclosLoading={ciclosLoading}
+          hayCicloVigente={hayCicloVigente}
           areas={todasLasAreas}
           subAreas={subAreasFiltradas}
+          ciclos={todosLosCiclos}
         />
       </Card>
 
-      {/* Error Message */}
       {error && (
         <Card className="p-4 border-red-200 bg-red-50">
           <p className="text-red-600">{error}</p>
         </Card>
       )}
 
-      {/* Solicitudes Table */}
       <TablaSolicitudesCeseTema
         solicitudes={solicitudes}
         getEstadoBadge={getEstadoBadge}
         rutaDetalle={rutaDetalle}
-        loading={loading}
+        loading={loading || isInitialLoading}
         busqueda={debouncedSearchQuery}
       />
 
-      {/* Paginación */}
-      {!loading && totalPages > 1 && (
+      {!loading && !isInitialLoading && totalPages > 1 && (
         <CessationRequestPagination
           currentPage={currentPage + 1}
           totalPages={totalPages}

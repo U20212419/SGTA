@@ -65,7 +65,7 @@ export const EncabezadoDetalleSolicitudTema: React.FC<
                   )}
               </Badge>
               <Badge variant="secondary" className="text-sm">
-                # {solicitud.solicitudId}
+                #{solicitud.codigoTema}
               </Badge>
             </div>
           </div>

@@ -17,11 +17,12 @@ import java.util.List;
 public class SolicitudTemaDetalleDto {
     private Integer solicitudId;
     private Integer temaId;
-    private String codigo;
+    private String codigoTema;
     private String titulo;
     private String resumen;
     private String metodologia;
     private String objetivos;
+    private String objetivosEspecificos;
     private ZonedDateTime fechaCreacion;
     private LocalDate fechaLimite;
     private ZonedDateTime fechaModificacion;

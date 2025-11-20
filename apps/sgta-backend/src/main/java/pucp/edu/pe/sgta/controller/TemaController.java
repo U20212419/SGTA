@@ -830,7 +830,7 @@ public class TemaController {
 	public Page<SolicitudInscripcionTemaDto> filtrarCompletoSolicitudInscripcionTemas(
 		@RequestParam(value = "criterioBusqueda", required = false) String criterioBusqueda,
         @RequestParam(value = "estadoNombre",     required = false) String estadoNombre,
-		@RequestParam(name = "esCicloVigente", defaultValue = "True") Boolean escicloVigente,
+		@RequestParam(name = "cicloId", defaultValue = "0") Integer cicloId,
         @RequestParam(name = "areaConocimientoId", defaultValue = "0") Integer areaConocimientoId,
         @RequestParam(name = "subAreaConocimientoId", defaultValue = "0") Integer subAreaConocimientoId,
         @PageableDefault(size = 10, page = 0) Pageable pageable,
@@ -846,7 +846,7 @@ public class TemaController {
 			cognitoId,
 			criterioBusqueda,
             estadoNombre,
-			escicloVigente,
+			cicloId,
 			areaConocimientoId,
 			subAreaConocimientoId,
             pageable
@@ -1116,6 +1116,20 @@ public class TemaController {
         }
     }
 
+	@GetMapping("/listarSolicitudesCambioTemaPorTemaUsuarioRemitente")
+    public List<SolicitudPorTemaDto> listarSolicitudesCambioTemaPorTemaUsuarioRemitente(
+            @RequestParam(value = "temaId") int temaId,
+            HttpServletRequest request) {
+        try {
+            String usuarioId = jwtService.extractSubFromRequest(request);
+            return temaService.listarSolicitudesCambioTemaPorTemaUsuarioRemitente(usuarioId, temaId);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "No autorizado para listar pendientes: " + e.getMessage());
+        }
+    }
+
 	@GetMapping("/todasObservacionesPendientes")
     public ResponseEntity<String> listarPendientes(
             @RequestParam(value = "temaId") int temaId,
@@ -1152,7 +1166,7 @@ public class TemaController {
 			@RequestParam(value = "criterioBusqueda", defaultValue = "") String criterioBusqueda,
 			@RequestParam(value = "estadoSolicitud", defaultValue = "") String estadoSolicitud,
 			@RequestParam(value = "tipoSolicitud", defaultValue = "") String tipoSolicitud,
-			@RequestParam(name = "esCicloVigente", defaultValue = "True") Boolean escicloVigente,
+			@RequestParam(name = "cicloId", defaultValue = "0") Integer cicloId,
         	@RequestParam(name = "areaConocimientoId", defaultValue = "0") Integer areaConocimientoId,
         	@RequestParam(name = "subAreaConocimientoId", defaultValue = "0") Integer subAreaConocimientoId,
             @PageableDefault(size = 10, page = 0) Pageable pageable,
@@ -1169,7 +1183,7 @@ public class TemaController {
 			criterioBusqueda,
 			tipoSolicitud,
 			estadoSolicitud,
-			escicloVigente,
+			cicloId,
 			areaConocimientoId,
 			subAreaConocimientoId,
 			pageable

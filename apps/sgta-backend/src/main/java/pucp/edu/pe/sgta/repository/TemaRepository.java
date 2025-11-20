@@ -178,11 +178,11 @@ List<Object[]> listarTemasPorAsociarV2(@Param("carreraId") Integer carreraId);
   @Query(
     value = """
       SELECT *
-        FROM listar_solicitudes_inscripcion_temas_filtrado_completo(
+        FROM listar_solicitudes_inscripcion_temas_filtrado(
           :usuario_id,
           :criterio_busqueda,
           :estado_nombre,
-          :esCicloVigente,
+          :cicloId,
           :areaConocimientoId,
           :subAreaConocimientoId,
           :limit,
@@ -195,7 +195,7 @@ List<Object[]> listarTemasPorAsociarV2(@Param("carreraId") Integer carreraId);
       @Param("usuario_id")                Integer usuarioId,
       @Param("criterio_busqueda")         String criterioBusqueda,
       @Param("estado_nombre")             String estadoNombre,
-      @Param("esCicloVigente")            Boolean esCicloVigente,
+      @Param("cicloId")                   Integer cicloId,
       @Param("areaConocimientoId")        Integer areaConocimientoId,
       @Param("subAreaConocimientoId")     Integer subAreaConocimientoId,
       @Param("limit")                     Integer limit,
@@ -211,7 +211,7 @@ List<Object[]> listarTemasPorAsociarV2(@Param("carreraId") Integer carreraId);
           :tipo_solicitud,
           :solicitud_state,
           :criterio_busqueda,
-          :escicloVigente,
+          :cicloId,
           :areaConocimientoId,
           :subAreaConocimientoId,
           :limit,
@@ -225,7 +225,7 @@ List<Object[]> listarTemasPorAsociarV2(@Param("carreraId") Integer carreraId);
       @Param("tipo_solicitud")        String tipoSolicitud,
       @Param("solicitud_state")       String solicitudState,
       @Param("criterio_busqueda")     String criterioBusqueda,
-      @Param("escicloVigente")        Boolean escicloVigente,
+      @Param("cicloId")               Integer cicloId,
 			@Param("areaConocimientoId")    Integer areaConocimientoId,
 			@Param("subAreaConocimientoId") Integer subAreaConocimientoId,
       @Param("limit")                 Integer limit,
@@ -250,4 +250,7 @@ List<Object[]> listarTemasPorAsociarV2(@Param("carreraId") Integer carreraId);
 
   @Query(value = "SELECT * FROM obtener_temas_con_link(:p_exposicion_id)",nativeQuery = true)
   List<TemaConLinkDTO> obtenerTemasConLink(@Param("p_exposicion_id") Integer exposicionId);
+
+  @Query(value = "SELECT * FROM listar_solicitudes_cambio_tema_por_tema_usuario_remitente(:p_tema_id, :p_user_id)",nativeQuery = true)
+  List<Object[]> listarSolicitudesCambioTemaPorTemaUsuarioRemitente(@Param("p_tema_id") Integer temaId, @Param("p_user_id") Integer userId);
 }

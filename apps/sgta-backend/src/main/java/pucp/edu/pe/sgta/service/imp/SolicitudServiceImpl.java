@@ -11,7 +11,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -175,6 +177,30 @@ public class SolicitudServiceImpl implements SolicitudService {
         //Agregar al usuario remitente
         Usuario usuario = usuarioServiceImpl.buscarUsuarioPorCognito(cognitoId, "Usuario no encontrado");
         usuarioXSolicitudServiceImp.agregarUsuarioSolicitud(usuario, solicitud,AccionSolicitudEnum.SIN_ACCION,RolSolicitudEnum.REMITENTE);*/
+    }
+
+    public SolicitudAcademicaTesistaPermisosDto verificarPermisoSolicitudesAcademicasEstudiante(String cognitoId){
+        UsuarioDto usuDto = usuarioService.findByCognitoId(cognitoId);
+        if (usuDto == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + cognitoId);
+        }
+            List<Object[]> rows1 = solicitudRepository.contarTemasVigentes(usuDto.getId());
+            Long totalTemas = ((Number) rows1.get(0)[0]).longValue();
+
+            List<Object[]> rows2 = solicitudRepository.contarSolicitudesCambioAsesorActivasPendientes(usuDto.getId());
+            Long totalCambioAsesor = ((Number) rows2.get(0)[0]).longValue();
+
+            List<Object[]> rows3 = solicitudRepository.contarSolicitudesCeseTemaActivasPendientes(usuDto.getId());
+            Long totalCeseTema = ((Number) rows3.get(0)[0]).longValue();
+
+            SolicitudAcademicaTesistaPermisosDto permisos = new SolicitudAcademicaTesistaPermisosDto();
+            permisos.setHayTemasVigentes(totalTemas > 0);
+            permisos.setHaySolicitudesCambioAsesorPendientes(totalCambioAsesor > 0);
+            permisos.setHaySolicitudesCeseTemaPendientes(totalCeseTema > 0);
+            return permisos;
+            
     }
 
     public SolicitudCambioAsesorDto findAllSolicitudesCambioAsesor(int page, int size) {
@@ -450,6 +476,7 @@ public class SolicitudServiceImpl implements SolicitudService {
         String titulo = (String) row[2];
         String resumen = (String) row[3];
         String objetivos = (String) row[4];
+        String objetivosEspecificos = (String) row[38];
         String requisitos = row[5] != null ? (String) row[5] : "";
         String observacionSolicitud = (String) row[34];
         LocalDate fechaLimite = row[7] != null ? ((java.sql.Date) row[7]).toLocalDate() : null;
@@ -476,14 +503,12 @@ public class SolicitudServiceImpl implements SolicitudService {
         String[] asesorCorreoElectronico = new String[0];
         String[] asesorCodigos = new String[0];
         String[] asesorRoles = new String[0];
-        Boolean[] asesorAsignado = new Boolean[0];
         Integer[] tesistaIds = new Integer[0];
         String[] tesistaNombres = new String[0];
         String[] tesistaPrimerApellido = new String[0];
         String[] tesistaSegundoApellido = new String[0];
         String[] tesistaCorreoElectronico = new String[0];
         String[] tesistaCodigos = new String[0];
-        Boolean[] tesistaAsignado = new Boolean[0];
 
         try {
             // Extraer subarea_ids
@@ -621,22 +646,7 @@ public class SolicitudServiceImpl implements SolicitudService {
                             .toArray(String[]::new);
                 }
             }
-            
-            // Extraer asesor_asignado
-            if (row[22] != null) {
-                if (row[22] instanceof java.sql.Array) {
-                    Object[] arr = (Object[]) ((java.sql.Array) row[22]).getArray();
-                    asesorAsignado = Arrays.stream(arr)
-                            .map(obj -> obj != null ? (Boolean) obj : false)
-                            .toArray(Boolean[]::new);
-                } else {
-                    Object[] arr = (Object[]) row[22];
-                    asesorAsignado = Arrays.stream(arr)
-                            .map(obj -> obj != null ? (Boolean) obj : false)
-                            .toArray(Boolean[]::new);
-                }
-            }
-            
+                       
             // Extraer tesista_ids
             if (row[23] != null) {
                 if (row[23] instanceof java.sql.Array) {
@@ -727,20 +737,6 @@ public class SolicitudServiceImpl implements SolicitudService {
                 }
             }
             
-            // Extraer tesista_asignado
-            if (row[29] != null) {
-                if (row[29] instanceof java.sql.Array) {
-                    Object[] arr = (Object[]) ((java.sql.Array) row[29]).getArray();
-                    tesistaAsignado = Arrays.stream(arr)
-                            .map(obj -> obj != null ? (Boolean) obj : false)
-                            .toArray(Boolean[]::new);
-                } else {
-                    Object[] arr = (Object[]) row[29];
-                    tesistaAsignado = Arrays.stream(arr)
-                            .map(obj -> obj != null ? (Boolean) obj : false)
-                            .toArray(Boolean[]::new);
-                }
-            }
 
             if (row[6] != null) {
                 if (row[6] instanceof java.time.Instant) {
@@ -784,11 +780,10 @@ public class SolicitudServiceImpl implements SolicitudService {
         // Construir lista de asesores
         List<SolicitudTemaDetalleDto.AsesorInfo> asesores = new ArrayList<>();
         if (asesorIds != null && asesorNombres != null && asesorCodigos != null && 
-            asesorRoles != null && asesorAsignado != null) {
+            asesorRoles != null) {
             int length = Math.min(asesorIds.length, 
                         Math.min(asesorNombres.length, 
-                        Math.min(asesorCodigos.length, 
-                        Math.min(asesorRoles.length, asesorAsignado.length))));
+                        Math.min(asesorCodigos.length, asesorRoles.length)));
             
             for (int i = 0; i < length; i++) {
                 asesores.add(SolicitudTemaDetalleDto.AsesorInfo.builder()
@@ -799,16 +794,15 @@ public class SolicitudServiceImpl implements SolicitudService {
                         .correoElectronico(asesorCorreoElectronico[i])
                         .codigoPucp(asesorCodigos[i])
                         .rol(asesorRoles[i])
-                        .asignado(asesorAsignado[i])
+                        .asignado(false)
                         .build());
             }
         }
     
         // Construir lista de tesistas
         List<SolicitudTemaDetalleDto.TesistaInfo> tesistas = new ArrayList<>();
-        if (tesistaIds != null && tesistaNombres != null && tesistaAsignado != null) {
-            int length = Math.min(tesistaIds.length, 
-                        Math.min(tesistaNombres.length, tesistaAsignado.length));
+        if (tesistaIds != null && tesistaNombres != null) {
+            int length = Math.min(tesistaIds.length, tesistaNombres.length);
             
             for (int i = 0; i < length; i++) {
                 tesistas.add(SolicitudTemaDetalleDto.TesistaInfo.builder()
@@ -818,7 +812,7 @@ public class SolicitudServiceImpl implements SolicitudService {
                         .segundoApellido(tesistaSegundoApellido[i])
                         .correoElectronico(tesistaCorreoElectronico[i])
                         .codigoPucp(tesistaCodigos[i])
-                        .asignado(tesistaAsignado[i])
+                        .asignado(false)
                         .build());
             }
         }
@@ -827,11 +821,12 @@ public class SolicitudServiceImpl implements SolicitudService {
         return SolicitudTemaDetalleDto.builder()
                 .solicitudId(solicitudIdC)
                 .temaId(temaId)
-                .codigo(codigo)
+                .codigoTema(codigo)
                 .titulo(titulo)
                 .resumen(resumen)
                 .metodologia("")
                 .objetivos(objetivos)
+                .objetivosEspecificos(objetivosEspecificos)
                 .fechaCreacion(fechaCreacion)
                 .fechaLimite(fechaLimite)
                 .fechaModificacion(fechaModificacion)
@@ -1157,7 +1152,7 @@ public class SolicitudServiceImpl implements SolicitudService {
     }
 
     @Override
-    public Page<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(String userCId, String criterioBusqueda, String rolUsuario, String estadoSolicitud, Boolean esCicloVigente, Integer areaConocimientoId, Integer subAreaConocimientoId, Pageable pageable) {
+    public Page<SolicitudCeseTemaResumenDto> listarResumenSolicitudCeseTemaPorCarrerasUsuario(String userCId, String criterioBusqueda, String rolUsuario, String estadoSolicitud, Integer cicloId, Integer areaConocimientoId, Integer subAreaConocimientoId, Pageable pageable) {
         UsuarioDto user = usuarioService.findByCognitoId(userCId);
 		if (user == null) {
             throw new ResponseStatusException(
@@ -1167,7 +1162,7 @@ public class SolicitudServiceImpl implements SolicitudService {
         int limit = pageable.getPageSize();
 		int offset = (int) pageable.getOffset();
 
-        List<Object[]> queryRes = solicitudRepository.listarResumenSolicitudCeseTemaPorCarrerasUsuario(user.getId(), criterioBusqueda, rolUsuario, estadoSolicitud, esCicloVigente, areaConocimientoId, subAreaConocimientoId, limit, offset);
+        List<Object[]> queryRes = solicitudRepository.listarResumenSolicitudCeseTemaPorCarrerasUsuario(user.getId(), criterioBusqueda, rolUsuario, estadoSolicitud, cicloId, areaConocimientoId, subAreaConocimientoId, limit, offset);
 
         List<SolicitudCeseTemaResumenDto> solicitudes = new ArrayList<>();
         for(Object[] res : queryRes){
@@ -1202,7 +1197,7 @@ public class SolicitudServiceImpl implements SolicitudService {
         detalle.setSolicitante(remitente);
         detalle.setAsesorActual(asesor);
         detalle.setCoordinador(destinatario);
-
+        detalle.setTemaCodigo((String) result[12]);
         return detalle;
     }
 

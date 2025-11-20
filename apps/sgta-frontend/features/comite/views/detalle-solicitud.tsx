@@ -22,7 +22,7 @@ const DetalleSolicitudPage: React.FC<ListaSolicitudesProps> = ({rolename, idSoli
     const [solicitud, setSolicitud] = useState<SolicitudDetalle | null>(null);
     const [loadingSolicitud, setLoadingSolicitud] = useState(true);
     const [similares, setSimilares] = useState<TemaSimilar[] | []>([]);
-    const [revisions, setRevissions] = useState<RequestRevission[] | []>([]);
+    const [revisions, setRevisions] = useState<RequestRevission[] | []>([]);
     const [loadingRevissions, setLoadingRevissions] = useState(false);
     const [updateRevissions, setUpdateRevissions] = useState(true);
     // Estado para bloquear las opciones de registro de revisiones y aprobaciones tras haber respondido la solicitud
@@ -46,14 +46,14 @@ const DetalleSolicitudPage: React.FC<ListaSolicitudesProps> = ({rolename, idSoli
                 }
             );
             if (data?.length) {
-                setRevissions(data);
+                setRevisions(data);
             }
             else{
                 return null;
             }
             } catch (error) {
             console.error("Error al obtener la solicitud de inscripcion:", error);
-            setRevissions([]);
+            setRevisions([]);
             throw error;
             } finally {
             setLoadingRevissions(false);

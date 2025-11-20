@@ -15,6 +15,8 @@ import axiosInstance from "@/lib/axios/axios-instance";
 import { Check, Edit, Info, Save, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { SolicitudType } from "../../types/solicitudes/entities";
+import { InfoTooltip } from "@/components/custom/info-tooltip";
 
 interface TemaData {
   id: number;
@@ -33,13 +35,15 @@ interface TemaData {
 }
 
 interface EditTemaModalProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  tema: TemaData;
-  onTemaUpdated?: (updatedTema: TemaData) => void;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly tema: TemaData;
+  readonly onTemaUpdated: () => void;
+  readonly bloqueosSolicitudes?: Partial<Record<SolicitudType, boolean>>;
+  readonly isVerificationLoading: boolean;
 }
 
-export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) {
+export function EditTemaModal({ open, onOpenChange, onTemaUpdated, tema, bloqueosSolicitudes, isVerificationLoading }: EditTemaModalProps) {
   const { idToken } = useAuthStore();
   const [editingFields, setEditingFields] = useState<Set<string>>(new Set());
   const [formData, setFormData] = useState({
@@ -247,7 +251,6 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
         }
       }).filter(Boolean);
 
-      //console.log("Solicitudes a enviar:", solicitudes);
 
       await axiosInstance.post(
         `/temas/registrarSolicitudesModificacionTema?temaId=${tema.id}`,
@@ -257,6 +260,7 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
       setEditingFields(new Set());
       toast.success("Los cambios han sido enviados correctamente.");
       onOpenChange(false);
+      onTemaUpdated();
     } catch (error) {
       toast.error("No se pudo enviar la solicitud de cambio.");
     } finally {
@@ -277,7 +281,7 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
       default:
         return "";
     }
-  };
+  }; 
 
   const getFieldLabel = (field: string): string => {
     switch (field) {
@@ -294,6 +298,36 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
     }
   };
 
+  const getIndicatorBlockedField = (field: string): boolean => {
+    switch (field) {
+      case "titulo":
+        return bloqueosSolicitudes?.[SolicitudType.CAMBIO_TITULO] ?? false;
+      case "resumen":
+        return bloqueosSolicitudes?.[SolicitudType.CAMBIO_RESUMEN] ?? false;
+      case "objetivos":
+        return bloqueosSolicitudes?.[SolicitudType.CAMBIO_OBJETIVOS] ?? false;
+      case "area":
+        return (bloqueosSolicitudes?.[SolicitudType.CAMBIO_AREAS] || bloqueosSolicitudes?.[SolicitudType.CAMBIO_SUBAREAS]) ?? false;
+      default:
+        return false;
+    }
+  };
+
+  const getToolTipDescription = (field: string): string => {
+    switch (field) {
+      case "titulo":
+        return "No puede realizar la solicitud porque ya existe una solicitud de cambio de título pendiente.";
+      case "resumen":
+        return "No puede realizar la solicitud porque ya existe una solicitud de cambio de resumen pendiente.";
+      case "objetivos":
+        return "No puede realizar la solicitud porque ya existe una solicitud de cambio de objetivos pendiente.";
+      case "area":
+        return "No puede realizar la solicitud porque ya existe una solicitud de cambio de área pendiente.";
+      default:
+        return "";
+    }
+  };
+
   const handleSubareaSelect = (id: number, nombre: string) => {
     if (!selectedSubareas.some((s) => s.id === id)) {
       setSelectedSubareas([...selectedSubareas, { id, nombre }]);
@@ -303,6 +337,7 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
   const handleSubareaRemove = (id: number) => {
     setSelectedSubareas(selectedSubareas.filter((s) => s.id !== id));
   };
+
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -328,24 +363,36 @@ export function EditTemaModal({ open, onOpenChange, tema }: EditTemaModalProps) 
                       </Badge>
                     )}
                   </CardTitle>
-                  <Button
-                    variant={editingFields.has(field) ? "destructive" : "outline"}
-                    size="sm"
-                    onClick={() => handleFieldEdit(field)}
-                    disabled={completedFields.has(field)}
-                  >
-                    {editingFields.has(field) ? (
-                      <>
-                        <X className="w-4 h-4 mr-1" />
-                        Cancelar
-                      </>
+                  {
+                    isVerificationLoading ? (
+                      <div>Verificando permiso de solicitud...</div>
+                    ) : getIndicatorBlockedField(field) ? (
+                      <InfoTooltip
+                        iconClassName="text-yellow-800"
+                        content={getToolTipDescription(field)}
+                      />
                     ) : (
-                      <>
-                        <Edit className="w-4 h-4 mr-1" />
-                        Editar
-                      </>
-                    )}
-                  </Button>
+                      <Button
+                        variant={editingFields.has(field) ? "destructive" : "outline"}
+                        size="sm"
+                        onClick={() => handleFieldEdit(field)}
+                        disabled={completedFields.has(field)}
+                      >
+                        {editingFields.has(field) ? (
+                          <>
+                            <X className="w-4 h-4 mr-1" />
+                            Cancelar
+                          </>
+                        ) : (
+                          <>
+                            <Edit className="w-4 h-4 mr-1" />
+                            Editar
+                          </>
+                        )}
+                      </Button>
+                    )
+                  }
+
                 </div>
               </CardHeader>
               <CardContent>

@@ -27,6 +27,7 @@ import { joinUsersSolicitudesInscripcionTemas } from "../lib/lib";
 import { mapNameEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema, mapStyleEstadoTemaEstadoSolicitudToEstadoSolicitudInscripcionTema } from "@/features/temas/types/solicitudes/lib";
 import { RolSolicitudTemaEnum } from "../dtos/RolSolicitudTemaDto";
 import { InfoTooltip } from "@/components/custom/info-tooltip";
+import { EstadoSolicitud } from "@/features/temas/types/solicitudes/enums";
 
 export interface SolicitudesInscripcionTemaTableProps {
   readonly solicitudes: readonly SolicitudInscripcionTema[];
@@ -182,8 +183,8 @@ export function SolicitudesInscripcionTemaTable({
         {/* Acciones */}
         <TableCell className="w-[10%] text-center">
           <TooltipProvider>
-            {[EstadoTemaNombre.INSCRITO].includes(
-              sol.estadoTemaNombre
+            {[EstadoSolicitud.PENDIENTE as string].includes(
+              sol.estadoSolicitudNombre.toLowerCase()
             ) ? (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -241,7 +242,7 @@ export function SolicitudesInscripcionTemaTable({
             <TableRow className="bg-gray-50">
               <TableHead className="font-semibold text-gray-900 w-[12%]">Código de Tema</TableHead>
               <TableHead className="font-semibold text-gray-900 w-[17%]">Título de Tema</TableHead>
-              <TableHead className="font-semibold text-gray-900 w-[15%]">Subáreas<InfoTooltip content="Lista de subáreas de conocimiento del tema y áreas de conocimiento asociadas a cada subárea" /></TableHead>
+              <TableHead className="font-semibold text-gray-900 w-[15%]">Áreas<InfoTooltip content="Lista de subáreas de conocimiento del tema y áreas de conocimiento asociadas a cada subárea" /></TableHead>
               <TableHead className="font-semibold text-gray-900 w-[13%]">Asesores</TableHead>
               <TableHead className="font-semibold text-gray-900 w-[13%]">Tesistas</TableHead>
               <TableHead className="font-semibold text-gray-900 w-[10%]">Fecha de Envío</TableHead>

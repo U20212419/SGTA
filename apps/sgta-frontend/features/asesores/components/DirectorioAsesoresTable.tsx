@@ -11,13 +11,15 @@ import AdministrarRolesModal from "./AdministrarRolesModal";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/use-toast";
+import { RolSolicitudTemaEnum } from "@/features/comite/dtos/RolSolicitudTemaDto";
 
 type Props = {
   profesores: Profesor[];
   onUpdateRoles: (id: number, newRoles: ("asesor" | "jurado" | "miembro de comité" | "responsable de comité")[]) => void;
+  rolename: RolSolicitudTemaEnum;
 };
 
-export default function DirectorioAsesoresTable({ profesores, onUpdateRoles }: Props) {
+export default function DirectorioAsesoresTable({ profesores, onUpdateRoles, rolename }: Props) {
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [data, setData] = useState<Profesor[]>(profesores);
@@ -144,7 +146,7 @@ export default function DirectorioAsesoresTable({ profesores, onUpdateRoles }: P
                             <Button
                               size="icon"
                               variant="ghost"
-                              onClick={() => router.push(`/coordinador/asesores/perfil/${p.id}`)}
+                              onClick={() => router.push(`/${rolename}/asesores/perfil/${p.id}`)}
                             >
                               <Eye className="w-4 h-4" />
                             </Button>
@@ -154,6 +156,7 @@ export default function DirectorioAsesoresTable({ profesores, onUpdateRoles }: P
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
+                      {rolename === RolSolicitudTemaEnum.COORDINADOR?
                       <TooltipProvider>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -170,6 +173,9 @@ export default function DirectorioAsesoresTable({ profesores, onUpdateRoles }: P
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
+                      :
+                      <></>
+                      }
                     </div>
                   </td>
                 </tr>
