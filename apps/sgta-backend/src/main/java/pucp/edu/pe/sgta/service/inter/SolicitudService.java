@@ -7,6 +7,7 @@ import pucp.edu.pe.sgta.dto.RechazoSolicitudCambioAsesorResponseDto;
 import pucp.edu.pe.sgta.dto.RechazoSolicitudResponseDto;
 import pucp.edu.pe.sgta.dto.SolicitudAcademicaTesistaPermisosDto;
 import pucp.edu.pe.sgta.dto.SolicitudCambioAsesorDto;
+import pucp.edu.pe.sgta.dto.SolicitudCeseAsesoriaPermisosDto;
 import pucp.edu.pe.sgta.dto.SolicitudCeseDto;
 import pucp.edu.pe.sgta.dto.SolicitudTemaDetalleDto;
 import pucp.edu.pe.sgta.dto.asesores.*;
@@ -29,7 +30,7 @@ public interface SolicitudService {
     SolicitudTemaDetalleDto findInformacionSolicitudTemaPorSolicitud(String usuarioCId, Integer solicitudId);
     void atenderSolicitudTemaInscrito(SolicitudTemaDto solicitudAtendida, String usuarioId);
     pucp.edu.pe.sgta.dto.asesores.SolicitudCambioAsesorDto registrarSolicitudCambioAsesor(pucp.edu.pe.sgta.dto.asesores.SolicitudCambioAsesorDto solicitud, String cognitoId);
-    List<SolicitudCambioAsesorResumenDto> listarResumenSolicitudCambioAsesorUsuario(Integer idUsuario, String rolSolicitud);
+    Page<SolicitudCambioAsesorResumenDto> listarResumenSolicitudCambioAsesorUsuarioFiltrado(Integer idUsuario, String criterioBusqueda, String rolSolicitud, String estadoSolicitud, Integer cicloId, Integer areaConocimientoId, Integer subAreaConocimientoId, Pageable pageable);
     DetalleSolicitudCambioAsesorDto listarDetalleSolicitudCambioAsesorUsuario(Integer idSolicitud);
     void aprobarRechazarSolicitudCambioAsesorAsesor(Integer idSolicitud, String idCognito, String comentario, String rol, boolean aprobar);
     void aprobarRechazarSolicitudCambioAsesorCoordinador(Integer idSolicitud, String idCognito, String comentario, boolean aprobar);
@@ -38,7 +39,7 @@ public interface SolicitudService {
     // List<pucp.edu.pe.sgta.dto.asesores.SolicitudCeseAsesoriaResumenDto> listarResumenSolicitudCeseAsesoriaUsuario(Integer idUsuario, String rolSolicitud);
     // pucp.edu.pe.sgta.dto.asesores.DetalleSolicitudCeseAsesoriaDto listarDetalleSolicitudCeseAsesoriaUsuario(Integer idSolicitud);
     // void aprobarRechazarSolicitudCeseAsesoria(Integer idSolicitud, Integer idUsuario, String rolSolicitud, boolean aprobar);
-    public SolicitudCeseDto findAllSolicitudesCeseByCoordinatorCognitoSub(String coordinatorCognitoSub, int page, int size, String status);
+    public SolicitudCeseDto findAllSolicitudesCeseByCoordinatorCognitoSub(String coordinatorCognitoSub, int page, int size, String status, String criterioBusqueda, int areaConocimientoId, int subareaConocimientoId, int cicloId);
     void rejectSolicitudCese(Integer solicitudId, String responseText, String coordinatorCognitoSub);
     SolicitudCeseDetalleDto findSolicitudCeseDetailsById(Integer solicitudId, String coordinatorCognitoSub);
         Page<ReasignacionPendienteDto> findReasignacionesPendientes(
@@ -46,7 +47,7 @@ public interface SolicitudService {
                 String searchTerm, // Puede ser null o vacío
                 Pageable pageable
         );
-    List<SolicitudCambioAsesorResumenDto> listarResumenSolicitudCambioAsesorCoordinador(String idCognito);
+    Page<SolicitudCambioAsesorResumenDto> listarResumenSolicitudCambioAsesorCoordinadorFiltrado(String idCognito, String criterioBusqueda, String estadoSolicitud, Integer cicloId, Integer areaConocimientoId, Integer subAreaConocimientoId, Pageable pageable);
 
     RegistroCeseTemaDto registrarSolicitudCeseTema(RegistroCeseTemaDto registroDto, String cognitoId);
 
@@ -60,4 +61,6 @@ public interface SolicitudService {
 
 
 	SolicitudAcademicaTesistaPermisosDto verificarPermisoSolicitudesAcademicasEstudiante(String cognitoId);
+
+    SolicitudCeseAsesoriaPermisosDto verificarPermisoSolicitudCeseAsesoria(String cognitoId);
 }

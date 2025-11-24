@@ -515,7 +515,7 @@ export default function ListadoSolicitudesCeseTema({
     const loadAllFilters = async () => {
       setFiltersLoading(true);
       try {
-        const areasTematicas = await getAreasConocimientoAsociadosRol(rol);
+        const areasTematicas = await getAreasConocimientoAsociadosRol();
         const areasConTodas: AreaTematica[] = [
           { idArea: 0, nombre: "Todas las áreas" },
           ...areasTematicas

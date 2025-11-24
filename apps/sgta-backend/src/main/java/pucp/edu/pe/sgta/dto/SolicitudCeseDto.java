@@ -18,8 +18,25 @@ public class SolicitudCeseDto {
     public static class TemaPrincipalDto { // NUEVA CLASE INTERNA o ajusta la existente 'Tema'
         private Integer id; // ID del tema
         private String name; // o titulo
+        private String codigo;
     }
 
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class AreaTematicaDto {
+        private Integer id;
+        private String name;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class SubAreaTematicaDto {
+        private Integer id;
+        private String name;
+        private AreaTematicaDto areaTematica;
+    }
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
@@ -34,6 +51,7 @@ public class SolicitudCeseDto {
         private List<Estudiante> students;
         private TemaPrincipalDto tema; // <<--- CAMPO AÑADIDO PARA EL TEMA PRINCIPAL
         private boolean isCoordinator; // Nuevo campo para indicar si el usuario es coordinador
+        private List<SubAreaTematicaDto> subAreaTematica;
     }
 
     @Data

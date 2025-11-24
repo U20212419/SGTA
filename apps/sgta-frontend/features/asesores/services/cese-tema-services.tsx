@@ -33,10 +33,7 @@ export async function getDetalleSolicitudCeseTema(
   }
 }
 
-export async function getAreasConocimientoAsociadosRol(
-  rol: string
-): Promise<AreaTematica[]> {
-  console.log(rol);
+export async function getAreasConocimientoAsociadosRol(): Promise<AreaTematica[]> {
   try {
     const response = await axiosInstance.get(
       "/areaConocimiento/listarAsociadosPorUsuarioCarrera"

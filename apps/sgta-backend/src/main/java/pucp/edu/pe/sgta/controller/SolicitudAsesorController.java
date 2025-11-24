@@ -75,10 +75,16 @@ public class SolicitudAsesorController {
      * Endpoint para que el asesor (Asesor A) vea el historial de sus solicitudes de cese.
      */
     @GetMapping("/mis-solicitudes-cese")
-    public ResponseEntity<Page<MiSolicitudCeseItemDto>> getMisSolicitudesDeCese(
+    public ResponseEntity<Page<MiSolicitudCeseItemDto>> getMisSolicitudesDeCeseFiltrado(
             @AuthenticationPrincipal Jwt jwt,
-            @PageableDefault(size = 5, sort = "fechaCreacion", direction = Sort.Direction.DESC) Pageable pageable,
-            @RequestParam(required = false) String searchTerm
+            @RequestParam(defaultValue = "") String criterioBusqueda,
+            @RequestParam(defaultValue = "0") int areaConocimientoId,
+            @RequestParam(defaultValue = "0") int subareaConocimientoId,
+            @RequestParam(defaultValue = "0") int cicloId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String status,
+            @PageableDefault(size = 10) Pageable pageable
     ) {
         if (jwt == null) {
             log.warn("Intento de GET /mis-solicitudes-cese sin autenticación.");
@@ -91,12 +97,18 @@ public class SolicitudAsesorController {
         }
 
         log.info("Asesor {} pidiendo historial de solicitudes de cese. page={}, size={}, search='{}'",
-                asesorCognitoSub, pageable.getPageNumber(), pageable.getPageSize(), searchTerm);
+                asesorCognitoSub, pageable.getPageNumber(), pageable.getPageSize(), criterioBusqueda);
         try {
             Page<MiSolicitudCeseItemDto> misSolicitudes =
-                    solicitudAsesorService.findSolicitudesCeseByAsesor(
+                    solicitudAsesorService.findSolicitudesCeseByAsesorFiltered(
                             asesorCognitoSub,
-                            searchTerm == null ? "" : searchTerm.trim(),
+                            criterioBusqueda == null ? "" : criterioBusqueda.trim(),
+                            areaConocimientoId,
+                            subareaConocimientoId,
+                            cicloId,
+                            status,
+                            page,
+                            size,
                             pageable
                     );
             return ResponseEntity.ok(misSolicitudes);

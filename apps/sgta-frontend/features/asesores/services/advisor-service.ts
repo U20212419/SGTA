@@ -152,16 +152,46 @@ export async function getAsesorActiveSupervisingTopics(): Promise<IAsesorTemaAct
  */
 export async function getMyCessationRequests(
   page: number,
-  size: number
+  size: number,
+  criterioBusqueda?: string,
+  areaConocimientoId?: number,
+  subareaConocimientoId?: number,
+  cicloId?: number,
+  status?: string
 ): Promise<IMyCessationRequestListProcessed> {
   const endpointPath = "asesor/mis-solicitudes-cese";
-  const apiParams = { page, size, sort: "fechaCreacion,desc" };
+  
+  // Construir parámetros dinámicamente con tipo específico
+  interface ApiParams {
+    page: number;
+    size: number;
+    sort: string;
+    criterioBusqueda?: string;
+    areaConocimientoId?: number;
+    subareaConocimientoId?: number;
+    cicloId?: number;
+    status?: string;
+  }
+  
+  const apiParams: ApiParams = { 
+    page, 
+    size, 
+    sort: "fechaCreacion,desc" 
+  };
+  
+  if (criterioBusqueda) apiParams.criterioBusqueda = criterioBusqueda;
+  if (areaConocimientoId) apiParams.areaConocimientoId = areaConocimientoId;
+  if (subareaConocimientoId) apiParams.subareaConocimientoId = subareaConocimientoId;
+  if (cicloId) apiParams.cicloId = cicloId;
+  if (status) apiParams.status = status;
+  
   console.log(`[API_CALL] GET ${endpointPath} with params:`, apiParams);
 
   const response = await axiosInstance.get<IMyCessationRequestListResponseFetched>(
     `${endpointPath}`,
     { params: apiParams }
   );
+  
   console.log(`[API_SUCCESS] GET ${endpointPath} response:`, response.data);
 
   const data = response.data;
@@ -175,7 +205,7 @@ export async function getMyCessationRequests(
     requests: transformedRequests,
     totalPages: data.totalPages,
     totalElements: data.totalElements,
-    currentPage: data.number, // ésto viene del Page en 0-index
+    currentPage: data.number,
     pageSize: data.size,
   };
 }

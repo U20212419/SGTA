@@ -182,13 +182,10 @@ export async function crearTemaLibre(
           porcentajeSimilitud: sim.similarityScore,
         }));
 
-        const resSim = await axiosInstance.post(
+        await axiosInstance.post(
           "/temas/guardarSimilitudes",
           similitudesPayload
         );
-        if (!resSim.data) {
-          throw new Error("Error al insertar las similitudes");
-        }
       } catch (error) {
         console.error("Error al guardar similitudes:", error);
         throw new Error("Error al guardar similitudes del tema.");

@@ -15,10 +15,12 @@ public class SolicitudCambioAsesorResumenDto {
     private String estadoAccion;
     private int temaId;
     private String temaTitulo;
+    private String temaCodigo;
     private String nombreSolicitante;
     private String correoSolicitante;
     private String nombreAsesorActual;
     private String nombreAsesorNuevo;
+    private String[] subareasTematicas;
 
     public static SolicitudCambioAsesorResumenDto fromResultQuery(Object[] results) {
         SolicitudCambioAsesorResumenDto resumen = new SolicitudCambioAsesorResumenDto();
@@ -39,6 +41,8 @@ public class SolicitudCambioAsesorResumenDto {
         String apellidoAsesorNuevo = (String) results[11];
         resumen.nombreAsesorNuevo = Utils.normalizarNombre(nombreAsesorNuevo, apellidoAsesorNuevo);
         resumen.estadoAccion = (String) results[12];
+        resumen.temaCodigo = (String) results[13];
+        resumen.subareasTematicas = (String[]) results[14];
         return resumen;
     }
 }

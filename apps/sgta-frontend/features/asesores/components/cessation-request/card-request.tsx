@@ -9,7 +9,8 @@ import {
   ChevronDown, // For "Show More"
   ChevronUp,
   Eye,
-  MessageSquare, // Renamed to avoid conflict if User component is imported
+  Hash,
+  MessageSquare, NotepadText, // Renamed to avoid conflict if User component is imported
   Users as UsersGroupIcon,
   X
 } from "lucide-react";
@@ -68,6 +69,7 @@ const CessationRequestCard: React.FC<ICessationRequestCardProps> = ({
   > = {
     pendiente: { badgeClass: "bg-yellow-100 text-yellow-800 border-yellow-300", text: "Pendiente" },
     aceptada: { badgeClass: "bg-green-100 text-green-800 border-green-300", text: "Aprobada" },
+    preaceptada: { badgeClass: "bg-green-100 text-green-800 border-green-300", text: "Aprobada" },
     rechazada: { badgeClass: "bg-red-100 text-red-800 border-red-300", text: "Rechazada" },
     desconocido: { badgeClass: "bg-gray-100 text-gray-700 border-gray-300", text: "Desconocido" },
   };
@@ -111,12 +113,36 @@ const CessationRequestCard: React.FC<ICessationRequestCardProps> = ({
 
       {/* Card Content: Key Details */}
       <CardContent className="p-4 space-y-3 text-sm">
+        <div className="flex items-center gap-1 my-1">
+          <Hash className="h-4 w-4 text-slate-400 flex-shrink-0" />
+          <p className="text-xs text-slate-500 font-medium">Código de Tema: {request.tema.codigo}</p>
+        </div>
+
+        <div className="flex items-center gap-1 my-1">
+          <NotepadText className="h-4 w-4 text-slate-400 flex-shrink-0" />
+          <p className="text-xs text-slate-500 font-medium">Título de Tema: {request.tema.name}</p>
+        </div>
+
+        <div className="flex items-center gap-1 my-1">
+          <NotepadText className="h-4 w-4 text-slate-400 flex-shrink-0" />
+          <p className="text-xs text-slate-500 font-medium">
+            Subáreas Temáticas: {
+              request.subAreaTematica
+                ?.map((s) => `${s.name} (${s.areaTematica?.name ?? ""})`)
+                .join(", ")
+              ?? ""
+            }
+          </p>
+        </div>
+        
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
-            <CardInfoItem icon={CalendarDays} label="Solicitado" valueClassName="text-xs text-slate-600">
+            <CardInfoItem icon={CalendarDays} label="Fecha de Solicitud" valueClassName="text-xs text-slate-600">
                 {formattedRequestDate}
                 {relativeRequestTime && <span className="ml-1 text-slate-500">({relativeRequestTime})</span>}
             </CardInfoItem>
         </div>
+
+        
         
         {/* Assessor's Reason */}
         <div>

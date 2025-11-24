@@ -4632,7 +4632,7 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 			Tema temaAux = temaRepository.findById(solicitud.getTema().getId())
 					.orElseThrow(() -> new RuntimeException("Tema no encontrado con ID: " + solicitud.getTema().getId()));
 
-			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), "Solicitud de " + tipo.getNombre() + " aprobada" );
+			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), tipo.getNombre() + " aprobada" );
 			historialAccionService.registrarAccion(usuarioId, "Se aprobó la solicitud del tipo " + tipo.getNombre()  + " del tema con ID: " + solicitud.getTema().getId());
 
 		} catch (Exception e) {
@@ -4667,7 +4667,7 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 			Tema temaAux = temaRepository.findById(solicitud.getTema().getId())
 					.orElseThrow(() -> new RuntimeException("Tema no encontrado con ID: " + solicitud.getTema().getId()));
 
-			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), "Solicitud de " + tipo.getNombre() + " rechazada" );
+			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), tipo.getNombre() + " rechazada" );
 			historialAccionService.registrarAccion(usuarioId, "Se rechazó la solicitud del tipo " + tipo.getNombre()  + " del tema con ID: " + solicitud.getTema().getId());
 
 		} catch (Exception e) {
@@ -4701,7 +4701,7 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 			Tema temaAux = temaRepository.findById(solicitud.getTema().getId())
 					.orElseThrow(() -> new RuntimeException("Tema no encontrado con ID: " + solicitud.getTema().getId()));
 
-			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), "Solicitud de " + tipo.getNombre() + " aprobada" );
+			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), tipo.getNombre() + " aprobada" );
 			historialAccionService.registrarAccion(usuarioId, "Se aprobó la solicitud del tipo " + tipo.getNombre()  + " del tema con ID: " + solicitud.getTema().getId());
 
 		} catch (Exception e) {
@@ -4737,7 +4737,7 @@ public List<TemaPorAsociarDto> listarTemasPorAsociarPorCarrera(Integer carreraId
 			Tema temaAux = temaRepository.findById(solicitud.getTema().getId())
 					.orElseThrow(() -> new RuntimeException("Tema no encontrado con ID: " + solicitud.getTema().getId()));
 
-			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), "Solicitud de " + tipo.getNombre() + " rechazada" );
+			saveHistorialTemaChange(temaAux, temaAux.getTitulo(), temaAux.getResumen(), tipo.getNombre() + " rechazada" );
 			historialAccionService.registrarAccion(usuarioId, "Se rechazó la solicitud del tipo " + tipo.getNombre()  + " del tema con ID: " + solicitud.getTema().getId());
 
 		} catch (Exception e) {

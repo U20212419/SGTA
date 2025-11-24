@@ -21,18 +21,37 @@ export const useAsesorActiveSupervisingTopics = (): UseQueryResult<IAsesorTemaAc
   });
 };
 
+interface IMyCessationRequestFilters {
+  criterioBusqueda?: string;
+  areaConocimientoId?: number;
+  subareaConocimientoId?: number;
+  cicloId?: number;
+  status?: string;
+}
+
 export const asesorMyCessationRequestsKeys = {
-  all: ["asesorMyCessationRequests"] as const,
-  list: (page: number, size: number) => [...asesorMyCessationRequestsKeys.all, { page, size }] as const,
+  all: ["asesor", "my-cessation-requests"] as const,
+  lists: () => [...asesorMyCessationRequestsKeys.all, "list"] as const,
+  list: (page: number, size: number, filters?: IMyCessationRequestFilters) => 
+    [...asesorMyCessationRequestsKeys.lists(), { page, size, ...(filters || {}) }] as const,
 };
 
 export const useMisSolicitudesDeCese = (
   page: number,
-  size: number
+  size: number,
+  filters?: IMyCessationRequestFilters
 ): UseQueryResult<IMyCessationRequestListProcessed, Error> => {
   return useQuery<IMyCessationRequestListProcessed, Error>({
-    queryKey: asesorMyCessationRequestsKeys.list(page, size),
-    queryFn: () => getMyCessationRequests(page, size),
-    // keepPreviousData: true,
+    queryKey: asesorMyCessationRequestsKeys.list(page, size, filters),
+    queryFn: () => getMyCessationRequests(
+      page, 
+      size, 
+      filters?.criterioBusqueda,
+      filters?.areaConocimientoId,
+      filters?.subareaConocimientoId,
+      filters?.cicloId,
+      filters?.status
+    ),
+    placeholderData: (previousData) => previousData,
   });
 };

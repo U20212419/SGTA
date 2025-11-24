@@ -20,7 +20,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -49,7 +53,10 @@ public class SolicitudCoordinadorServiceImpl implements SolicitudCoordinadorServ
     private UsuarioXSolicitudRepository usuarioXSolicitudRepository;
     // Otros Servicios
     @Autowired private NotificacionService notificacionService;
-    @Autowired private HistorialAccionService historialAccionService; 
+    @Autowired private HistorialAccionService historialAccionService;
+    @Autowired private CicloRepository cicloRepository;
+    @Autowired private SubAreaConocimientoRepository subAreaConocimientoRepository;
+     
 
 
     // Nombres de referencia (idealmente serían Enums o constantes en una clase dedicada)
@@ -374,45 +381,195 @@ public class SolicitudCoordinadorServiceImpl implements SolicitudCoordinadorServ
         }
     }
 
-        @Override
-        @Transactional(readOnly = true)
-        public Page<MiSolicitudCeseItemDto> findSolicitudesCeseByAsesor(
+    @Override
+    @Transactional(readOnly = true)
+    public Page<MiSolicitudCeseItemDto> findSolicitudesCeseByAsesorFiltered(
                 String asesorCognitoSub,
                 String searchTerm,
+                Integer areaConocimientoId,
+                Integer subareaConocimientoId,
+                Integer cicloId,
+                String status,
+                Integer pageSel,
+                Integer size,
                 Pageable pageable
         ) {
-        // 1. Carga al asesor y encuentra el rol “REMITENTE”
         Usuario asesor = usuarioRepository.findByIdCognito(asesorCognitoSub)
                 .orElseThrow(() -> new ResourceNotFoundException("Asesor no encontrado."));
+        
         RolSolicitud rolRemitente = rolSolicitudRepository.findByNombre("REMITENTE")
                 .orElseThrow(() -> new ResourceNotFoundException("Rol REMITENTE no existe."));
 
-        // 2. Trae la página de UsuarioXSolicitud
-        Page<UsuarioXSolicitud> page = usuarioXSolicitudRepository
-                .findByUsuarioAndRolSolicitudAndActivoTrue(asesor, rolRemitente, pageable);
+        List<UsuarioXSolicitud> todasLasRelaciones = usuarioXSolicitudRepository
+                .findByUsuarioAndRolSolicitud_NombreAndActivoTrue(asesor, "REMITENTE");
 
-        // 3. Mapéala directamente a DTOs
-        List<MiSolicitudCeseItemDto> filteredList = page.getContent().stream()
-        .filter(uxs -> {
-            Solicitud s = uxs.getSolicitud();
-            return s.getRespuesta() != null && !s.getRespuesta().isEmpty();
-        })
-        .map(uxs -> {
-            Solicitud s = uxs.getSolicitud();
-            Tema t = s.getTema();
-            return new MiSolicitudCeseItemDto(
-                    s.getId(),
-                    t != null ? t.getTitulo() : "<sin tema>",
-                    s.getFechaCreacion(),
-                    s.getEstadoSolicitud().getNombre(),
-                    s.getRespuesta(),
-                    s.getFechaResolucion()
-            );
-        })
-        .collect(Collectors.toList());
+        String searchTermLower = (searchTerm != null && !searchTerm.trim().isEmpty()) 
+                ? searchTerm.trim().toLowerCase() : null;
 
-        return new PageImpl<>(filteredList, pageable, filteredList.size());
+        List<Integer> subareaIdsPermitidos = null;
+        if (subareaConocimientoId != null && subareaConocimientoId > 0) {
+            subareaIdsPermitidos = Collections.singletonList(subareaConocimientoId);
+        } else if (areaConocimientoId != null && areaConocimientoId > 0) {
+            subareaIdsPermitidos = subAreaConocimientoRepository.findAllByAreaConocimientoIdAndActivoTrue(areaConocimientoId)
+                    .stream()
+                    .map(SubAreaConocimiento::getId)
+                    .collect(Collectors.toList());
         }
+
+        Ciclo cicloFiltro = null;
+        if (cicloId != null && cicloId > 0) {
+            cicloFiltro = cicloRepository.findById(cicloId).orElse(null);
+        }
+
+        List<Integer> finalSubareaIds = subareaIdsPermitidos;
+        Ciclo finalCiclo = cicloFiltro;
+        String finalStatus = (status != null && !status.trim().isEmpty()) ? status.trim() : null;
+
+        List<UsuarioXSolicitud> relacionesFiltradas = todasLasRelaciones.stream()
+            .filter(uxs -> {
+                if (!uxs.getRolSolicitud().getNombre().equals("REMITENTE")) {
+                    return false;
+                }
+                
+                Solicitud s = uxs.getSolicitud();
+                if (s == null) return false;
+                
+                if (!s.getTipoSolicitud().getNombre().equalsIgnoreCase("Cese de Asesoria (por alumno)")) {
+                    return false;
+                }
+
+                String estadoSolicitud = s.getEstadoSolicitud().getNombre();
+                
+                // Filtro de estado
+                if (finalStatus != null) {
+                    if (finalStatus.equalsIgnoreCase("ACEPTADA")) {
+                        // Cuando buscan ACEPTADA, incluir ACEPTADA y PREACEPTADA
+                        if (!estadoSolicitud.equalsIgnoreCase("ACEPTADA") && 
+                            !estadoSolicitud.equalsIgnoreCase("PENDIENTE_ACEPTACION_ASESOR")) {
+                            return false;
+                        }
+                    } else {
+                        // Para otros estados (PENDIENTE, RECHAZADA), coincidencia exacta
+                        if (!estadoSolicitud.equalsIgnoreCase(finalStatus)) {
+                            return false;
+                        }
+                    }
+                }
+
+                Tema t = s.getTema();
+                if (t == null) return false;
+
+                // CORRECCIÓN CRÍTICA: Solo verificar tema activo para solicitudes PENDIENTES
+                // Las ACEPTADAS, RECHAZADAS y PREACEPTADAS pueden tener temas inactivos
+                if (estadoSolicitud.equalsIgnoreCase("PENDIENTE")) {
+                    if (!t.getActivo()) {
+                        return false;
+                    }
+                }
+
+                if (finalSubareaIds != null && !finalSubareaIds.isEmpty()) {
+                    List<Object[]> subareasRaw = temaRepository.listarSubAreasPorTema(t.getId());
+                    if (subareasRaw.isEmpty()) return false;
+                    
+                    List<Integer> subareaIdsDelTema = subareasRaw.stream()
+                            .map(row -> ((Number) row[0]).intValue())
+                            .collect(Collectors.toList());
+                    
+                    boolean tieneSubareaPermitida = subareaIdsDelTema.stream()
+                            .anyMatch(finalSubareaIds::contains);
+                    if (!tieneSubareaPermitida) return false;
+                }
+
+                if (finalCiclo != null && s.getFechaCreacion() != null) {
+                    LocalDate fechaCreacionSolicitud = s.getFechaCreacion().toLocalDate();
+                    LocalDate fechaInicioCiclo = finalCiclo.getFechaInicio();
+                    LocalDate fechaFinCiclo = finalCiclo.getFechaFin();
+                    
+                    if (fechaCreacionSolicitud.isBefore(fechaInicioCiclo) || 
+                        fechaCreacionSolicitud.isAfter(fechaFinCiclo)) {
+                        return false;
+                    }
+                }
+
+                if (searchTermLower != null) {
+                    boolean matchCodigo = t.getCodigo() != null && 
+                            t.getCodigo().toLowerCase().contains(searchTermLower);
+                    boolean matchTitulo = t.getTitulo() != null && 
+                            t.getTitulo().toLowerCase().contains(searchTermLower);
+
+                    boolean matchNombre = false;
+                    if (asesor.getNombres() != null && asesor.getPrimerApellido() != null) {
+                        String nombreCompleto = (asesor.getNombres() + " " + asesor.getPrimerApellido()).toLowerCase();
+                        matchNombre = nombreCompleto.contains(searchTermLower);
+                    }
+
+                    if (!matchCodigo && !matchTitulo && !matchNombre) {
+                        return false;
+                    }
+                }
+
+                return true;
+            })
+            .collect(Collectors.toList());
+
+        relacionesFiltradas.sort(
+            Comparator.comparing(
+                (UsuarioXSolicitud uxs) -> uxs.getSolicitud().getFechaModificacion(),
+                Comparator.nullsLast(Comparator.reverseOrder())
+            )
+        );
+
+        int totalElementosFiltrados = relacionesFiltradas.size();
+        
+        int inicio = pageSel * size;
+        int fin = Math.min(inicio + size, totalElementosFiltrados);
+        
+        List<UsuarioXSolicitud> relacionesPaginadas = (inicio < totalElementosFiltrados) 
+                ? relacionesFiltradas.subList(inicio, fin) 
+                : Collections.emptyList();
+
+        List<MiSolicitudCeseItemDto> resultList = relacionesPaginadas.stream()
+            .map(uxs -> {
+                Solicitud s = uxs.getSolicitud();
+                Tema t = s.getTema();
+                
+                List<String> subareasNombres = new ArrayList<>();
+                if (t != null) {
+                    List<Object[]> subareasRaw = temaRepository.listarSubAreasPorTema(t.getId());
+                    if (!subareasRaw.isEmpty()) {
+                        List<Integer> subareaIds = subareasRaw.stream()
+                                .map(row -> ((Number) row[0]).intValue())
+                                .collect(Collectors.toList());
+                        
+                        List<SubAreaConocimiento> subareasCompletas = subAreaConocimientoRepository.findAllById(subareaIds);
+                        
+                        for (SubAreaConocimiento subarea : subareasCompletas) {
+                            String nombreConArea = subarea.getNombre();
+                            if (subarea.getAreaConocimiento() != null) {
+                                nombreConArea += " (" + subarea.getAreaConocimiento().getNombre() + ")";
+                            }
+                            subareasNombres.add(nombreConArea);
+                        }
+                    }
+                }
+                
+                MiSolicitudCeseItemDto dto = new MiSolicitudCeseItemDto(
+                        s.getId(),
+                        t != null ? t.getTitulo() : "<sin tema>",
+                        s.getFechaCreacion(),
+                        s.getEstadoSolicitud().getNombre(),
+                        s.getRespuesta(),
+                        s.getFechaResolucion()
+                );
+                dto.setTemaCodigo(t != null ? t.getCodigo() : null);
+                dto.setSubareasConocimiento(subareasNombres.toArray(new String[0]));
+                
+                return dto;
+            })
+            .collect(Collectors.toList());
+
+        return new PageImpl<>(resultList, pageable, totalElementosFiltrados);
+    }
 
         // Método auxiliar para encontrar al asesor que creó la solicitud
     private Usuario encontrarAsesorSolicitante(Solicitud solicitud) {

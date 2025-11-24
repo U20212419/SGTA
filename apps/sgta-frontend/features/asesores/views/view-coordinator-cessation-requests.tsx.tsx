@@ -1,14 +1,14 @@
-// Page.tsx
+"use client";
 import { Card } from "@/components/ui/card";
 import { useCessationRequestSearchCriteriaStore } from "@/features/asesores/store/cessation-request-filters";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import CessationRequestHistoryTable from "@/features/asesores/components/cessation-request/list-approved-rejected-requests";
 import PendingAssessorChangeRequestsList from "@/features/asesores/components/cessation-request/list-pending-requests";
 import { NotCessationRequestFound } from "@/features/asesores/components/cessation-request/not-cessation-request-found";
 import CessationRequestPagination from "@/features/asesores/components/cessation-request/pagination-cessation-request";
 import RequestSearchFilters from "@/features/asesores/components/cessation-request/search-filters-request-list";
-import { useRequestTerminationList } from "@/features/asesores/queries/cessation-request"; // Asumiendo que es el correcto
+import { useRequestTerminationList } from "@/features/asesores/queries/cessation-request";
 import {
   CessationRequestFrontendStatusFilter,
   ICessationRequestDataTransformed,
@@ -16,35 +16,42 @@ import {
 } from "@/features/asesores/types/cessation-request";
 import { Loader2 } from "lucide-react";
 
-// Importar los modales
-import ApproveCessationModal from "@/features/asesores/components/cessation-request/modals/ApproveCessationModal"; // NUEVO - Ajusta la ruta
-import CessationRequestDetailModal from "@/features/asesores/components/cessation-request/modals/CessationRequestDetailModal"; // Ajusta la ruta
-import RejectCessationModal from "@/features/asesores/components/cessation-request/modals/RejectCessationModal"; // Ajusta la ruta
+import ApproveCessationModal from "@/features/asesores/components/cessation-request/modals/ApproveCessationModal";
+import CessationRequestDetailModal from "@/features/asesores/components/cessation-request/modals/CessationRequestDetailModal";
+import RejectCessationModal from "@/features/asesores/components/cessation-request/modals/RejectCessationModal";
 import { usePathname, useRouter } from "next/navigation";
 import ReassignAdvisorModal from "../components/cessation-request/modals/ReassignAdvisorModal";
-// import ReassignAdvisorModal from "@/features/asesores/components/cessation-request/modals/ReassignAdvisorModal"; // NUEVO (comentado por ahora)
+import { AreaTematica, SubAreaTematica } from "@/features/asesores/types/perfil/entidades";
+import { CicloVigencia } from "@/features/temas/types/solicitudes/entities";
+import { listarTodosLosCiclosIndicaVigentes } from "@/features/temas/types/solicitudes/data";
+import { getAreasConocimientoAsociadosRol, getSubAreasConocimientoAsociadosRol } from "@/features/asesores/services/cese-tema-services";
 
-
-// Tipo para las opciones de los modales
 type ModalOptionType = "detail" | "denny" | "accept" | "propose_reassign" | null;
 
 interface ModalState {
   id: number | null;
   option: ModalOptionType;
   openModal: boolean;
-  // requestData podría ser útil para no tener que buscarlo de nuevo
   requestData?: ICessationRequestDataTransformed;
 }
 
-
 const Page = () => {
   const {
-    fullNameEmail,
+    criterioBusqueda,
     page,
+    size,
     status,
+    areaConocimientoId,
+    subareaConocimientoId,
+    cicloId,
+    setCriterioBusqueda,
     setPage,
+    setSize,
     setStatusTabFilter,
-    setFullNameEmailPage,
+    setAreaConocimientoId,
+    setSubareaConocimientoId,
+    setCicloId,
+    resetFilters,
   } = useCessationRequestSearchCriteriaStore();
   
   const router = useRouter();
@@ -58,10 +65,90 @@ const Page = () => {
   };
   const [modalController, setModalController] = useState<ModalState>(initialModalState);
 
+  const [todasLasAreas, setTodasLasAreas] = useState<AreaTematica[]>([]);
+  const [todasLasSubAreas, setTodasLasSubAreas] = useState<SubAreaTematica[]>([]);
+  const [todosLosCiclos, setTodosLosCiclos] = useState<CicloVigencia[]>([]);
+  const [filtersLoading, setFiltersLoading] = useState(true);
+  const [ciclosLoading, setCiclosLoading] = useState(true);
+
+  useEffect(() => {
+    const loadCiclos = async () => {
+      setCiclosLoading(true);
+      try {
+        const ciclos = await listarTodosLosCiclosIndicaVigentes();
+        setTodosLosCiclos(ciclos);
+        const primerCicloVigente = ciclos.find((c) => c.esVigente);
+        if (primerCicloVigente) {
+          setCicloId(primerCicloVigente.id);
+        } else {
+          setCicloId(0);
+        }
+      } catch (error) {
+        console.error("Error al cargar ciclos:", error);
+        setTodosLosCiclos([]);
+        setCicloId(0);
+      } finally {
+        setCiclosLoading(false);
+      }
+    };
+    loadCiclos();
+  }, [setCicloId]);
+
+  useEffect(() => {
+    const loadAllFilters = async () => {
+      setFiltersLoading(true);
+      try {
+        const areasTematicas = await getAreasConocimientoAsociadosRol();
+        const areasConTodas: AreaTematica[] = [
+          { idArea: 0, nombre: "Todas las áreas" },
+          ...areasTematicas,
+        ];
+        setTodasLasAreas(areasConTodas);
+
+        const todasSubAreas = await getSubAreasConocimientoAsociadosRol(0);
+        const subareasConTodas: SubAreaTematica[] = [
+          { id: 0, nombre: "Todas las subáreas", areaTematicaId: 0 },
+          ...todasSubAreas,
+        ];
+        setTodasLasSubAreas(subareasConTodas);
+      } catch (error) {
+        console.error("Error al cargar filtros:", error);
+        setTodasLasAreas([{ idArea: 0, nombre: "Todas las áreas" }]);
+        setTodasLasSubAreas([{ id: 0, nombre: "Todas las subáreas", areaTematicaId: 0 }]);
+      } finally {
+        setFiltersLoading(false);
+      }
+    };
+    loadAllFilters();
+  }, []);
+
+  const subAreasFiltradas = useMemo(() => {
+    if (areaConocimientoId === 0) {
+      return todasLasSubAreas;
+    }
+    const subareasFiltradas = todasLasSubAreas.filter(
+      (subarea) => subarea.areaTematicaId === areaConocimientoId || subarea.id === 0
+    );
+    return subareasFiltradas;
+  }, [areaConocimientoId, todasLasSubAreas]);
+
+  useEffect(() => {
+    if (subareaConocimientoId !== 0) {
+      const subAreaExists = subAreasFiltradas.some((sa) => sa.id === subareaConocimientoId);
+      if (!subAreaExists) {
+        setSubareaConocimientoId(0);
+      }
+    }
+  }, [subAreasFiltradas, subareaConocimientoId, setSubareaConocimientoId]);
+
   const searchCriteriaForHook: IRequestTerminationConsultancyListSearchCriteria = {
     page,
+    size,
     status,
-    fullNameEmail,
+    criterioBusqueda,
+    areaConocimientoId,
+    subareaConocimientoId,
+    cicloId,
   };
 
   const {
@@ -73,14 +160,13 @@ const Page = () => {
   } = useRequestTerminationList(searchCriteriaForHook);
 
   const handlePageChange = (newPage: number) => {
-    setPage(newPage);
+    setPage(newPage - 1);
   };
 
-  const handleRefetchList = async () => { // Renombrado para claridad
+  const handleRefetchList = async () => {
     await refetch();
   };
 
-  // Memoiza la solicitud seleccionada para pasarla a los modales
   const selectedRequestDataForModal = useMemo(() => {
     if (!modalController.id || !cessationListData?.requestTermmination) return undefined;
     return cessationListData.requestTermmination.find(
@@ -88,22 +174,15 @@ const Page = () => {
     );
   }, [modalController.id, cessationListData]);
 
-
-  // Función para abrir el modal de Reasignación (se llamará después de una aprobación exitosa)
   const openReassignModal = (approvedRequest: ICessationRequestDataTransformed) => {
-
-    console.log("[Page.tsx] handleApprovalSuccessAndOpenReassign, approvedRequestData:", JSON.stringify(approvedRequest, null, 2));
-    console.log("[Page.tsx] Tema ID en approvedRequestData:", approvedRequest.tema?.id);
-    console.log("[Page.tsx] Asesor en approvedRequestData:", approvedRequest.assessor?.id);
 
     setModalController({
       id: approvedRequest.id,
-      option: "propose_reassign", // Nueva opción para este modal
+      option: "propose_reassign",
       openModal: true,
       requestData: approvedRequest,
     });
   };
-
 
   if (isError) {
     return (
@@ -112,6 +191,9 @@ const Page = () => {
       </div>
     );
   }
+
+  const isInitialLoading = filtersLoading || ciclosLoading;
+
 
   return (
     <div>
@@ -128,18 +210,30 @@ const Page = () => {
 
         <Card className="p-4 shadow-sm">
           <RequestSearchFilters
-            searchTerm={fullNameEmail}
-            onSearchChange={setFullNameEmailPage}
+            criterioBusqueda={criterioBusqueda}
+            onCriterioBusquedaChange={setCriterioBusqueda}
             statusValue={status}
-            onStatusValueChange={(newStatusValue: CessationRequestFrontendStatusFilter) => {
-              setStatusTabFilter(newStatusValue);
-            }}
+            onStatusValueChange={setStatusTabFilter}
+            size={size}
+            onSizeChange={setSize}
+            areaConocimientoId={areaConocimientoId}
+            onAreaConocimientoIdChange={setAreaConocimientoId}
+            subareaConocimientoId={subareaConocimientoId}
+            onSubareaConocimientoIdChange={setSubareaConocimientoId}
+            cicloId={cicloId}
+            onCicloIdChange={setCicloId}
+            areas={todasLasAreas}
+            subAreas={subAreasFiltradas}
+            ciclos={todosLosCiclos}
+            filtersLoading={isInitialLoading}
+            ciclosLoading={ciclosLoading}
           />
         </Card>
+        
 
         {(() => {
-          if (isLoading) {
-            return ( /* ... Loader ... */ 
+          if (isLoading || isInitialLoading) {
+            return (
               <div className="p-12 text-center flex flex-col items-center justify-center text-muted-foreground">
                 <Loader2 className="h-5 w-5 animate-spin" />
                 <p className="mt-4">Cargando solicitudes...</p>
@@ -151,26 +245,24 @@ const Page = () => {
             return (
               <NotCessationRequestFound
                 statusFilter={status}
-                appliedFilters={fullNameEmail !== ""}
+                appliedFilters={criterioBusqueda !== ""}
               />
             );
           }
-
+          
           if (status === "pending") {
             return (
               <PendingAssessorChangeRequestsList
                 requests={cessationListData.requestTermmination}
                 onApprove={(requestId) => setModalController({ id: requestId, option: "accept", openModal: true, requestData: undefined })}
                 onReject={(requestId) => setModalController({ id: requestId, option: "denny", openModal: true, requestData: undefined })}
-                //onViewDetails={(requestId) => setModalController({ id: requestId, option: "detail", openModal: true, requestData: undefined })}
                 onViewDetails={(requestId) => { router.push(`${pathname}/${requestId}`); }}
               />
             );
-          } else { // status === "history"
+          } else {
             return (
               <CessationRequestHistoryTable
                 requests={cessationListData.requestTermmination}
-                //onViewDetails={(requestId) => setModalController({ id: requestId, option: "detail", openModal: true, requestData: undefined })}
                 onViewDetails={(requestId) => { router.push(`${pathname}/${requestId}`); }}
               />
             );
@@ -178,47 +270,41 @@ const Page = () => {
         })()}
 
         <br />
-        {!isLoading && cessationListData && cessationListData.requestTermmination.length > 0 && (
+        {!isLoading && !isInitialLoading && cessationListData && cessationListData.requestTermmination.length > 0 && (
           <CessationRequestPagination
-            currentPage={page}
+            currentPage={page + 1}
             totalPages={cessationListData.totalPages ?? 1}
             onPageChange={handlePageChange}
           />
         )}
-
-        {/* --- MODALES --- */}
-
-        {/* Modal de Detalles */}
+        
         {modalController.id !== null && selectedRequestDataForModal && (
             <CessationRequestDetailModal
               isOpen={modalController.openModal && modalController.option === "detail"}
               onClose={() => setModalController(initialModalState)}
-              requestId={modalController.id} // El modal de detalle probablemente haga su propio fetch por ID
+              requestId={modalController.id}
             />
         )}
 
-        {/* Modal de Rechazo */}
         {modalController.id !== null && selectedRequestDataForModal && (
             <RejectCessationModal
               isOpen={modalController.openModal && modalController.option === "denny"}
               onClose={() => setModalController(initialModalState)}
               requestId={modalController.id}
-              requestDetails={selectedRequestDataForModal} // Pasar los detalles de la solicitud
+              requestDetails={selectedRequestDataForModal}
               refetchList={handleRefetchList}
             />
         )}
 
-        {/* Modal de Aprobación */}
         {modalController.id !== null && selectedRequestDataForModal && (
             <ApproveCessationModal
                 isOpen={modalController.openModal && modalController.option === "accept"}
                 onClose={() => setModalController(initialModalState)}
-                request={selectedRequestDataForModal} // Pasar la solicitud completa
-                onApprovalSuccess={openReassignModal} // Al aprobar, abre el modal de reasignación
+                request={selectedRequestDataForModal}
+                onApprovalSuccess={openReassignModal}
             />
         )}
         
-        {/* Modal de Reasignación (Proponer Asesor) */}
         {modalController.option === "propose_reassign" && modalController.requestData && (
           <ReassignAdvisorModal 
             isOpen={modalController.openModal}

@@ -59,6 +59,19 @@ export const ModalAtencionSolicitud: React.FC<
     setObservationRequestType(newType);
   }, [selectedObservations]);
 
+  const getButtonClass = (type: AccionKeySolicitudTema) => {
+  if (type === "aprobar tema" || type === "aprobar solicitud")
+    return "bg-green-600 hover:bg-green-700";
+
+  if (type === "rechazar tema" || type === "rechazar solicitud")
+    return "bg-red-600 hover:bg-red-700";
+
+  if (type === "observar tema")
+    return "bg-yellow-600 hover:bg-yellow-700";
+
+    return "";
+  };
+
   const handleAccionSolicitud = async (requestType: AccionKeySolicitudTema) => {
     try {
       setLoading(true);
@@ -216,9 +229,8 @@ export const ModalAtencionSolicitud: React.FC<
         Cancelar
       </Button>
       <Button
-        onClick={()=>{
-          handleAccionSolicitud(requestType);
-        }}
+        className={getButtonClass(requestType)}
+        onClick={() => handleAccionSolicitud(requestType)}
         disabled={loading || errorComment !== "" || errorObservationRequestType !== ""}
       >
         {loading ? "Procesando..." : "Confirmar"}

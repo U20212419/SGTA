@@ -39,6 +39,7 @@ const statusBadgeConfig: Record<
 > = {
   pendiente: { text: "Pendiente", icon: Clock, className: "bg-yellow-100 text-yellow-700 border-yellow-300" },
   aceptada: { text: "Aprobada", icon: CheckCircle2, className: "bg-green-100 text-green-700 border-green-300" },
+  preaceptada: { text: "Aceptada", icon: CheckCircle2, className: "bg-green-100 text-green-700 border-green-300" },
   rechazada: { text: "Rechazada", icon: XCircle, className: "bg-red-100 text-red-700 border-red-300" },
   desconocido: { text: "Desconocido", icon: HelpCircle, className: "bg-gray-100 text-gray-700 border-gray-300" },
 };
@@ -269,60 +270,59 @@ const Page = (props : PageProps) => {
   };
 
   return (
-    <>
-      <div className="w-full max-w-[1000px] mx-auto flex flex-col md:flex-row gap-4">
-        <div className="flex flex-col gap-4 md:w-3/5">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-4 mb-4">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="cursor-pointer"
-                  onClick={() => window.history.back()}
-                >
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  {texts.backButton}
-                </Button>
-              </div>
-              <div className="space-y-4">
-                <div>
-                  <CardTitle className="text-2xl font-bold text-[#042354] mb-1.5">
-                    {texts.baseTitle} #{id}
-                  </CardTitle>
-                  <div className="flex gap-1.5">
-                    {request && (
-                      <Badge
-                          variant="outline"
-                          className={`text-xs px-2.5 py-1 rounded-full ${currentStatusDisplayConfig.className}`}
-                      >
-                          {currentStatusDisplayConfig.icon && <currentStatusDisplayConfig.icon className="h-3.5 w-3.5 mr-1.5" />}
-                          {currentStatusDisplayConfig.text}
-                      </Badge>
-                    )}
-                  </div>
-                </div>  
-              </div>
-            </CardHeader>
-          </Card>
-          <Card>
-            {/* ScrollArea will now wrap the main content section, not the entire dialog content */}
-            <ScrollArea className="flex-grow" style={{ height: "calc(100% - 65px - 61px)" }}> {/* Adjust height based on header/footer */}
-              {renderContent()}
-            </ScrollArea>
-          </Card>
-        </div>
-        <div className="flex flex-col gap-4 md:w-2/5">
-          <RevisionesComiteSolicitud
-            solicitudId={id}
-            revissions={revisions}
-            setUpdateRevissions={setUpdateRevissions}
-            canRegisterComment={request?.status?.includes("pendiente") ?? false}
-            loadingRevissions={loadingRevissions}
-          />
-        </div>
+    <div className="w-full max-w-[1000px] mx-auto flex flex-col md:flex-row gap-4">
+      <div className="flex flex-col gap-4 md:w-3/5">
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-4 mb-4">
+              <Button
+                variant="outline"
+                size="sm"
+                className="cursor-pointer"
+                onClick={() => window.history.back()}
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                {texts.backButton}
+              </Button>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <CardTitle className="text-2xl font-bold text-[#042354] mb-1.5">
+                  {texts.baseTitle} #{id}
+                </CardTitle>
+                <div className="flex gap-1.5">
+                  {request && (
+                    <Badge
+                        variant="outline"
+                        className={`text-xs px-2.5 py-1 rounded-full ${currentStatusDisplayConfig.className}`}
+                    >
+                        {currentStatusDisplayConfig.icon && <currentStatusDisplayConfig.icon className="h-3.5 w-3.5 mr-1.5" />}
+                        {currentStatusDisplayConfig.text}
+                    </Badge>
+                  )}
+                </div>
+              </div>  
+            </div>
+          </CardHeader>
+        </Card>
+        <Card>
+          {/* ScrollArea will now wrap the main content section, not the entire dialog content */}
+          <ScrollArea className="flex-grow" style={{ height: "calc(100% - 65px - 61px)" }}> {/* Adjust height based on header/footer */}
+            {renderContent()}
+          </ScrollArea>
+        </Card>
       </div>
-    </>
+      <div className="flex flex-col gap-4 md:w-2/5">
+        <RevisionesComiteSolicitud
+          solicitudId={id}
+          revissions={revisions}
+          setUpdateRevissions={setUpdateRevissions}
+          canRegisterComment={request?.status?.includes("pendiente") ?? false}
+          loadingRevissions={loadingRevissions}
+        />
+      </div>
+    </div>
+    
   );
 };
 

@@ -247,9 +247,9 @@ const ReassignAdvisorModal: React.FC<ReassignAdvisorModalProps> = ({
           {totalPagesAsesores > 1 && (
             <div className="mt-4 flex justify-center">
               <CessationRequestPagination
-                currentPage={advisorCurrentPage}
+                currentPage={advisorCurrentPage+1}
                 totalPages={totalPagesAsesores}
-                onPageChange={setAdvisorCurrentPage}
+                onPageChange={(p) => {setAdvisorCurrentPage(p-1);}}
               />
             </div>
           )}

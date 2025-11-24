@@ -13,6 +13,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.server.ResponseStatusException;
 
 import pucp.edu.pe.sgta.dto.SolicitudAcademicaTesistaPermisosDto;
+import pucp.edu.pe.sgta.dto.SolicitudCeseAsesoriaPermisosDto;
 import pucp.edu.pe.sgta.dto.SolicitudCeseDto;
 import pucp.edu.pe.sgta.dto.SolicitudTemaDetalleDto;
 import pucp.edu.pe.sgta.dto.TemaDto;
@@ -83,12 +84,20 @@ public class SolicitudController {
     }
 
     @GetMapping("/listarResumenSolicitudCambioAsesorUsuario")
-    public ResponseEntity<Object> listarResumenSolicitudCambioAsesorUsuario(
-            @RequestParam(name = "idUsuario") Integer idUsuario,
-            @RequestParam(name = "rolSolicitud") String rolSolicitud) {
+    public Page<SolicitudCambioAsesorResumenDto> listarResumenSolicitudCambioAsesorUsuario(
+        @RequestParam(value = "criterioBusqueda", defaultValue =  "")       String criterioBusqueda,            
+        @RequestParam(name = "idUsuario") Integer idUsuario,
+        @RequestParam(name = "rolSolicitud") String rolSolicitud,
+        @RequestParam(name = "estadoSolicitud", defaultValue = "")          String estadoSolicitud,
+        @RequestParam(name = "cicloId", defaultValue = "0")                 Integer cicloId,
+        @RequestParam(name = "areaConocimientoId", defaultValue = "0")      Integer areaConocimientoId,
+        @RequestParam(name = "subAreaConocimientoId", defaultValue = "0")   Integer subAreaConocimientoId,
+        @PageableDefault(size = 10, page = 0) Pageable pageable) {
 
-        return ResponseEntity.ok(solicitudService.listarResumenSolicitudCambioAsesorUsuario(idUsuario, rolSolicitud));
+        return solicitudService.listarResumenSolicitudCambioAsesorUsuarioFiltrado(idUsuario,criterioBusqueda,rolSolicitud,estadoSolicitud,cicloId, areaConocimientoId, subAreaConocimientoId, pageable);
     }
+
+
 
     @GetMapping("/listarDetalleSolicitudCambioAsesorUsuario")
     public ResponseEntity<Object> listarDetalleSolicitudCambioAsesorUsuario(
@@ -98,10 +107,16 @@ public class SolicitudController {
     }
 
     @GetMapping("/listarResumenSolicitudCambioAsesorCoordinador")
-    public ResponseEntity<Object> listarResumenSolicitudCambioAsesorCoordinador(
-            HttpServletRequest request) {
+    public Page<SolicitudCambioAsesorResumenDto> listarResumenSolicitudCambioAsesorCoordinadorFiltrado(
+        @RequestParam(value = "criterioBusqueda", defaultValue =  "")       String criterioBusqueda,            
+        @RequestParam(name = "estadoSolicitud", defaultValue = "")          String estadoSolicitud,
+        @RequestParam(name = "cicloId", defaultValue = "0")                 Integer cicloId,
+        @RequestParam(name = "areaConocimientoId", defaultValue = "0")      Integer areaConocimientoId,
+        @RequestParam(name = "subAreaConocimientoId", defaultValue = "0")   Integer subAreaConocimientoId,
+        @PageableDefault(size = 10, page = 0) Pageable pageable,
+        HttpServletRequest request) {
         String cognitoId = jwtService.extractSubFromRequest(request);
-        return ResponseEntity.ok(solicitudService.listarResumenSolicitudCambioAsesorCoordinador(cognitoId));
+        return solicitudService.listarResumenSolicitudCambioAsesorCoordinadorFiltrado(cognitoId, criterioBusqueda, estadoSolicitud, cicloId, areaConocimientoId, subAreaConocimientoId, pageable);
     }
 
     @PatchMapping("/aprobarSolicitudCambioAsesorAsesor")
@@ -148,16 +163,19 @@ public class SolicitudController {
 
     // Solicitudes de Cese de Asesoría
 
-    @GetMapping("/coordinador/my-cessation-requests") // Nueva ruta más semántica
+    @GetMapping("/coordinador/my-cessation-requests")
     public ResponseEntity<SolicitudCeseDto> getMyCessationRequestsAsCoordinator(
             @AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt jwt, // Spring Security inyecta el JWT del usuario autenticado
+            @RequestParam(defaultValue = "") String criterioBusqueda,
+            @RequestParam(defaultValue = "0") int areaConocimientoId,
+            @RequestParam(defaultValue = "0") int subareaConocimientoId,
+            @RequestParam(defaultValue = "0") int cicloId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String status) {
-
         String cognitoSub = jwt.getSubject(); // 'sub' (ID de usuario) de Cognito
         // El servicio ahora usará este 'cognitoSub' para encontrar al usuario y sus solicitudes.
-        SolicitudCeseDto result = solicitudService.findAllSolicitudesCeseByCoordinatorCognitoSub(cognitoSub, page, size, status);
+        SolicitudCeseDto result = solicitudService.findAllSolicitudesCeseByCoordinatorCognitoSub(cognitoSub, page, size, status, criterioBusqueda, areaConocimientoId, subareaConocimientoId, cicloId);
         return ResponseEntity.ok(result);
     }
 
@@ -247,6 +265,12 @@ public class SolicitudController {
 	public SolicitudAcademicaTesistaPermisosDto verificarPermisoSolicitudesAcademicasEstudiante(HttpServletRequest request) {
         String cognitoId = jwtService.extractSubFromRequest(request);
 		return solicitudService.verificarPermisoSolicitudesAcademicasEstudiante(cognitoId);
+	}
+
+    @GetMapping("/verificarPermisoSolicitudCeseAsesoria")
+	public SolicitudCeseAsesoriaPermisosDto verificarPermisoSolicitudCeseAsesoria(HttpServletRequest request) {
+        String cognitoId = jwtService.extractSubFromRequest(request);
+		return solicitudService.verificarPermisoSolicitudCeseAsesoria(cognitoId);
 	}
 
 

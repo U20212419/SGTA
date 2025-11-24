@@ -33,16 +33,30 @@ export interface ICessationRequestCreationResponse {
 // --- Tipos Fundamentales que vienen del Backend DTO ---
 
 // El estado que realmente viene del backend para cada solicitud
-export type ICessationRequestStatusBackend = "pendiente" | "aceptada" | "rechazada" | "desconocido"; // O los strings exactos que mapeaste en el backend
+export type ICessationRequestStatusBackend = "pendiente" | "aceptada" | "rechazada" | "desconocido" | "preaceptada"; // O los strings exactos que mapeaste en el backend
 
 export interface ICessationRequestTemaSimpleBackend {
   id: number;
   name: string; // o titulo
+  codigo: string;
 }
 
 
 export interface ICessationRequestTemaBackend {
-  name: string; // Asumiendo que esto es tema.titulo
+  id: number;
+  name: string;
+  codigo: string;
+}
+
+export interface ISubAreaTematicaBackend {
+  id: number;
+  name: string;
+  areaTematica: IAreaTematicaBackend | null;
+}
+
+export interface IAreaTematicaBackend {
+  id: number;
+  name: string;
 }
 
 export interface ICessationRequestEstudianteBackend {
@@ -71,8 +85,9 @@ export interface ICessationRequestDataFetched {
   responseTime: string | null; // "YYYY-MM-DD" o formato ISO completo
   assessor: ICessationRequestAsesorBackend | null;
   students: ICessationRequestEstudianteBackend[];
-  tema: ICessationRequestTemaSimpleBackend; // Añadido para tener info del tema principal de la solicitud
-  coordinator?: number; // ID del coordinador que está viendo la solicitud (opcional)
+  tema: ICessationRequestTemaSimpleBackend;
+  coordinator: boolean;
+  subAreaTematica: ISubAreaTematicaBackend[] | null;
 }
 
 export interface ITerminationConsultancyListResponseFetched {
@@ -100,9 +115,13 @@ export interface ITerminationConsultancyListProcessed {
 export type CessationRequestFrontendStatusFilter = "pending" | "history";
 
 export interface IRequestTerminationConsultancyListSearchCriteria {
-  page: number; // 0-indexed
-  status?: CessationRequestFrontendStatusFilter; // El filtro que se envía al backend
-  fullNameEmail?: string; // Si se implementa búsqueda por texto en backend
+  page: number;
+  size: number;
+  status?: CessationRequestFrontendStatusFilter;
+  criterioBusqueda?: string;
+  areaConocimientoId?: number;
+  subareaConocimientoId?: number;
+  cicloId?: number;
 }
 
 
@@ -271,10 +290,12 @@ export interface IAsesorTemaActivo {
 export interface IMyCessationRequestListItemFetched {
   solicitudId: number;
   temaTitulo: string;
+  temaCodigo: string;
   fechaSolicitud: string; // Formato ISO Date String
-  estadoSolicitud: ICessationRequestStatusBackend; // "pendiente", "aprobada", "rechazada"
+  estadoSolicitud: ICessationRequestStatusBackend; // "pendiente", "aprobada", "rechazada", "preaceptada"
   respuestaCoordinador: string | null;
   fechaDecision: string | null; // Formato ISO Date String
+  subareasConocimiento: string[];
 }
 
 export interface IMyCessationRequestListItemTransformed extends Omit<IMyCessationRequestListItemFetched, "fechaSolicitud" | "fechaDecision"> {

@@ -40,16 +40,18 @@ export async function getTerminationConsultancyList(
       {
         params: {
           page: searchCriteria.page,
-          size: ELEMENTS_PER_PAGE,
+          size: searchCriteria.size,
           status: searchCriteria.status,
-          ...(searchCriteria.fullNameEmail
-            ? { fullNameEmail: searchCriteria.fullNameEmail.trim() }
-            : {}),
+          // MODIFICADO: cambiado de fullNameEmail a criterioBusqueda
+          criterioBusqueda: searchCriteria.criterioBusqueda?.trim() || "",
+          // NUEVOS parámetros
+          areaConocimientoId: searchCriteria.areaConocimientoId || 0,
+          subareaConocimientoId: searchCriteria.subareaConocimientoId || 0,
+          cicloId: searchCriteria.cicloId || 0,
         },
       }
     );
 
-    // Log de la respuesta raw (datos crudos del backend)
     console.log(
       `[API_RAW_RESPONSE] GET ${endpointPath} data:`,
       JSON.stringify(response.data, null, 2)
@@ -83,10 +85,6 @@ export async function getTerminationConsultancyList(
           `[API_TRANSFORM_ITEM_${index}] registerDate.toISOString():`,
           registerDate.toISOString()
         );
-        console.log(
-          `[API_TRANSFORM_ITEM_${index}] registerDate.toString() (Local Browser):`,
-          registerDate.toString()
-        );
       } else {
         console.warn(
           `[API_TRANSFORM_ITEM_${index}] registerTime "${item.registerTime}" parsed to an invalid Date.`
@@ -101,10 +99,6 @@ export async function getTerminationConsultancyList(
         console.log(
           `[API_TRANSFORM_ITEM_${index}] responseDate.toISOString():`,
           responseDate.toISOString()
-        );
-        console.log(
-          `[API_TRANSFORM_ITEM_${index}] responseDate.toString() (Local Browser):`,
-          responseDate.toString()
         );
       } else if (item.responseTime) {
         console.warn(
@@ -128,7 +122,6 @@ export async function getTerminationConsultancyList(
     };
   } catch (error) {
     console.error(`[API_ERROR] GET ${endpointPath}:`, error);
-    // Si hay un error en la respuesta de Axios, también podría ser útil loguear error.response.data
     if (axios.isAxiosError(error) && error.response) {
       console.error(
         `[API_ERROR_DATA] GET ${endpointPath} error data:`,

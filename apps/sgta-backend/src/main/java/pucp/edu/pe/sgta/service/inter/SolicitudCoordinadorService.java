@@ -10,7 +10,14 @@ import pucp.edu.pe.sgta.dto.asesores.MiSolicitudCeseItemDto;
 public interface SolicitudCoordinadorService {
     Solicitud crearSolicitudCese(String asesorCognitoSub, Integer temaId, String motivo);
     SolicitudActualizadaDto aprobarSolicitudCese(Integer solicitudId, String comentarioAprobacion, String coordinadorCognitoSub);
-    Page<MiSolicitudCeseItemDto> findSolicitudesCeseByAsesor(String asesorCognitoSub,
-                                                         String searchTerm,
-                                                         Pageable pageable);
+    Page<MiSolicitudCeseItemDto> findSolicitudesCeseByAsesorFiltered(
+        String asesorCognitoSub,
+        String searchTerm,
+        Integer areaConocimientoId,
+        Integer subareaConocimientoId,
+        Integer cicloId,
+        String status,
+        Integer page,
+        Integer size,
+        Pageable pageable);
 }

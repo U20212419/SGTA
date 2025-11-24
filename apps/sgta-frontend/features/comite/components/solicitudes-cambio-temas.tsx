@@ -98,7 +98,7 @@ export default function SolicitudesCambioTemas({
         const rol = rolename === RolSolicitudTemaEnum.COORDINADOR ? "coordinador" : 
                     rolename === RolSolicitudTemaEnum.COMITE ? "comite" : "asesor";
 
-        const areasTematicas = await getAreasConocimientoAsociadosRol(rol);
+        const areasTematicas = await getAreasConocimientoAsociadosRol();
         const areasConTodas: AreaTematica[] = [
           { idArea: 0, nombre: "Todas las áreas" },
           ...areasTematicas

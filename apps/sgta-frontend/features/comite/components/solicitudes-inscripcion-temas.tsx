@@ -111,7 +111,7 @@ export default function SolicitudesInscripcionTemas({
                     rolename === RolSolicitudTemaEnum.COMITE ? "comite" : "asesor";
 
         // Cargar áreas temáticas
-        const areasTematicas = await getAreasConocimientoAsociadosRol(rol);
+        const areasTematicas = await getAreasConocimientoAsociadosRol();
         const areasConTodas: AreaTematica[] = [
           { idArea: 0, nombre: "Todas las áreas" },
           ...areasTematicas

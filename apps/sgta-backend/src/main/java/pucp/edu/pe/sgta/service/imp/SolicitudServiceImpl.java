@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +58,7 @@ import pucp.edu.pe.sgta.service.inter.TemaService;
 import pucp.edu.pe.sgta.service.inter.UsuarioService;
 import pucp.edu.pe.sgta.util.*;
 import org.springframework.data.jpa.domain.Specification; // Para queries dinámicas
+import org.springframework.data.repository.query.Param;
 
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate; // Para Criteria API
@@ -118,6 +120,12 @@ public class SolicitudServiceImpl implements SolicitudService {
     private UsuarioXSolicitudServiceImp usuarioXSolicitudServiceImp;
     @Autowired
     private NotificacionService notificacionService;
+    @Autowired
+    private CicloRepository cicloRepository;
+    @Autowired
+    private AreaConocimientoRepository areaConocimientoRepository;
+    @Autowired
+    private SubAreaConocimientoRepository subAreaConocimientoRepository;
 
     @Transactional
 	private void crearSolicitudEliminarTema(
@@ -199,6 +207,24 @@ public class SolicitudServiceImpl implements SolicitudService {
             permisos.setHayTemasVigentes(totalTemas > 0);
             permisos.setHaySolicitudesCambioAsesorPendientes(totalCambioAsesor > 0);
             permisos.setHaySolicitudesCeseTemaPendientes(totalCeseTema > 0);
+            return permisos;
+            
+    }
+
+    public SolicitudCeseAsesoriaPermisosDto verificarPermisoSolicitudCeseAsesoria(String cognitoId){
+        UsuarioDto usuDto = usuarioService.findByCognitoId(cognitoId);
+        if (usuDto == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Usuario no encontrado con Cognito ID: " + cognitoId);
+        }
+
+            List<Object[]> rows2 = solicitudRepository.contarSolicitudesCambioAsesorActivasPendientes(usuDto.getId());
+            Long totalCeseAsesoria = ((Number) rows2.get(0)[0]).longValue();
+
+
+            SolicitudCeseAsesoriaPermisosDto permisos = new SolicitudCeseAsesoriaPermisosDto();
+            permisos.setHaySolicitudesPendientes(totalCeseAsesoria > 0);
             return permisos;
             
     }
@@ -965,7 +991,7 @@ public class SolicitudServiceImpl implements SolicitudService {
                         () -> new RuntimeException("Tipo de solicitud no configurado: Cambio de asesor (por asesor)"));
         // Estado solicitud
         EstadoSolicitud estadoSolicitud = estadoSolicitudRepository
-                .findByNombre(EstadoSolicitudEnum.PENDIENTE.name())
+                .findByNombre(EstadoSolicitudEnum.PENDIENTE_ACEPTACION_ASESOR.name())
                 .orElseThrow(() -> new RuntimeException("Estado de solicitud no encontrado"));
 
         // Tema
@@ -1042,10 +1068,20 @@ public class SolicitudServiceImpl implements SolicitudService {
         return solicitud;
     }
 
-// Metodos de Solicitud Cambio Asesor
+    // Metodos de Solicitud Cambio Asesor
     @Override
-    public List<SolicitudCambioAsesorResumenDto> listarResumenSolicitudCambioAsesorUsuario(Integer idUsuario,
-                                                                                           String rolSolicitud) {
+    public Page<SolicitudCambioAsesorResumenDto> listarResumenSolicitudCambioAsesorUsuarioFiltrado(
+        Integer idUsuario,
+        String criterioBusqueda,
+        String rolSolicitud,
+        String estadoSolicitud,
+        Integer cicloId,
+        Integer areaConocimientoId,
+        Integer subAreaConocimientoId,
+        Pageable pageable
+    ) {
+        int limit = pageable.getPageSize();
+		int offset = (int) pageable.getOffset();
         //si el rolSolicitud es AsesorEntrada, entonces los roles a buscar es asesorEntrada y asesor actual, si array único
         List<String> roles = new ArrayList<>();
         if(Objects.equals(rolSolicitud, RolSolicitudEnum.ASESOR_ENTRADA.name())){
@@ -1054,26 +1090,41 @@ public class SolicitudServiceImpl implements SolicitudService {
         }else{
             roles.add(RolSolicitudEnum.REMITENTE.name());
         }
-        List<Object[]> queryResult = solicitudRepository.listarResumenSolicitudCambioAsesorUsuario(idUsuario,
-                Utils.convertListToPostgresArray(roles));
+        List<Object[]> queryResult = solicitudRepository.listarResumenSolicitudCambioAsesorUsuarioFiltrado(idUsuario,criterioBusqueda, Utils.convertListToPostgresArray(roles), estadoSolicitud, cicloId, areaConocimientoId, subAreaConocimientoId, limit, offset);
         List<SolicitudCambioAsesorResumenDto> solicitudes = new ArrayList<>();
         for (Object[] row : queryResult) {
             SolicitudCambioAsesorResumenDto solicitud = SolicitudCambioAsesorResumenDto.fromResultQuery(row);
             solicitudes.add(solicitud);
         }
-        return solicitudes;
+        long totalElementos = 0;
+        if (!solicitudes.isEmpty()){
+            Object[] row = queryResult.get(0);
+            if (row.length > 15 && row[15] != null) {
+                totalElementos = ((Number) row[15]).longValue();
+            }
+        }
+        return new PageImpl<>(solicitudes, pageable, totalElementos);
     }
 
     @Override
-    public List<SolicitudCambioAsesorResumenDto> listarResumenSolicitudCambioAsesorCoordinador(String idCognito) {
+    public Page<SolicitudCambioAsesorResumenDto> listarResumenSolicitudCambioAsesorCoordinadorFiltrado(String idCognito, String criterioBusqueda, String estadoSolicitud, Integer cicloId, Integer areaConocimientoId, Integer subAreaConocimientoId, Pageable pageable) {
+        int limit = pageable.getPageSize();
+		int offset = (int) pageable.getOffset();
         //Esto solo lo puede llamar un usuario que tiene el rol de coordinador, es una validación en controller
-        List<Object[]> queryResult = solicitudRepository.listarResumenSolicitudCambioAsesorCoordinador(idCognito);
+        List<Object[]> queryResult = solicitudRepository.listarResumenSolicitudCambioAsesorCoordinadorFiltrado(idCognito, criterioBusqueda, estadoSolicitud, cicloId, areaConocimientoId, subAreaConocimientoId, limit, offset);
         List<SolicitudCambioAsesorResumenDto> solicitudes = new ArrayList<>();
         for (Object[] row : queryResult) {
             SolicitudCambioAsesorResumenDto solicitud = SolicitudCambioAsesorResumenDto.fromResultQuery(row);
             solicitudes.add(solicitud);
         }
-        return solicitudes;
+        long totalElementos = 0;
+        if (!solicitudes.isEmpty()){
+            Object[] row = queryResult.get(0);
+            if (row.length > 15 && row[15] != null) {
+                totalElementos = ((Number) row[15]).longValue();
+            }
+        }
+        return new PageImpl<>(solicitudes, pageable, totalElementos);
     }
 
     @Transactional
@@ -1236,7 +1287,7 @@ public class SolicitudServiceImpl implements SolicitudService {
         // validar Solicitud se puede aprobar o rechazar verifica que haya una solcitud
         // con ese if y estado pendiente
         boolean validar = solicitudRepository.existsSolicitudByIdAndEstadoSolicitud_Nombre(idSolicitud,
-                EstadoSolicitudEnum.PENDIENTE.name());
+                EstadoSolicitudEnum.PENDIENTE_ACEPTACION_ASESOR.name());
         if (!validar)
             throw new RuntimeException("Solicitud no puede ser modificada");
 
@@ -1603,16 +1654,25 @@ public class SolicitudServiceImpl implements SolicitudService {
     //     Object[] result = queryResult.get(0);
     //     return pucp.edu.pe.sgta.dto.asesores.UsuarioSolicitudCeseAsesoriaDto.fromQueryResult(result);
     // }
+
     @Override
-    public SolicitudCeseDto findAllSolicitudesCeseByCoordinatorCognitoSub(String coordinatorCognitoSub,
-                                                                          int page, int size, String status) {
+    public SolicitudCeseDto findAllSolicitudesCeseByCoordinatorCognitoSub(
+        String coordinatorCognitoSub,
+        int page,
+        int size,
+        String status,
+        String criterioBusqueda,
+        int areaConocimientoId,
+        int subareaConocimientoId,
+        int cicloId
+    ) {
         log.info("findAllSolicitudesCese - page: {}, size: {}, status: {} para coordinador CognitoSub: '{}'",
                 page, size, status, coordinatorCognitoSub);
 
         Usuario coordinador = usuarioRepository.findByIdCognito(coordinatorCognitoSub)
                 .orElseThrow(() -> new UsernameNotFoundException("Coordinador no encontrado con ID de Cognito: " + coordinatorCognitoSub));
 
-        boolean isCoordinator = usuarioXRolRepository.existsByUsuario_IdAndRol_Id(coordinador.getId(), 7); // coordinator rol ID = 7
+        boolean isCoordinator = usuarioXRolRepository.existsByUsuario_IdAndRol_Id(coordinador.getId(), 7);
                 
         List<UsuarioXCarrera> coordinadorCarreras = usuarioXCarreraRepository.findByUsuarioIdAndActivoTrue(coordinador.getId());
         if (coordinadorCarreras.isEmpty()) {
@@ -1633,6 +1693,7 @@ public class SolicitudServiceImpl implements SolicitudService {
             } else if ("history".equalsIgnoreCase(status)) {
                 targetStatusNames.add("ACEPTADA");
                 targetStatusNames.add("RECHAZADA");
+                targetStatusNames.add("PREACEPTADA");
             } else if ("approved".equalsIgnoreCase(status)) {
                 targetStatusNames.add("ACEPTADA");
             } else if ("rejected".equalsIgnoreCase(status)) {
@@ -1646,98 +1707,230 @@ public class SolicitudServiceImpl implements SolicitudService {
         log.info("Buscando solicitudes de tipo: '{}' para las carreras: {} y estados: {}",
                 "Cese de Asesoria (por alumno)", idsCarrerasDelCoordinador, targetStatusNames);
 
-        Pageable pageable = PageRequest.of(page, size, Sort.by("fechaCreacion").descending());
+        Pageable pageableInicial = PageRequest.of(0, Integer.MAX_VALUE, Sort.by("fechaModificacion").descending());
 
         Page<Solicitud> pageOfSolicitudes;
         if (!targetStatusNames.isEmpty()) {
             pageOfSolicitudes = solicitudRepository.findConFiltroEstado(
-                    idsCarrerasDelCoordinador, "Cese de Asesoria (por alumno)", targetStatusNames, pageable);
+                    idsCarrerasDelCoordinador, "Cese de Asesoria (por alumno)", targetStatusNames, pageableInicial);
         } else {
             pageOfSolicitudes = solicitudRepository.findSinFiltroEstado(
-                    idsCarrerasDelCoordinador, "Cese de Asesoria (por alumno)", pageable);
+                    idsCarrerasDelCoordinador, "Cese de Asesoria (por alumno)", pageableInicial);
         }
 
         log.info("Solicitudes encontradas en BD: {} (Total elementos: {})", pageOfSolicitudes.getNumberOfElements(), pageOfSolicitudes.getTotalElements());
 
-        List<SolicitudCeseDto.RequestTermination> requestList = pageOfSolicitudes.getContent().stream().map(solicitud -> {
-            List<Integer> remitentes = solicitudRepository.findRemitenteIdBySolicitudId(solicitud.getId());
-            Integer remitenteId = remitentes.isEmpty() ? null : remitentes.get(0);
-            Usuario asesorSolicitante = usuarioRepository.findById(remitenteId)
-                    .orElse(null);
+        String criterioBusquedaLower = (criterioBusqueda != null && !criterioBusqueda.trim().isEmpty()) 
+            ? criterioBusqueda.trim().toLowerCase() : null;
 
-            SolicitudCeseDto.Assessor assessorDto = null;
-            if (asesorSolicitante != null) {
-                Integer activeProjectsCount = usuarioXTemaRepository.countByUsuarioAndRol_NombreAndActivoTrue(asesorSolicitante, "Asesor");
-                assessorDto = new SolicitudCeseDto.Assessor(
-                        asesorSolicitante.getId(),
-                        asesorSolicitante.getNombres(),
-                        asesorSolicitante.getPrimerApellido(),
-                        asesorSolicitante.getCorreoElectronico(),
-                        activeProjectsCount != null ? activeProjectsCount : 0,
-                        asesorSolicitante.getFotoPerfil()
-                );
-            }
+        List<Integer> subareaIdsPermitidos = null;
+        if (subareaConocimientoId > 0) {
+            subareaIdsPermitidos = Collections.singletonList(subareaConocimientoId);
+        } else if (areaConocimientoId > 0) {
+            subareaIdsPermitidos = subAreaConocimientoRepository.findAllByAreaConocimientoIdAndActivoTrue(areaConocimientoId)
+                    .stream()
+                    .map(SubAreaConocimiento::getId)
+                    .collect(Collectors.toList());
+        }
 
-            List<SolicitudCeseDto.Estudiante> studentsDto = new ArrayList<>();
-            Tema temaDeSolicitud = solicitud.getTema();
-            if (temaDeSolicitud != null) {
-                Rol rolTesista = rolRepository.findByNombre("Tesista").orElse(null);
-                if (rolTesista != null) {
-                    List<UsuarioXTema> estudiantesRelacion = usuarioXTemaRepository.findByTema_IdAndRol_IdAndActivoTrue(temaDeSolicitud.getId(), rolTesista.getId());
-                    studentsDto = estudiantesRelacion.stream()
-                            .filter(er -> er.getUsuario() != null)
-                            .map(er -> {
-                                Usuario usuarioEstudiante = er.getUsuario();
-                                return new SolicitudCeseDto.Estudiante(
-                                        usuarioEstudiante.getId(),
-                                        usuarioEstudiante.getNombres(),
-                                        usuarioEstudiante.getPrimerApellido(),
-                                        new SolicitudCeseDto.TemaAnidadoEnEstudiante(temaDeSolicitud.getTitulo())
-                                );
-                            }).collect(Collectors.toList());
+        Ciclo cicloFiltro = null;
+        if (cicloId > 0) {
+            cicloFiltro = cicloRepository.findById(cicloId).orElse(null);
+        } else if (cicloId == 0) {
+            List<Ciclo> ciclos = cicloRepository.findAllCiclosCompletos();
+            cicloFiltro = (!ciclos.isEmpty()) ? ciclos.get(0) : null;
+        }
+
+        List<Integer> finalSubareaIds = subareaIdsPermitidos;
+        Ciclo finalCiclo = cicloFiltro;
+
+        List<Solicitud> solicitudesFiltradas = pageOfSolicitudes.getContent().stream()
+            .filter(solicitud -> {
+                Tema tema = solicitud.getTema();
+                if (tema == null) return false;
+
+                if (solicitud.getEstadoSolicitud().getNombre().equalsIgnoreCase("PENDIENTE") && !tema.getActivo()) {
+                    return false;
                 }
-            }
 
-            String estadoSolicitudStr = "unknown";
-            if (solicitud.getEstadoSolicitud() != null && solicitud.getEstadoSolicitud().getNombre() != null) {
-                estadoSolicitudStr = solicitud.getEstadoSolicitud().getNombre().toLowerCase();
-            } else if (solicitud.getEstado() != null) {
-                estadoSolicitudStr = switch (solicitud.getEstado()) {
-                    case 0 -> "aprobada"; // MERGE-NOTE: Confirmar mapeo de int estado
-                    case 1 -> "pendiente";
-                    case 2 -> "rechazada";
-                    default -> "unknown";
-                };
-            }
+                if (finalSubareaIds != null && !finalSubareaIds.isEmpty()) {
+                    List<SubAreaConocimientoDto> subareasDelTema = temaService.listarSubAreasPorTema(tema.getId());
+                    if (subareasDelTema.isEmpty()) {
+                        return false;
+                    }
+                    boolean tieneSubareaPermitida = subareasDelTema.stream()
+                            .anyMatch(subarea -> finalSubareaIds.contains(subarea.getId()));
+                    if (!tieneSubareaPermitida) {
+                        return false;
+                    }
+                }
 
-            String registerTimeString = (solicitud.getFechaCreacion() != null) ?
-                    solicitud.getFechaCreacion().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME) : null;
-            String responseTimeString = (solicitud.getFechaResolucion() != null) ?
-                    solicitud.getFechaResolucion().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME) : null;
+                if (finalCiclo != null && solicitud.getFechaModificacion() != null) {
+                    LocalDate fechaModificacionSolicitud = solicitud.getFechaModificacion().toLocalDate();
+                    LocalDate fechaInicioCiclo = finalCiclo.getFechaInicio();
+                    LocalDate fechaFinCiclo = finalCiclo.getFechaFin();
+                    
+                    if (fechaModificacionSolicitud.isBefore(fechaInicioCiclo) || 
+                        fechaModificacionSolicitud.isAfter(fechaFinCiclo)) {
+                        return false;
+                    }
+                }
 
-            SolicitudCeseDto.TemaPrincipalDto temaPrincipalDto = null;
-            if (temaDeSolicitud != null) {
-                temaPrincipalDto = new SolicitudCeseDto.TemaPrincipalDto(
-                        temaDeSolicitud.getId(),
-                        temaDeSolicitud.getTitulo()
+                if (criterioBusquedaLower != null) {
+                    boolean matchCodigo = tema.getCodigo() != null && 
+                            tema.getCodigo().toLowerCase().contains(criterioBusquedaLower);
+                    boolean matchTitulo = tema.getTitulo() != null && 
+                            tema.getTitulo().toLowerCase().contains(criterioBusquedaLower);
+
+                    boolean matchAsesor = false;
+                    List<Integer> remitentes = solicitudRepository.findRemitenteIdBySolicitudId(solicitud.getId());
+                    if (!remitentes.isEmpty()) {
+                        Usuario asesor = usuarioRepository.findById(remitentes.get(0)).orElse(null);
+                        if (asesor != null) {
+                            String nombreCompleto = (asesor.getNombres() + " " + asesor.getPrimerApellido()).toLowerCase();
+                            matchAsesor = nombreCompleto.contains(criterioBusquedaLower);
+                        }
+                    }
+
+                    if (!matchCodigo && !matchTitulo && !matchAsesor) {
+                        return false;
+                    }
+                }
+
+                return true;
+            })
+            .collect(Collectors.toList());
+        
+        solicitudesFiltradas.sort(
+            Comparator.comparing(
+                Solicitud::getFechaModificacion,
+                Comparator.nullsLast(Comparator.reverseOrder())
+            )
+        );    
+
+        int totalElementosFiltrados = solicitudesFiltradas.size();
+        int totalPages = (totalElementosFiltrados == 0) ? 0 : (int) Math.ceil((double) totalElementosFiltrados / size);
+        
+        int inicio = page * size;
+        int fin = Math.min(inicio + size, totalElementosFiltrados);
+        
+        List<Solicitud> solicitudesPaginadas = (inicio < totalElementosFiltrados) 
+                ? solicitudesFiltradas.subList(inicio, fin) 
+                : Collections.emptyList();
+
+        List<SolicitudCeseDto.RequestTermination> requestList = solicitudesPaginadas.stream()
+            .map(solicitud -> {
+                List<Integer> remitentes = solicitudRepository.findRemitenteIdBySolicitudId(solicitud.getId());
+                Integer remitenteId = remitentes.isEmpty() ? null : remitentes.get(0);
+                Usuario asesorSolicitante = usuarioRepository.findById(remitenteId)
+                        .orElse(null);
+
+                SolicitudCeseDto.Assessor assessorDto = null;
+                if (asesorSolicitante != null) {
+                    Integer activeProjectsCount = usuarioXTemaRepository.countByUsuarioAndRol_NombreAndActivoTrue(asesorSolicitante, "Asesor");
+                    assessorDto = new SolicitudCeseDto.Assessor(
+                            asesorSolicitante.getId(),
+                            asesorSolicitante.getNombres(),
+                            asesorSolicitante.getPrimerApellido(),
+                            asesorSolicitante.getCorreoElectronico(),
+                            activeProjectsCount != null ? activeProjectsCount : 0,
+                            asesorSolicitante.getFotoPerfil()
+                    );
+                }
+
+                List<SolicitudCeseDto.Estudiante> studentsDto = new ArrayList<>();
+                Tema temaDeSolicitud = solicitud.getTema();
+                if (temaDeSolicitud != null) {
+                    Rol rolTesista = rolRepository.findByNombre("Tesista").orElse(null);
+                    if (rolTesista != null) {
+                        List<UsuarioXTema> estudiantesRelacion = usuarioXTemaRepository.findByTema_IdAndRol_IdAndActivoTrue(temaDeSolicitud.getId(), rolTesista.getId());
+                        studentsDto = estudiantesRelacion.stream()
+                                .filter(er -> er.getUsuario() != null)
+                                .map(er -> {
+                                    Usuario usuarioEstudiante = er.getUsuario();
+                                    return new SolicitudCeseDto.Estudiante(
+                                            usuarioEstudiante.getId(),
+                                            usuarioEstudiante.getNombres(),
+                                            usuarioEstudiante.getPrimerApellido(),
+                                            new SolicitudCeseDto.TemaAnidadoEnEstudiante(temaDeSolicitud.getTitulo())
+                                    );
+                                }).collect(Collectors.toList());
+                    }
+                }
+
+                String estadoSolicitudStr = "unknown";
+                if (solicitud.getEstadoSolicitud() != null && solicitud.getEstadoSolicitud().getNombre() != null) {
+                    estadoSolicitudStr = solicitud.getEstadoSolicitud().getNombre().toLowerCase();
+                } else if (solicitud.getEstado() != null) {
+                    estadoSolicitudStr = switch (solicitud.getEstado()) {
+                        case 0 -> "aprobada";
+                        case 1 -> "pendiente";
+                        case 2 -> "rechazada";
+                        default -> "unknown";
+                    };
+                }
+
+                String registerTimeString = (solicitud.getFechaCreacion() != null) ?
+                        solicitud.getFechaCreacion().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME) : null;
+                String responseTimeString = (solicitud.getFechaResolucion() != null) ?
+                        solicitud.getFechaResolucion().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME) : null;
+
+                SolicitudCeseDto.TemaPrincipalDto temaPrincipalDto = null;
+                if (temaDeSolicitud != null) {
+                    temaPrincipalDto = new SolicitudCeseDto.TemaPrincipalDto(
+                            temaDeSolicitud.getId(),
+                            temaDeSolicitud.getTitulo(),
+                            temaDeSolicitud.getCodigo()
+                    );
+                }
+
+                List<SolicitudCeseDto.SubAreaTematicaDto> subAreasTematicas = new ArrayList<>();
+                if (temaDeSolicitud != null) {
+                    List<SubAreaConocimientoDto> subareasDelTema = temaService.listarSubAreasPorTema(temaDeSolicitud.getId());
+                    
+                    if (!subareasDelTema.isEmpty()) {
+                        List<Integer> subareaIds = subareasDelTema.stream()
+                                .map(SubAreaConocimientoDto::getId)
+                                .collect(Collectors.toList());
+                        
+                        List<SubAreaConocimiento> subareasCompletas = subAreaConocimientoRepository.findAllById(subareaIds);
+                        
+                        for (SubAreaConocimiento subarea : subareasCompletas) {
+                            SolicitudCeseDto.AreaTematicaDto areaDto = null;
+                            
+                            if (subarea.getAreaConocimiento() != null) {
+                                AreaConocimiento area = subarea.getAreaConocimiento();
+                                areaDto = new SolicitudCeseDto.AreaTematicaDto(
+                                        area.getId(),
+                                        area.getNombre()
+                                );
+                            }
+                            
+                            subAreasTematicas.add(new SolicitudCeseDto.SubAreaTematicaDto(
+                                    subarea.getId(),
+                                    subarea.getNombre(),
+                                    areaDto
+                            ));
+                        }
+                    }
+                }
+
+                return new SolicitudCeseDto.RequestTermination(
+                        solicitud.getId(),
+                        registerTimeString,
+                        estadoSolicitudStr,
+                        solicitud.getDescripcion(),
+                        solicitud.getRespuesta(),
+                        responseTimeString,
+                        assessorDto,
+                        studentsDto,
+                        temaPrincipalDto,
+                        isCoordinator,
+                        subAreasTematicas
                 );
-            }
+            }).collect(Collectors.toList());
 
-            return new SolicitudCeseDto.RequestTermination(
-                    solicitud.getId(),
-                    registerTimeString,
-                    estadoSolicitudStr,
-                    solicitud.getDescripcion(),
-                    solicitud.getRespuesta(),
-                    responseTimeString,
-                    assessorDto,
-                    studentsDto,
-                    temaPrincipalDto,
-                    isCoordinator
-            );
-        }).collect(Collectors.toList());
-
-        return new SolicitudCeseDto(requestList, pageOfSolicitudes.getTotalPages());
+        return new SolicitudCeseDto(requestList, totalPages);
     }
 
     @Override

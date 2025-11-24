@@ -43,15 +43,18 @@ import {
 } from "../services/cambio-asesor-services";
 import { getIdByCorreo } from "../services/perfil-services";
 import { formatFecha } from "../utils/date-functions";
+import { TipoSolicitudAsesorDetalle } from "@/features/comite/dtos/SolicitudAsesorDetalle";
 
 interface SolicitudDetalleProps {
   rol: "asesor" | "coordinador" | "alumno" | "comite";
   idSolicitud: number | null;
+  tipoSolicitud: TipoSolicitudAsesorDetalle;
 }
 
 export default function SolicitudDetalle({
   rol,
   idSolicitud,
+  tipoSolicitud
 }: Readonly<SolicitudDetalleProps>) {
   const { user } = useAuth();
   const hasFetchedId = useRef(false);
@@ -144,21 +147,21 @@ export default function SolicitudDetalle({
   useEffect(() => {
     if (userId && solicitudData) {
       try {
-        if (rol !== "coordinador")
-          if (userId === solicitudData.coordinador.id) {
+        if (rol !== "coordinador") {
+          if (solicitudData.coordinador && userId === solicitudData.coordinador.id) {
             setRolSolicitud(solicitudData.coordinador.rolSolicitud);
             setAccionActual(solicitudData.coordinador.accionSolicitud);
-          } else if (userId === solicitudData.asesorNuevo.id) {
+          } else if (solicitudData.asesorNuevo && userId === solicitudData.asesorNuevo.id) {
             setRolSolicitud(solicitudData.asesorNuevo.rolSolicitud);
             setAccionActual(solicitudData.asesorNuevo.accionSolicitud);
-          } else if (userId === solicitudData.asesorActual.id) {
+          } else if (solicitudData.asesorActual && userId === solicitudData.asesorActual.id) {
             setRolSolicitud(solicitudData.asesorActual.rolSolicitud);
             setAccionActual(solicitudData.asesorActual.accionSolicitud);
           } else {
-            setRolSolicitud(null); // o "DESCONOCIDO" si prefieres
+            setRolSolicitud(null);
             setAccionActual("SIN_ACCION");
           }
-        else {
+        } else {
           setRolSolicitud("DESTINATARIO");
           setAccionActual("PENDIENTE_ACCION");
         }
@@ -169,9 +172,7 @@ export default function SolicitudDetalle({
         setLoadingActions(false);
       }
     }
-  }, [userId, solicitudData]);
-
-  console.log("Rol de solicitud:", rolSolicitud);
+  }, [userId, solicitudData, rol]);
 
   const fetchDataDetalle = async () => {
     setLoading(true);
@@ -184,9 +185,7 @@ export default function SolicitudDetalle({
     }
     try {
       const data = await getDetalleSolicitudCambioAsesor(idSolicitud);
-      console.log("Datos de la solicitud:", data);
       procesarParticipantesWorkflow(data);
-      console.log("Datos de la solicitud obtenidos:", data);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -194,12 +193,10 @@ export default function SolicitudDetalle({
     }
   };
 
-  console.log("desde la vista: ", rol);
 
   function procesarParticipantesWorkflow(
     solicitudData: DetalleSolicitudCambioAsesor | null,
   ) {
-    console.log("Segunda validación");
 
     if (!solicitudData) {
       console.warn("No hay datos de solicitud disponibles");
@@ -218,7 +215,9 @@ export default function SolicitudDetalle({
 
     console.log("Coordinador:", solicitudData);
 
-    if (solicitudData.estadoGlobal === "PENDIENTE" && !coordinador) {
+    if ((solicitudData.estadoGlobal === "PENDIENTE" || 
+    (tipoSolicitud === "CAMBIO_ASESOR" && solicitudData.estadoGlobal === "PENDIENTE_ACEPTACION_ASESOR")) 
+    && !coordinador) {
       coordinador = {
         id: null,
         nombres: "Pendiente de aprobación por coordinador",
@@ -237,7 +236,9 @@ export default function SolicitudDetalle({
       setSolicitudData((prev) =>
         solicitudData ? { ...solicitudData, coordinador: cordi } : prev,
       );
-    } else if (solicitudData.estadoGlobal === "RECHAZADA" && !coordinador) {
+    } else if ((solicitudData.estadoGlobal === "RECHAZADA" || 
+    (tipoSolicitud === "CAMBIO_ASESOR" && solicitudData.estadoGlobal === "RECHAZADA_POR_ASESOR")) 
+    && !coordinador) {
       coordinador = {
         id: null,
         nombres: "Sin accion",
@@ -266,6 +267,8 @@ export default function SolicitudDetalle({
     }
 
     switch (estado.toUpperCase()) {
+      case "PENDIENTE_ACEPTACION_ASESOR":
+        return "bg-purple-100 text-purple-800 hover:bg-purple-100";
       case "PENDIENTE":
       case "PENDIENTE_ACCION":
         return "bg-yellow-100 text-yellow-800 border-yellow-200";
@@ -277,6 +280,27 @@ export default function SolicitudDetalle({
         return "bg-red-100 text-red-800 border-red-200";
       default:
         return "bg-gray-100 text-gray-800 border-gray-200";
+    }
+  };
+
+  const getStatusText = (estado: string, rolSolicitud: string) => {
+    if (rolSolicitud === "REMITENTE") {
+      return "APROBADA";
+    }
+    switch (estado.toUpperCase()) {
+      case "PENDIENTE_ACEPTACION_ASESOR":
+        return "PENDIENTE (ASESOR)";
+      case "PENDIENTE":
+      case "PENDIENTE_ACCION":
+        return "PENDIENTE";
+      case "APROBADO":
+      case "APROBADA":
+        return "APROBADA";
+      case "RECHAZADO":
+      case "RECHAZADA":
+        return "RECHAZADA";
+      default:
+        return "";
     }
   };
 
@@ -305,6 +329,7 @@ export default function SolicitudDetalle({
         break;
       case "PENDIENTE":
       case "PENDIENTE_ACCION":
+      case "PENDIENTE_ACEPTACION_ASESOR":
         Icon = Clock;
         break;
       case "SIN_ACCION":
@@ -329,6 +354,8 @@ export default function SolicitudDetalle({
     }
 
     switch (estado.toUpperCase()) {
+      case "PENDIENTE_ACEPTACION_ASESOR":  // ⬅️ AGREGAR ESTO
+        return "Pendiente de aceptación del asesor";
       case "PENDIENTE_ACCION":
         return "Pendiente de aprobación";
       case "APROBADO":
@@ -415,8 +442,6 @@ export default function SolicitudDetalle({
         setError("No se ha podido identificar al usuario.");
         return;
       }
-
-      console.log(rolSolicitud);
 
       if (modalType === "aprobar") {
         if (rol === "asesor")
@@ -509,7 +534,7 @@ export default function SolicitudDetalle({
                     "DEFAULT",
                   )}
                 >
-                  {solicitudData?.estadoGlobal}
+                  {getStatusText(solicitudData?.estadoGlobal  ?? "SIN_ACCION", "DEFAULT")}
                 </Badge>
               </div>
               <p className="text-gray-600">{solicitudData?.solicitante.nombres}</p>
@@ -788,6 +813,7 @@ export default function SolicitudDetalle({
       <div className="flex flex-col gap-4 md:w-2/5">
         {/* Acciones Disponibles */}
         <AccionesDisponiblesSolicitud
+          tipoSolicitud={tipoSolicitud}
           rol={rolSolicitud}
           accionActual={accionActual}
           coordinador={solicitudData?.coordinador}

@@ -52,6 +52,7 @@ const statusBadgeConfigTable: Record<
 > = {
   pendiente: { text: "Pendiente", icon: Clock, className: "bg-yellow-100 text-yellow-800 border-yellow-300" },
   aceptada: { text: "Aprobada", icon: CheckCircle2, className: "bg-green-100 text-green-800 border-green-300" },
+  preaceptada: { text: "Aprobada", icon: CheckCircle2, className: "bg-green-100 text-green-800 border-green-300" },
   rechazada: { text: "Rechazada", icon: XCircle, className: "bg-red-100 text-red-800 border-red-300" },
   desconocido: { text: "Desconocido", icon: HelpCircle, className: "bg-gray-100 text-gray-700 border-gray-300" },
 };
@@ -90,7 +91,7 @@ const RequestHistoryTable: React.FC<ICessationRequestHistoryTableProps> = ({
     },
     {
       key: "requestDate",
-      header: "Solicitud",
+      header: "Fecha de envío",
       className: "min-w-[150px]",
       cell: (request: ICessationRequestDataTransformed) => {
         const relativeTime = getRelativeTime(request.registerTime);
@@ -107,22 +108,8 @@ const RequestHistoryTable: React.FC<ICessationRequestHistoryTableProps> = ({
       },
     },
     {
-      key: "status",
-      header: "Estado",
-      className: "text-center min-w-[120px]",
-      cell: (request: ICessationRequestDataTransformed) => {
-        const statusInfo = statusBadgeConfigTable[request.status.toLowerCase() as ICessationRequestStatusBackend] || statusBadgeConfigTable.desconocido;
-        return (
-          <Badge variant="outline" className={cn("font-medium", statusInfo.className)}>
-            <statusInfo.icon className="h-3.5 w-3.5 mr-1" />
-            {statusInfo.text}
-          </Badge>
-        );
-      },
-    },
-    {
       key: "decisionDate",
-      header: "Decisión",
+      header: "Fecha de Respuesta",
       className: "min-w-[150px]",
       cell: (request: ICessationRequestDataTransformed) => {
         if (!request.responseTime || !isValid(request.responseTime)) {
@@ -150,6 +137,20 @@ const RequestHistoryTable: React.FC<ICessationRequestHistoryTableProps> = ({
           {request.students?.length ?? 0}
         </Badge>
       ),
+    },
+    {
+      key: "status",
+      header: "Estado",
+      className: "text-center min-w-[120px]",
+      cell: (request: ICessationRequestDataTransformed) => {
+        const statusInfo = statusBadgeConfigTable[request.status.toLowerCase() as ICessationRequestStatusBackend] || statusBadgeConfigTable.desconocido;
+        return (
+          <Badge variant="outline" className={cn("font-medium", statusInfo.className)}>
+            <statusInfo.icon className="h-3.5 w-3.5 mr-1" />
+            {statusInfo.text}
+          </Badge>
+        );
+      },
     },
     {
       key: "actions",

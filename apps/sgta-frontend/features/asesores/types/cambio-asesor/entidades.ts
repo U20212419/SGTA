@@ -1,6 +1,6 @@
 export interface SolicitudCambioAsesorResumen {
   solicitudId: number;
-  fechaEnvio: string | Date;
+  fechaEnvio: string;
   estadoGlobal: string;
   estadoAccion: string;
   temaId: number;
@@ -9,6 +9,8 @@ export interface SolicitudCambioAsesorResumen {
   correoSolicitante: string;
   nombreAsesorActual: string;
   nombreAsesorNuevo: string;
+  temaCodigo: string;
+  subareasTematicas: string[];
 }
 
 export interface UsuarioSolicitud {

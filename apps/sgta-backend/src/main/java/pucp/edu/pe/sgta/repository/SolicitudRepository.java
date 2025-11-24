@@ -44,12 +44,31 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Integer>, 
 
     Optional<Solicitud> findByTipoSolicitudNombreAndTemaIdAndActivoTrue(String string, Integer temaId);
 
-    @Query(value = "SELECT * FROM listar_resumen_solicitud_cambio_asesor_usuario(:idUsuario,cast(:roles as TEXT[]))", nativeQuery = true)
-    List<Object[]> listarResumenSolicitudCambioAsesorUsuario(@Param("idUsuario") Integer idUsuario,
-            @Param("roles") String roles);
+    @Query(value = "SELECT * FROM listar_resumen_solicitud_cambio_asesor_usuario_filtrado(:idUsuario,:criterioBusqueda,cast(:roles as TEXT[]),:estadoSolicitud,:cicloId,:areaConocimientoId,:subAreaConocimientoId,:limit,:offset)", nativeQuery = true)
+    List<Object[]> listarResumenSolicitudCambioAsesorUsuarioFiltrado(
+        @Param("idUsuario") Integer idUsuario,
+        @Param("criterioBusqueda") String criterioBusqueda,
+        @Param("roles") String roles,
+        @Param("estadoSolicitud") String estadoSolicitud,
+        @Param("cicloId") Integer cicloId,
+        @Param("areaConocimientoId") Integer areaConocimientoId,
+        @Param("subAreaConocimientoId") Integer subAreaConocimientoId,
+        @Param("limit") Integer limit,
+        @Param("offset") Integer offset
 
-    @Query(value = "SELECT * FROM listar_resumen_solicitud_cambio_asesor_coordinador(:idCognito)", nativeQuery = true)
-    List<Object[]> listarResumenSolicitudCambioAsesorCoordinador(@Param("idCognito") String idCognito);
+);
+
+    @Query(value = "SELECT * FROM listar_resumen_solicitud_cambio_asesor_coordinador_filtrado(:idCognito,:criterioBusqueda,:estadoSolicitud,:cicloId,:areaConocimientoId,:subAreaConocimientoId,:limit,:offset)", nativeQuery = true)
+    List<Object[]> listarResumenSolicitudCambioAsesorCoordinadorFiltrado(
+        @Param("idCognito") String idCognito,
+        @Param("criterioBusqueda") String criterioBusqueda,
+        @Param("estadoSolicitud") String estadoSolicitud,
+        @Param("cicloId") Integer cicloId,
+        @Param("areaConocimientoId") Integer areaConocimientoId,
+        @Param("subAreaConocimientoId") Integer subAreaConocimientoId,
+        @Param("limit") Integer limit,
+        @Param("offset") Integer offset
+);
 
 
     @Query(value = "SELECT * FROM obtener_detalle_solicitud_cambio_asesor(:idSolicitud)", nativeQuery = true)

@@ -8,6 +8,7 @@ import {
   TemaActual,
 } from "../types/cambio-asesor/entidades";
 import { Asesor } from "../types/perfil/entidades";
+import { PageResponse } from "@/features/configuracion/services/etapa-formativa-ciclo";
 
 export interface InformacionTesisResponse {
   temaActual: TemaActual;
@@ -43,16 +44,32 @@ export async function getDetalleSolicitudCambioAsesor(
 export async function getResumenesSolicitudCambioAsesor(
   idUsuario: number,
   rolSolicitud: string,
-): Promise<SolicitudCambioAsesorResumen[]> {
+  estadoSolicitud: string = "",
+  criterioBusqueda: string = "",
+  cicloId: number = 0,
+  areaConocimientoId: number = 0,
+  subAreaConocimientoId: number = 0,
+  page: number = 0,
+  size: number = 10
+): Promise<PageResponse<SolicitudCambioAsesorResumen>> {
   try {
-    console.log(idUsuario, rolSolicitud);
     const response = await axiosInstance.get(
       "/solicitudes/listarResumenSolicitudCambioAsesorUsuario",
       {
-        params: { idUsuario, rolSolicitud },
+        params: {
+          idUsuario,
+          rolSolicitud,
+          estadoSolicitud,
+          criterioBusqueda,
+          cicloId,
+          areaConocimientoId,
+          subAreaConocimientoId,
+          page,
+          size
+        },
       },
     );
-    return response.data as SolicitudCambioAsesorResumen[];
+    return response.data;
   } catch (error: unknown) {
     if (axios.isAxiosError(error)) {
       console.error(
@@ -66,14 +83,33 @@ export async function getResumenesSolicitudCambioAsesor(
   }
 }
 
-export async function getResumenesSolicitudCambioAsesorCoordinador(): Promise<
-  SolicitudCambioAsesorResumen[]
+export async function getResumenesSolicitudCambioAsesorCoordinador(
+  estadoSolicitud: string = "",
+  criterioBusqueda: string = "",
+  cicloId: number = 0,
+  areaConocimientoId: number = 0,
+  subAreaConocimientoId: number = 0,
+  page: number = 0,
+  size: number = 10
+): Promise<
+  PageResponse<SolicitudCambioAsesorResumen>
 > {
   try {
     const response = await axiosInstance.get(
       "/solicitudes/listarResumenSolicitudCambioAsesorCoordinador",
+      {
+        params: {
+          estadoSolicitud,
+          criterioBusqueda,
+          cicloId,
+          areaConocimientoId,
+          subAreaConocimientoId,
+          page,
+          size
+        },
+      },
     );
-    return response.data as SolicitudCambioAsesorResumen[];
+    return response.data;
   } catch (error: unknown) {
     if (axios.isAxiosError(error)) {
       console.error(
@@ -201,7 +237,6 @@ export async function aceptarSolicitudPorAsesor(
   comentario: string,
 ): Promise<SolicitudCambioAsesorResumen[]> {
   try {
-    console.log("estado enviado:", rol);
     const response = await axiosInstance.patch(
       "/solicitudes/aprobarSolicitudCambioAsesorAsesor",
       null,

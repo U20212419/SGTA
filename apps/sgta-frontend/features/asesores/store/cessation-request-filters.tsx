@@ -4,16 +4,47 @@ import {
   CessationRequestFrontendStatusFilter, // Tipo para el filtro de pestañas de la UI
 } from "@/features/asesores/types/cessation-request"; // Ajusta la ruta
 
-export const useCessationRequestSearchCriteriaStore = create<ICessationRequestSearchStore>((set) => ({
-  fullNameEmail: "",
-  status: "pending", // Pestaña "Pendientes" por defecto
-  page: 0,           // Página inicial 0 (primera página)
-  setFullNameEmail: (value: string) => set({ fullNameEmail: value }), // No resetea page aquí, setFullNameEmailPage lo hace
-  setPage: (value: number) => set({ page: value }),
-  setStatusTabFilter: (newStatus: CessationRequestFrontendStatusFilter) =>
-    set({ status: newStatus, page: 0, fullNameEmail: "" }), // Resetea page a 0 Y limpia búsqueda de texto al cambiar de tab
-  setFullNameEmailPage: (value: string) =>
-    set({ page: 0, fullNameEmail: value }), // Resetea page a 0 al buscar
-  clear: () =>
-    set({ page: 0, fullNameEmail: "", status: "pending" }),
+
+interface CessationRequestSearchCriteriaState {
+  criterioBusqueda: string;
+  page: number;
+  size: number;
+  status: CessationRequestFrontendStatusFilter;
+  areaConocimientoId: number;
+  subareaConocimientoId: number;
+  cicloId: number;
+  
+  setCriterioBusqueda: (value: string) => void;
+  setPage: (value: number) => void;
+  setSize: (value: number) => void;
+  setStatusTabFilter: (value: CessationRequestFrontendStatusFilter) => void;
+  setAreaConocimientoId: (value: number) => void;
+  setSubareaConocimientoId: (value: number) => void;
+  setCicloId: (value: number) => void;
+  resetFilters: () => void;
+}
+
+export const useCessationRequestSearchCriteriaStore = create<CessationRequestSearchCriteriaState>((set) => ({
+  criterioBusqueda: "",
+  page: 0,
+  size: 10,
+  status: "pending",
+  areaConocimientoId: 0,
+  subareaConocimientoId: 0,
+  cicloId: 0,
+
+  setCriterioBusqueda: (value) => set({ criterioBusqueda: value, page: 0 }),
+  setPage: (value) => set({ page: value }),
+  setSize: (value) => set({ size: value, page: 0 }),
+  setStatusTabFilter: (value) => set({ status: value, page: 0 }),
+  setAreaConocimientoId: (value) => set({ areaConocimientoId: value, subareaConocimientoId: 0, page: 0 }),
+  setSubareaConocimientoId: (value) => set({ subareaConocimientoId: value, page: 0 }),
+  setCicloId: (value) => set({ cicloId: value, page: 0 }),
+  resetFilters: () => set({
+    criterioBusqueda: "",
+    page: 0,
+    areaConocimientoId: 0,
+    subareaConocimientoId: 0,
+    cicloId: 0,
+  }),
 }));

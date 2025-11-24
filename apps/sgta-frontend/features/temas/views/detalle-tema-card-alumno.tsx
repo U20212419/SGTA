@@ -267,14 +267,14 @@ export function DetalleTemaAlumnoView() {
           >
             Historial
           </button>
-          <button
+          {/* <button
             className={`px-5 py-0.5 rounded-md text-sm font-normal transition ${
               tab === "exposiciones" ? "bg-white shadow text-black" : "text-black/80"
             }`}
             onClick={() => setTab("exposiciones")}
           >
             Información de exposiciones
-          </button>
+          </button> */}
         </div>
       </div>
 

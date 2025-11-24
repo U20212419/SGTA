@@ -5,10 +5,12 @@ import java.time.OffsetDateTime;
 public class MiSolicitudCeseItemDto {
     private Integer solicitudId;
     private String temaTitulo;
+    private String temaCodigo;
     private OffsetDateTime fechaSolicitud; // fecha_creacion de la solicitud
     private String estadoSolicitud;    // Nombre del estado (PENDIENTE, APROBADA, RECHAZADA)
     private String respuestaCoordinador; // solicitud.respuesta
     private OffsetDateTime fechaDecision;      // solicitud.fecha_resolucion
+    private String[] subareasConocimiento;
 
     // Constructor, Getters, Setters
     public MiSolicitudCeseItemDto(Integer solicitudId, String temaTitulo, OffsetDateTime fechaSolicitud, String estadoSolicitud, String respuestaCoordinador, OffsetDateTime fechaDecision) {
@@ -32,4 +34,8 @@ public class MiSolicitudCeseItemDto {
     public void setRespuestaCoordinador(String respuestaCoordinador) { this.respuestaCoordinador = respuestaCoordinador; }
     public OffsetDateTime getFechaDecision() { return fechaDecision; }
     public void setFechaDecision(OffsetDateTime fechaDecision) { this.fechaDecision = fechaDecision; }
+    public String getTemaCodigo() { return temaCodigo; }
+    public void setTemaCodigo(String temaCodigo) { this.temaCodigo = temaCodigo; }
+    public String[] getSubareasConocimiento() { return subareasConocimiento; }
+    public void setSubareasConocimiento(String[] subareasConocimiento) { this.subareasConocimiento = subareasConocimiento; }
 }
