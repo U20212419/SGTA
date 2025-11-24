@@ -302,7 +302,7 @@ function TablaSolicitudesCeseTema({
                 Título de Tema
               </TableHead>
               <TableHead className="font-semibold text-gray-900 w-[17%]">
-                Subáreas
+                Áreas
                 <InfoTooltip content="Lista de subáreas de conocimiento del tema y áreas de conocimiento asociadas a cada subárea" />
               </TableHead>
               <TableHead className="font-semibold text-gray-900 w-[12%]">
