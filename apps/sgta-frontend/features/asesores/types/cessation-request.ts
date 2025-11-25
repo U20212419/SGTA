@@ -38,7 +38,7 @@ export type ICessationRequestStatusBackend = "pendiente" | "aceptada" | "rechaza
 export interface ICessationRequestTemaSimpleBackend {
   id: number;
   name: string; // o titulo
-  codigo: string;
+  codigo?: string;
 }
 
 
@@ -86,8 +86,8 @@ export interface ICessationRequestDataFetched {
   assessor: ICessationRequestAsesorBackend | null;
   students: ICessationRequestEstudianteBackend[];
   tema: ICessationRequestTemaSimpleBackend;
-  coordinator: boolean;
-  subAreaTematica: ISubAreaTematicaBackend[] | null;
+  coordinator?: boolean;
+  subAreaTematica?: ISubAreaTematicaBackend[] | null;
 }
 
 export interface ITerminationConsultancyListResponseFetched {
