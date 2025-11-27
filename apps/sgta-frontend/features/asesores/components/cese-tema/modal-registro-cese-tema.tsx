@@ -83,7 +83,7 @@ const ModalConfirmacionRegistro: FC<ModalConfirmacionRegistroProps> = ({
           </div>
         )}
 
-        <DialogFooter className="sm:justify-center">
+        <DialogFooter className="sm:justify-end">
           {registroEstado === "idle" && (
             <>
               <Button variant="outline" onClick={() => onOpenChange(false)}>
