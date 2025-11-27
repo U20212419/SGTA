@@ -353,15 +353,11 @@ export function PropuestasTable({
                       <TableCell className="font-medium max-w-xs truncate" title={propuesta.titulo}>
                         {propuesta.titulo}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="max-w-xs truncate" title={Array.from(
+                          new Set(propuesta.subAreas.map((subArea) => subArea?.areaConocimiento?.nombre).filter(Boolean)),
+                        ).join(", ")}>
                         {Array.from(
-                          new Set(
-                            propuesta.subareas
-                              .map(
-                                (subArea) => subArea?.areaConocimiento?.nombre,
-                              )
-                              .filter(Boolean), // Filtra los valores null o undefined
-                          ),
+                          new Set(propuesta.subAreas.map((subArea) => subArea?.areaConocimiento?.nombre).filter(Boolean)),
                         ).join(", ")}
                       </TableCell>
                       <TableCell>
@@ -421,7 +417,6 @@ export function PropuestasTable({
                                 title="Ver detalles"
                               >
                                 <Eye className="h-4 w-4" />
-                                <span className="sr-only">Ver detalles</span>
                               </Button>
                             </DialogTrigger>
                             {selectedPropuesta &&

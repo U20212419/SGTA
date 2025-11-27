@@ -1046,6 +1046,7 @@ public class TemaServiceImpl implements TemaService {
 			dto.setId((Integer) fila[0]); // tema_id
 			dto.setTitulo((String) fila[1]); // titulo
 			dto.setCodigo((String)fila[18]); // código
+			dto.setObjetivosEspecificos((String) fila[19]);
 
 			// Subáreas
 			Integer[] subareaArray = (Integer[]) fila[3];
@@ -1318,6 +1319,8 @@ public class TemaServiceImpl implements TemaService {
 			dto.setFechaCreacion(fila[10] != null ? ((Instant) fila[10]).atOffset(ZoneOffset.UTC) : null);
 			dto.setFechaModificacion(fila[11] != null ? ((Instant) fila[11]).atOffset(ZoneOffset.UTC) : null);
 			dto.setCantPostulaciones((Integer) fila[12]);
+			dto.setCodigo((String)fila[13]); // código
+			dto.setObjetivosEspecificos((String) fila[14]);
 			lista.add(dto);
 		}
 

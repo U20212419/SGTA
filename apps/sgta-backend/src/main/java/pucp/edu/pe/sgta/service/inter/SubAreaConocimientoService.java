@@ -22,6 +22,8 @@ public interface SubAreaConocimientoService {
 
 	List<SubAreaConocimientoDto> getAllByArea(Integer idArea);
 
+	List<SubAreaConocimientoDto> getAllByAreas(int[] idsAreasArray);
+
 	List<InfoSubAreaConocimientoDto> listarInfoPorNombre(String nombre);
 
 	List<SubAreaConocimientoDto> listarPorCarreraDeUsuario(String usuarioId);

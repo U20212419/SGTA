@@ -285,10 +285,13 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
                   <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
                     {p.codigo}
                   </TableCell>
-                  <TableCell className="font-medium max-w-xs truncate">
+                  <TableCell className="font-medium max-w-xs truncate" title={p.titulo}>
                     {p.titulo}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="font-medium max-w-xs truncate" 
+                    title = {Array.isArray(p.subareas) && p.subareas.length > 0
+                      ? p.subareas.map(sa => sa.nombre).join(", ")
+                      : "—"}>
                     {Array.isArray(p.subareas) && p.subareas.length > 0
                       ? p.subareas.map(sa => sa.nombre).join(", ")
                       : "—"}
@@ -401,7 +404,7 @@ export function PropuestasTable({ filter }: PropuestasTableProps) {
                 <Label>Título</Label>
                 <p>{selectedPropuesta.titulo}</p>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4">
                 <div className="space-y-1">
                   <Label>Área</Label>
                   <p>{Array.isArray(selectedPropuesta.subareas) && selectedPropuesta.subareas.length > 0

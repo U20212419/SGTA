@@ -191,6 +191,27 @@ public class SubAreaConocimientoServiceImpl implements SubAreaConocimientoServic
 	}
 
 	@Override
+	public List<SubAreaConocimientoDto> getAllByAreas(int[] idsAreasArray) {
+		List<SubAreaConocimientoDto> dtos = new ArrayList<>();
+		
+		for (int idArea : idsAreasArray) {
+			List<SubAreaConocimiento> subAreasConocimiento = subAreaConocimientoRepository
+					.findAllByAreaConocimientoIdAndActivoTrue(idArea);
+
+			// Obtenemos el área de conocimiento una sola vez
+			AreaConocimiento area = areaConocimientoRepository.findById(idArea)
+					.orElseThrow(() -> new EntityNotFoundException("Área de conocimiento no encontrada con id: " + idArea));
+			AreaConocimientoDto areaDto = AreaConocimientoMapper.toDto(area);
+
+			// Mapeamos cada subárea con el área de conocimiento
+			subAreasConocimiento.stream()
+					.map(subArea -> SubAreaConocimientoMapper.toDto(subArea, areaDto))
+					.forEach(dtos::add);
+		}
+		return dtos;
+	}
+
+	@Override
 	public List<InfoSubAreaConocimientoDto> listarInfoPorNombre(String nombre) {
 		return subAreaConocimientoRepository.findByNombreContainingIgnoreCaseAndActivoIsTrue(nombre)
 				.stream()

@@ -41,6 +41,12 @@ public class SgtaApplication {
 		System.setProperty("ZOOM_POST_ACCESS_TOKEN_URL", dotenv.get("ZOOM_POST_ACCESS_TOKEN_URL", ""));
 		System.setProperty("ZOOM_MEETING_CREATION_URL", dotenv.get("ZOOM_MEETING_CREATION_URL", ""));
 
+		System.setProperty("GMAIL_USERNAME", dotenv.get("GMAIL_USERNAME", ""));
+		System.setProperty("GMAIL_APP_PASSWORD", dotenv.get("GMAIL_APP_PASSWORD", ""));
+		System.setProperty("APP_URL", dotenv.get("APP_URL", ""));
+
+		System.setProperty("API_TOKEN_GOWINSTON", dotenv.get("API_TOKEN_GOWINSTON", ""));
+
 		System.setProperty("GOOGLE_CLIENT_ID", dotenv.get("GOOGLE_CLIENT_ID", ""));
 		System.setProperty("GOOGLE_CLIENT_SECRET", dotenv.get("GOOGLE_CLIENT_SECRET", ""));
 		System.setProperty("GOOGLE_PROJECT_ID", dotenv.get("GOOGLE_PROJECT_ID", ""));

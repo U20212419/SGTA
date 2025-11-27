@@ -24,6 +24,7 @@ import { Eye } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast, Toaster } from "sonner";
+import { Separator } from "../ui/separator";
 interface TemaDetailsDialogProps {
   tema: Tema;
   asesor?: Coasesor;
@@ -94,16 +95,22 @@ export const TemaDetailsDialog: React.FC<TemaDetailsDialogProps> = ({
           <TooltipContent>Ver detalle</TooltipContent>
         </Tooltip>
         {temaSeleccionado && (
-          <DialogContent className="overflow-y-auto max-w-3xl">
-            <DialogHeader>
+          <DialogContent
+            className="w-[90vw] max-w-3xl flex flex-col max-h-[80vh]"
+          >
+            {/* HEADER FIJO */}
+            <DialogHeader className="flex-shrink-0">
               <DialogTitle>Detalles del Tema</DialogTitle>
               <DialogDescription>
                 Información completa sobre el tema propuesto
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-4 pt-2">
-              {/* Crrera */}
+            <Separator />
+
+            {/* CONTENIDO SCROLL */}
+            <div className="overflow-y-auto pr-3 space-y-4">
+              {/* Carrera */}
               <div>
                 <p className="text-sm font-medium">Carrera</p>
                 <p className="bg-muted p-2 rounded-md">
@@ -111,29 +118,29 @@ export const TemaDetailsDialog: React.FC<TemaDetailsDialogProps> = ({
                 </p>
               </div>
 
-              {/* Title */}
+              {/* Título */}
               <div>
                 <p className="text-sm font-medium">Título</p>
                 <p className="bg-muted p-2 rounded-md">{tema.titulo}</p>
               </div>
 
-              {/* Area */}
+              {/* Área */}
               <div>
-                <p className="text-sm font-medium">Área</p>
-                <p className="bg-muted p-2 rounded-md">{tema.area[0].nombre}</p>
+                <p className="text-sm font-medium">Área(s)</p>
+                <p className="bg-muted p-2 rounded-md">{Array.from(
+                  new Set(tema.area.map((area) => area?.nombre).filter(Boolean)),
+                ).join(", ")}</p>
               </div>
 
               {/* Subáreas */}
               <div>
                 <p className="text-sm font-medium">Subáreas</p>
                 <p className="bg-muted p-2 rounded-md">
-                  {tema.subareas
-                    .map((subareas) => `${subareas.nombre}`)
-                    .join("- ")}
+                  {tema.subareas.map((s) => s.nombre).join(" - ")}
                 </p>
               </div>
 
-              {/* Description */}
+              {/* Descripción */}
               <div>
                 <p className="text-sm font-medium">Descripción</p>
                 <p className="bg-muted p-2 rounded-md whitespace-pre-line">
@@ -141,11 +148,14 @@ export const TemaDetailsDialog: React.FC<TemaDetailsDialogProps> = ({
                 </p>
               </div>
 
-              {/* Asesor */}
+              {/* Asesor + Estado */}
               <div className="grid grid-cols-2 gap-4">
+                {/* Asesor */}
                 <div>
                   <p className="text-sm font-medium">Asesor</p>
-                  <p className="bg-muted p-2 rounded-md">{`${asesor?.nombres} ${asesor?.primerApellido}`}</p>
+                  <p className="bg-muted p-2 rounded-md">
+                    {`${asesor?.nombres} ${asesor?.primerApellido}`}
+                  </p>
                 </div>
 
                 {/* Estado */}
@@ -164,8 +174,8 @@ export const TemaDetailsDialog: React.FC<TemaDetailsDialogProps> = ({
                 <p className="text-sm font-medium">Coasesores</p>
                 {coasesores.length !== 0 ? (
                   <div className="bg-muted p-2 rounded-md">
-                    {coasesores.split(" - ").map((coasesor, index) => (
-                      <div key={index}>{coasesor}</div> // Cada coasesor en su propio <div>
+                    {coasesores.split(" - ").map((c, i) => (
+                      <div key={i}>{c}</div>
                     ))}
                   </div>
                 ) : (
@@ -175,37 +185,36 @@ export const TemaDetailsDialog: React.FC<TemaDetailsDialogProps> = ({
                 )}
               </div>
 
-              {/* Students */}
+              {/* Estudiantes */}
               <div>
                 <p className="text-sm font-medium">Estudiantes</p>
                 {tema.tesistas && tema.tesistas.length > 0 ? (
                   <div className="space-y-2">
-                    {tema.tesistas.map((tesista) => (
+                    {tema.tesistas.map((t) => (
                       <div
-                        key={tesista.id}
+                        key={t.id}
                         className="flex items-center justify-between bg-muted p-2 rounded-md"
                       >
                         <div>
                           <p className="font-medium">
-                            {tesista.nombres} {tesista.primerApellido}{" "}
-                            {tesista.segundoApellido}
+                            {t.nombres} {t.primerApellido} {t.segundoApellido}
                           </p>
                           <p className="text-xs text-gray-400">
-                            {tesista.codigoPucp}
+                            {t.codigoPucp}
                           </p>
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="bg-muted p-2 rounded-md text-gray-400 space-y-2">
+                  <p className="bg-muted p-2 rounded-md text-gray-400">
                     Sin estudiantes asignados
                   </p>
                 )}
               </div>
 
-              {/* Objetivos generales*/}
-              {tema.objetivos && tema.objetivos.trim() !== "" && (
+              {/* Objetivos generales */}
+              {tema.objetivos?.trim() !== "" && (
                 <div>
                   <p className="text-sm font-medium">Objetivos Generales</p>
                   <p className="bg-muted p-2 rounded-md whitespace-pre-line">
@@ -214,8 +223,8 @@ export const TemaDetailsDialog: React.FC<TemaDetailsDialogProps> = ({
                 </div>
               )}
 
-              {/* Objetivos especificos*/}
-              {tema.objetivosEspecificos && tema.objetivosEspecificos.trim() !== "" && (
+              {/* Objetivos específicos */}
+              {tema.objetivosEspecificos?.trim() !== "" && (
                 <div>
                   <p className="text-sm font-medium">Objetivos Específicos</p>
                   <p className="bg-muted p-2 rounded-md whitespace-pre-line">
@@ -245,22 +254,16 @@ export const TemaDetailsDialog: React.FC<TemaDetailsDialogProps> = ({
               )}
             </div>
 
-            {/* Actions */}
-            <DialogFooter className="pt-4 flex justify-between">
-              {/* More Info Button */}
-              <Button
-                variant="outline"
-                onClick={() => {
-                  handleVerInformacion(tema);
-                }}
-              >
+            {/* FOOTER FIJO */}
+            <DialogFooter className="flex-shrink-0 border-t bg-background/95 px-4 pt-3">
+              <Button variant="outline" onClick={() => handleVerInformacion(tema)}>
                 Más información
               </Button>
-              {/* Close Button */}
+
               <DialogClose asChild>
                 <Button variant="outline">Cerrar</Button>
               </DialogClose>
-              {/* Inscribir Button */}
+
               {tema.estadoTemaNombre === EstadoTemaNombre.PREINSCRITO && (
                 <Button
                   variant="default"
@@ -269,7 +272,7 @@ export const TemaDetailsDialog: React.FC<TemaDetailsDialogProps> = ({
                 >
                   Inscribir Tema
                 </Button>
-              )}{" "}
+              )}
             </DialogFooter>
           </DialogContent>
         )}

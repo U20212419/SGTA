@@ -48,6 +48,15 @@ public class SubAreaConocimientoController {
         return subAreaConocimientoService.getAllByArea(idArea);
     }
 
+    @GetMapping("/listMultiple/{idsAreas}")
+    public List<SubAreaConocimientoDto> listSubAreaConocimientoByArea(@PathVariable String idsAreas) {
+        int[] idsAreasArray =  java.util.Arrays.stream(idsAreas.split(","))
+                .map(String::trim)
+                .mapToInt(Integer::parseInt)
+                .toArray();
+        return subAreaConocimientoService.getAllByAreas(idsAreasArray);
+    }
+
     @GetMapping("/findById") // finds a topic by id
     public SubAreaConocimientoDto findById(@RequestParam(name = "idSubArea") Integer idSubArea) {
         return subAreaConocimientoService.findById(idSubArea);
