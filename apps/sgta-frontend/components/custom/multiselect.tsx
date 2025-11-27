@@ -9,12 +9,24 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useMemo } from "react";
 
+interface Item {
+  id: string | number;
+  label: string;
+}
+
+interface MultiSelectProps {
+  items: Item[];
+  value: (string | number)[];
+  onChange: (selected: (string | number)[]) => void;
+  placeholder?: string;
+}
+
 export default function MultiSelect({
   items = [],
   value = [],
   onChange,
   placeholder = "Seleccionar",
-}) {
+}: MultiSelectProps) {
   // Obtener labels de los seleccionados
   const selectedLabels = useMemo(() => {
     return items
@@ -22,7 +34,7 @@ export default function MultiSelect({
       .map((item) => item.label);
   }, [items, value]);
 
-  const toggleItem = (id) => {
+  const toggleItem = (id: string | number) => {
     const exists = value.includes(id);
     const newValue = exists
       ? value.filter((v) => v !== id)
