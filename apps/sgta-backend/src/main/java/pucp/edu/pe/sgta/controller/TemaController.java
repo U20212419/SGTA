@@ -101,7 +101,8 @@ public class TemaController {
 		try {
 			String idUsuarioCreador = jwtService.extractSubFromRequest(request);
 			Integer temaId = temaService.createTemaPropuesta(dto, idUsuarioCreador, tipoPropuesta);
-			
+
+
 			// ⭐ REGISTRAR EN AUDITORÍA
 			try {
 				auditoriaService.registrarAccion(
@@ -116,10 +117,20 @@ public class TemaController {
 					null,
 					"Tipo propuesta: " + tipoPropuesta
 				);
+				
 			} catch (Exception auditError) {
 				// No propagar el error - la auditoría es secundaria
 			}
-			
+
+			if (temaId != null && temaId != 0){
+				try {
+					dto.setId(temaId);
+					similarityService.addTemaToFaissIndex(dto);
+				} catch (Exception auditError) {
+					// No propagar el error - la auditoría es secundaria
+				}
+			}
+
 			return temaId;
 		} catch (RuntimeException e) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
@@ -145,7 +156,16 @@ public class TemaController {
 			HttpServletRequest request
 	) {
 		String idUsuarioCreador = jwtService.extractSubFromRequest(request);
-		return temaService.createInscripcionTemaV2(dto, idUsuarioCreador, false);
+		Integer temaId = temaService.createInscripcionTemaV2(dto, idUsuarioCreador, false);
+		if (temaId != null && temaId != 0){
+			try {
+				dto.setId(temaId);
+				similarityService.addTemaToFaissIndex(dto);
+			} catch (Exception auditError) {
+				// No propagar el error - la auditoría es secundaria
+			}
+		}
+		return temaId;
 	}
 
 	@PutMapping("/update") // updates a topic
@@ -408,7 +428,16 @@ public class TemaController {
 	public Integer crearTemaLibre(@Valid @RequestBody TemaDto dto, HttpServletRequest request) {
 		try {
 			String asesorId = jwtService.extractSubFromRequest(request);
-			return temaService.crearTemaLibre(dto, asesorId);
+			Integer temaId = temaService.crearTemaLibre(dto, asesorId);
+			if (temaId != null && temaId != 0){
+				try {
+					dto.setId(temaId);
+					similarityService.addTemaToFaissIndex(dto);
+				} catch (Exception auditError) {
+					// No propagar el error - la auditoría es secundaria
+				}
+			}
+			return temaId;
 		} catch (RuntimeException e) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, e.getMessage());
 		}
