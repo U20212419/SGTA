@@ -49,7 +49,7 @@ export function DetalleTema({ tema }: DetalleTemaProps) {
   console.log(tema);
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <div className="md:col-span-3 flex flex-col gap-6">
+      <div className="md:col-span-3 flex flex-col gap-2">
         <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
           <h1 className="text-2xl font-bold mb-2 text-gray-900">
             {tema?.titulo}
@@ -95,7 +95,10 @@ export function DetalleTema({ tema }: DetalleTemaProps) {
               Area del proyecto
             </div>
             <div className="text-gray-700 text-sm">
-              {tema?.subareas[0]?.areaConocimiento?.nombre || "No especificado"}
+              {Array.from(
+                new Set(tema?.subareas.map((area) => area?.areaConocimiento?.nombre).filter(Boolean)),
+              ).join(", ")}
+              {/*tema?.subareas[0]?.areaConocimiento?.nombre || "No especificado"*/}
             </div>
           </div>
           <div className="mb-4">

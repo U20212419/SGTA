@@ -107,12 +107,12 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
   const [checkingSimilitud, setCheckingSimilitud] = useState(false);
 
   const [areasGenerales, setAreasGenerales] = useState<{ id: number; nombre: string }[]>([]);
-  const [areas, setAreas] = useState<{ id: number; nombre: string }[]>([]);
+  const [subareas, setSubareas] = useState<{ id: number; nombre: string }[]>([]);
   const [asesores, setAsesores] = useState<{ id: string; nombre: string }[]>([]);
   const [formData, setFormData] = useState<FormData>({
     titulo: "",
     descripcion: "",
-    areaGeneral: 0, 
+    areaGeneral: 0,
     area: 0,
     etapaProyecto: "", // <--- CAMBIO: Estado inicial para el nuevo campo
     objetivos: "",
@@ -127,6 +127,9 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
   const [subareaSearch, setSubareaSearch] = useState(""); 
   const [subareasSeleccionadas, setSubareasSeleccionadas] = useState<{ id: number, nombre: string }[]>([]);
   const [subareaSeleccionada, setSubareaSeleccionada] = useState<string>("");
+  const [areaSearch, setAreaSearch] = useState(""); 
+  const [areaSeleccionada, setAreaSeleccionada] = useState<string>("");
+  const [areasSeleccionadas, setAreasSeleccionadas] = useState<{ id: number, nombre: string }[]>([]);
 
   const formNewTopicProposal = {
     es: {
@@ -197,32 +200,32 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
   useEffect(() => {
     async function fetchAreas() {
       try {
-        if (!formData.areaGeneral) {
-          setAreas([]);
+        if (!areasSeleccionadas.length) {
+          setSubareas([]);
           return;
         }
         const res = await axiosInstance.get(
-          `/subAreaConocimiento/list/${formData.areaGeneral}`
+          `/subAreaConocimiento/listMultiple/${areasSeleccionadas.map(a => a.id).join(",")}`
         );
         if (!res.data) throw new Error("Error loading subáreas");
         const data: Array<{ id: number; nombre: string }> = res.data;
         if (Array.isArray(data)) {
-          setAreas(data.map((a) => ({ id: a.id, nombre: a.nombre })));
+          setSubareas(data.map((a) => ({ id: a.id, nombre: a.nombre })));
         } else {
-          setAreas([]);
+          setSubareas([]);
           console.error("La respuesta de subáreas no es un array:", data);
         }
       } catch (err) {
-        setAreas([]);
+        setSubareas([]);
         console.error("Error cargando subáreas:", err);
       }
     }
-    if (formData.areaGeneral) {
+    if (areasSeleccionadas.length) {
       fetchAreas();
     } else {
-      setAreas([]);
+      setSubareas([]);
     }
-  }, [formData.areaGeneral]);
+  }, [areasSeleccionadas]);
 
   
   useEffect(() => {
@@ -362,7 +365,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
       e.objetivos = "Objetivos generales obligatorios y deben contener letras.";
     if (!/[a-zA-Z]/.test(formData.objetivosEspecificos))
       e.objetivosEspecificos = "Objetivos específicos obligatorios y deben contener letras.";
-    if (!formData.areaGeneral) e.areaGeneral = "Debe seleccionar un área de investigación.";
+    if (!areasSeleccionadas.length) e.areaGeneral = "Debe seleccionar un área de investigación.";
     if (!subareasSeleccionadas.length) e.area = "Debe seleccionar al menos una subárea de interés.";
     if (!formData.etapaProyecto) e.etapaProyecto = "Debe seleccionar una etapa del proyecto."; // <--- CAMBIO: Regla de validación
     if (formData.tipo === "directa" && !formData.asesor)
@@ -460,7 +463,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
           </div>
           
           {/* ÁREA DE INVESTIGACIÓN */}
-          <div>
+          {/*<div>
             <Label className="mb-2">{t("form.areaLabel")}</Label>
             <Select
               value={Boolean(formData.areaGeneral) ? String(formData.areaGeneral) : ""}
@@ -480,7 +483,106 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
             {errors.areaGeneral && (
               <p className="text-sm text-red-500">{errors.areaGeneral}</p>
             )}
+          </div>*/}
+          {/*<MultiSelect
+            items={areasGenerales.map((a) => ({ id: a.id, label: a.nombre }))}
+            value={areasSeleccionadas.map((a) => a.id)}
+            onChange={(newIds) => {
+              const nuevosObjetos = areasGenerales.filter((a) =>
+                newIds.includes(a.id)
+              );
+              setAreasSeleccionadas(nuevosObjetos);
+            }}
+            placeholder="Selecciona áreas"
+          />*/}
+
+          {/* ÁREAS DE INVESTIGACIÓN */}
+          <div>
+            <Label className="mb-2">{t("form.areaLabel")}</Label>
+
+            {/* Selector + botón agregar */}
+            <div className="flex gap-2 items-center">
+              <Select
+                value={areaSeleccionada}
+                onValueChange={setAreaSeleccionada}
+                disabled={areasGenerales.length === 0}
+              >
+                <SelectTrigger className="w-88">
+                  <SelectValue placeholder={t("form.areaPlaceholder")} />
+                </SelectTrigger>
+
+                <SelectContent side="bottom" align="start">
+                  
+                  {/* Buscador dentro del dropdown */}
+                  <div className="px-2 py-1">
+                    <Input
+                      placeholder="Buscar área..."
+                      value={areaSearch}
+                      onChange={(e) => setAreaSearch(e.target.value)}
+                      onKeyDown={(e) => e.stopPropagation()}
+                      className="w-full"
+                    />
+                  </div>
+
+                  {/* Ítems filtrados y removiendo los ya seleccionados */}
+                  {areasGenerales
+                    .filter(
+                      (a) =>
+                        a.nombre.toLowerCase().includes(areaSearch.toLowerCase()) &&
+                        !areasSeleccionadas.some((s) => s.id === a.id)
+                    )
+                    .map((a) => (
+                      <SelectItem key={a.id} value={String(a.id)}>
+                        {a.nombre}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+
+              {/* Botón agregar */}
+              <Button
+                type="button"
+                onClick={() => {
+                  const areaObj = areasGenerales.find((a) => String(a.id) === areaSeleccionada);
+                  if (areaObj && !areasSeleccionadas.some((s) => s.id === areaObj.id)) {
+                    setAreasSeleccionadas([...areasSeleccionadas, areaObj]);
+                    setAreaSeleccionada("");
+                  }
+                }}
+                disabled={!areaSeleccionada}
+              >
+                Agregar
+              </Button>
+            </div>
+
+            {/* Badges de áreas seleccionadas */}
+            <div className="flex flex-wrap gap-2 mt-2">
+              {areasSeleccionadas.map((area) => (
+                <span
+                  key={area.id}
+                  className="bg-blue-600 text-white rounded-full px-4 py-1 flex items-center"
+                >
+                  {area.nombre}
+                  <button
+                    type="button"
+                    className="ml-2"
+                    onClick={() => {
+                      setAreasSeleccionadas(
+                        areasSeleccionadas.filter((s) => s.id !== area.id)
+                      );
+                    }}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+
+            {errors.areaGeneral && (
+              <p className="text-sm text-red-500">{errors.areaGeneral}</p>
+            )}
           </div>
+
 
           {/* SUBÁREAS DE INVESTIGACIÓN */}
           <div>
@@ -489,7 +591,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
               <Select
                 value={subareaSeleccionada}
                 onValueChange={setSubareaSeleccionada}
-                disabled={!formData.areaGeneral || areas.length === 0}
+                disabled={!areasSeleccionadas.length || subareas.length === 0}
               >
                 <SelectTrigger className="w-88">
                   <SelectValue placeholder={t("form.subareaPlaceholder")} />
@@ -504,7 +606,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
                       className="w-full"
                     />
                   </div>
-                  {areas
+                  {subareas
                     .filter(
                       a =>
                         a.nombre.toLowerCase().includes(subareaSearch.toLowerCase()) &&
@@ -520,7 +622,7 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
               <Button
                 type="button"
                 onClick={() => {
-                  const areaObj = areas.find(a => String(a.id) === subareaSeleccionada);
+                  const areaObj = subareas.find(a => String(a.id) === subareaSeleccionada);
                   if (areaObj && !subareasSeleccionadas.some(s => s.id === areaObj.id)) {
                     setSubareasSeleccionadas([...subareasSeleccionadas, areaObj]);
                     setSubareaSeleccionada("");
@@ -563,10 +665,10 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
               value={formData.etapaProyecto}
               onValueChange={handleSelectStr("etapaProyecto")}
             >
-              <SelectTrigger id="etapa-proyecto" className={errors.etapaProyecto ? "border-red-500" : ""}>
+              <SelectTrigger id="etapa-proyecto" className={errors.etapaProyecto ? "border-red-500" : "w-88"}>
                 <SelectValue placeholder={t("form.etapaProyectoPlaceholder")} />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="w-88">
                 <SelectItem value="FORMULACION_DE_PROYECTO_DE_FIN_DE_CARRERA">
                   FORMULACIÓN DE PROYECTO DE FIN DE CARRERA
                 </SelectItem>

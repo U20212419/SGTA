@@ -181,7 +181,9 @@ export function TemaCard() {
             <div>
               <span className="font-medium text-black">Área:</span>{" "}
               {tesisData.area && tesisData.area.length > 0
-                ? tesisData.area[0].nombre
+                ? (Array.from(
+                new Set(tesisData?.area?.map((area) => area?.nombre).filter(Boolean)),
+              ).join(", "))
                 : "No especificada"}
             </div>
             <div>

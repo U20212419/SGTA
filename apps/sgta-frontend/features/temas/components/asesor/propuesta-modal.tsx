@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { CheckCircle, FileSearch2, Send, X } from "lucide-react";
 import { useState } from "react";
 import { buscarTemasSimilaresALaPropuesta } from "../../types/propuestas/data";
@@ -147,149 +148,154 @@ export function PropuestasModal({
     }
   };
 
-  console.log(`La data es :${data}`);
+  console.log("La data es :", data);
   return (
-    <DialogContent className="max-w-3xl">
-      <DialogHeader>
+    <DialogContent className="w-[90vw] max-w-3xl sm:max-w-3xl flex flex-col max-h-[80vh]">
+      {/* CABECERA FIJA */}
+      <DialogHeader className="flex-shrink-0">
         <DialogTitle>Detalles de la Propuesta</DialogTitle>
         <DialogDescription>
           Información completa sobre la propuesta de tesis
         </DialogDescription>
       </DialogHeader>
 
-      {data && !postularDialog && !aceptarDialog && !rechazarDialog && (
-        <div className="space-y-6 py-4">
-          <div className="space-y-1">
-            <Label>Título</Label>
-            <div className="p-3 bg-gray-50 rounded-md border">
-              <p className="font-medium">{data.titulo}</p>
-            </div>
-          </div>
+      <Separator />
 
-          <div className="space-y-1">
-            <Label>Área</Label>
-            <div className="p-3 bg-gray-50 rounded-md border">
-              <p>{data.subAreas[0].areaConocimiento.nombre}</p>
-            </div>
-          </div>
+      {/* CONTENIDO SCROLL */}
+      <div className="overflow-y-auto pr-4 space-y-6 pb-4">
+        {data && !postularDialog && !aceptarDialog && !rechazarDialog && (
+          <div className="space-y-6">
 
-          <div className="space-y-1">
-            <Label>Subárea(s)</Label>
-            <div className="p-3 bg-gray-50 rounded-md border">
-              <p>
-                {data.subAreas
-                  .map((subAreas) => `${subAreas.nombre}`) //Secambia subarea por subArea
-                  .join("- ")}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">
-              <Label>Estudiante(s)</Label>
+              <Label>Título</Label>
               <div className="p-3 bg-gray-50 rounded-md border">
-                <ul className="space-y-1">
-                  {data.estudiantes.map((estudiante, index) => (
-                    <li
-                      key={index}
-                      className="flex items-center justify-between"
-                    >
-                      <span>
-                        {`${estudiante.nombres} ${estudiante.primerApellido} 
-                        ${estudiante.segundoApellido}`}
-                      </span>
-                      <span className="text-sm text-muted-foreground">
-                        {estudiante.codigoPucp}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <p className="font-medium">{data.titulo}</p>
               </div>
             </div>
 
             <div className="space-y-1">
-              <Label>Fecha Límite</Label>
+              <Label>Área(s)</Label>
               <div className="p-3 bg-gray-50 rounded-md border">
-                {data.fechaLimite === null ? (
-                  <p className="text-gray-500"> No hay fecha límite </p>
-                ) : (
-                  <p>{new Date(data.fechaLimite).toLocaleDateString()}</p>
-                )}
+                <p>{Array.from(
+                          new Set(data.subAreas.map((subArea) => subArea?.areaConocimiento?.nombre).filter(Boolean)),
+                        ).join(", ")}</p>
+                {/*<p>{data.subAreas[0].areaConocimiento.nombre}</p>*/}
               </div>
             </div>
-          </div>
 
-          <div className="space-y-1">
-            <Label>Descripción</Label>
-            <div className="p-3 bg-gray-50 rounded-md border">
-              <p>{data.resumen}</p>
+            <div className="space-y-1">
+              <Label>Subárea(s)</Label>
+              <div className="p-3 bg-gray-50 rounded-md border">
+                <p>
+                  {data.subAreas
+                    .map((subAreas) => `${subAreas.nombre}`)
+                    .join(" - ")}
+                </p>
+              </div>
             </div>
-          </div>
 
-          <div className="space-y-1">
-            <Label>Objetivos Generales</Label>
-            <div className="p-3 bg-gray-50 rounded-md border">
-              <p>{data.objetivos}</p>
-            </div>
-          </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label>Estudiante(s)</Label>
+                <div className="p-3 bg-gray-50 rounded-md border">
+                  <ul className="space-y-1">
+                    {data.estudiantes.map((estudiante, index) => (
+                      <li key={index} className="flex items-center justify-between">
+                        <span>
+                          {`${estudiante.nombres} ${estudiante.primerApellido} ${estudiante.segundoApellido}`}
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                          {estudiante.codigoPucp}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
 
-          <div className="space-y-1">
-            <Label>Objetivos Específicos</Label>
-            <div className="p-3 bg-gray-50 rounded-md border">
-              <p>{data.objetivosEspecificos}</p>
+              <div className="space-y-1">
+                <Label>Fecha Límite</Label>
+                <div className="p-3 bg-gray-50 rounded-md border">
+                  {data.fechaLimite === null ? (
+                    <p className="text-gray-500">No hay fecha límite</p>
+                  ) : (
+                    <p>{new Date(data.fechaLimite).toLocaleDateString()}</p>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div className="space-y-1">
-            <Label>Temas similares</Label>
-            <div className="flex items-center gap-2 mt-2">
-              <Button
-                variant="outline"
-                onClick={handleListarTemasSimilares}
-                disabled={loading}
-              >
-                <FileSearch2/>
-                {loading ? "Cargando..." : "Ver Temas Similares"}
-              </Button>
+            <div className="space-y-1">
+              <Label>Descripción</Label>
+              <div className="p-3 bg-gray-50 rounded-md border">
+                <p>{data.resumen}</p>
+              </div>
             </div>
-            <Dialog
-              open={openSimilarDialog}
-              onOpenChange={setOpenSimilarDialog}
-            >
-              <DialogContent className="max-w-xl p-0">
-                {temasSimilares.length === 0 ? (
-                  <div className="w-full max-w-xl mx-auto p-6 bg-white rounded-sm">
-                    <div className="flex items-center text-green-600 gap-2 font-semibold text-lg">
-                      <CheckCircle className="h-6 w-6 text-green-600" />
-                      <DialogTitle>No se han encontrado temas similares</DialogTitle>
+
+            <div className="space-y-1">
+              <Label>Objetivos Generales</Label>
+              <div className="p-3 bg-gray-50 rounded-md border">
+                <p>{data.objetivos}</p>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <Label>Objetivos Específicos</Label>
+              <div className="p-3 bg-gray-50 rounded-md border">
+                <p>{data.objetivosEspecificos}</p>
+              </div>
+            </div>
+
+            {/* Temas Similares */}
+            <div className="space-y-1">
+              <Label>Temas similares</Label>
+              <div className="flex items-center gap-2 mt-2">
+                <Button
+                  variant="outline"
+                  onClick={handleListarTemasSimilares}
+                  disabled={loading}
+                >
+                  <FileSearch2 />
+                  {loading ? "Cargando..." : "Ver Temas Similares"}
+                </Button>
+              </div>
+
+              <Dialog open={openSimilarDialog} onOpenChange={setOpenSimilarDialog}>
+                <DialogContent className="max-w-xl p-0">
+                  {temasSimilares.length === 0 ? (
+                    <div className="w-full max-w-xl mx-auto p-6 bg-white rounded-sm">
+                      <div className="flex items-center text-green-600 gap-2 font-semibold text-lg">
+                        <CheckCircle className="h-6 w-6 text-green-600" />
+                        <DialogTitle>No se han encontrado temas similares</DialogTitle>
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-1 mb-4">
+                        Hemos detectado que la propuesta no tiene similitudes con ningún proyecto.
+                      </p>
                     </div>
-                    <p className="text-sm text-muted-foreground mt-1 mb-4">
-                      Hemos detectado que la propuesta no tiene similitudes con
-                      ningún proyectos de fin de carrera existentes.
-                    </p>
-                  </div>
-                ) : (
-                  <TemasSimilaresModal temasSilimares={temasSimilares} />
-                )}
-              </DialogContent>
-            </Dialog>
+                  ) : (
+                    <TemasSimilaresModal temasSilimares={temasSimilares} />
+                  )}
+                </DialogContent>
+              </Dialog>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {data && (postularDialog || aceptarDialog) && (
-        <EnviarPropuestaCard data={data} setComentario={setComentario} />
-      )}
+        {data && (postularDialog || aceptarDialog) && (
+          <EnviarPropuestaCard data={data} setComentario={setComentario} />
+        )}
 
-      {data && rechazarDialog && (
-        <RechazarPropuestaCard
-          data={data}
-          setComentario={setComentario}
-          setTipoRechazo={setTipoRechazo}
-        />
-      )}
+        {data && rechazarDialog && (
+          <RechazarPropuestaCard
+            data={data}
+            setComentario={setComentario}
+            setTipoRechazo={setTipoRechazo}
+          />
+        )}
+      </div>
 
-      <DialogFooter className="mt-3">
+      {/* PIE FIJO */}
+      <DialogFooter className="flex-shrink-0 border-t bg-background/95 px-4 pt-3">
         {!postularDialog && !aceptarDialog && !rechazarDialog ? (
           <>
             <Button variant="outline" onClick={handleCancelar}>
@@ -297,10 +303,7 @@ export function PropuestasModal({
             </Button>
 
             {data && data.tipo === "general" && (
-              <Button
-                onClick={handlePostularClick}
-                className="bg-[#042354] hover:bg-[#006699]"
-              >
+              <Button onClick={handlePostularClick} className="bg-[#042354] hover:bg-[#006699]">
                 <Send className="mr h-4 w-4" />
                 Postular
               </Button>
@@ -316,6 +319,7 @@ export function PropuestasModal({
                   <X className="mr h-4 w-4" />
                   Rechazar
                 </Button>
+
                 <Button
                   onClick={handleAceptarClick}
                   className="bg-green-600 hover:bg-green-700"
@@ -331,10 +335,7 @@ export function PropuestasModal({
             <Button variant="outline" onClick={handleCancelar}>
               Cancelar
             </Button>
-            <Button
-              onClick={handleSubmitPostulacion}
-              className="bg-green-600 hover:bg-green-700"
-            >
+            <Button onClick={handleSubmitPostulacion} className="bg-green-600 hover:bg-green-700">
               Confirmar
             </Button>
           </>
@@ -343,10 +344,7 @@ export function PropuestasModal({
             <Button variant="outline" onClick={handleCancelar}>
               Cancelar
             </Button>
-            <Button
-              onClick={handleSubmitAceptacion}
-              className={"bg-green-600 hover:bg-green-700"}
-            >
+            <Button onClick={handleSubmitAceptacion} className="bg-green-600 hover:bg-green-700">
               Confirmar
             </Button>
           </>
@@ -355,10 +353,7 @@ export function PropuestasModal({
             <Button variant="outline" onClick={handleCancelar}>
               Cancelar
             </Button>
-            <Button
-              onClick={handleSubmitRechazo}
-              className={"bg-red-600 hover:bg-red-700"}
-            >
+            <Button onClick={handleSubmitRechazo} className="bg-red-600 hover:bg-red-700">
               Rechazar
             </Button>
           </>

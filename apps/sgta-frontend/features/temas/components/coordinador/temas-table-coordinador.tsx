@@ -159,10 +159,12 @@ const filtrados = useMemo(() => {
         <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
           {tema.codigo}
         </TableCell>
-        <TableCell className="font-medium min-w-[200px] max-w-[300px] truncate">
+        <TableCell className="font-medium min-w-[200px] max-w-[300px] truncate" title={tema.titulo}>
           {tema.titulo}
         </TableCell>
-        <TableCell className="min-w-[150px] max-w-[200px] truncate">{tema.subareas?.map(s => s.nombre).join(", ") || "-"}</TableCell>
+        <TableCell className="min-w-[150px] max-w-[200px] truncate" title={tema.subareas?.map(s => s.nombre).join(", ") || "-"}>
+          {tema.subareas?.map(s => s.nombre).join(", ") || "-"}
+        </TableCell>
         <TableCell className="min-w-[120px] max-w-[180px] truncate">{tema.coasesores?.[0]?.nombres || "-"}</TableCell>
         <TableCell className="min-w-[150px] max-w-[250px] truncate">
           {tema.tesistas && tema.tesistas.length > 0
@@ -225,8 +227,8 @@ const filtrados = useMemo(() => {
               </TableHead>
               <TableHead className="min-w-[200px] max-w-[300px]">Título</TableHead>
               <TableHead className="min-w-[150px] max-w-[200px] flex items-center">
-                Área
-                <InfoTooltip content="Área de conocimiento relacionada al tema"/>
+                Área(s)
+                <InfoTooltip content="Áreas de conocimiento relacionadas al tema"/>
               </TableHead>
               <TableHead className="min-w-[120px] max-w-[180px]">Asesor</TableHead>
               <TableHead className="min-w-[150px] max-w-[250px]">Estudiante(s)</TableHead>

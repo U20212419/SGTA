@@ -25,7 +25,7 @@ export function EnviarPropuestaCard({
   };
 
   return (
-    <div className="space-y-6 py-4">
+    <div className="space-y-6">
       <div className="space-y-2">
         <Label>Título de la propuesta</Label>
         <div className="p-3 bg-gray-50 rounded-md border">

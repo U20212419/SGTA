@@ -100,16 +100,23 @@ export function TemasTable({
   } else {
     tableBodyContent = temasData.map((tema) => (
       <TableRow key={tema.id}>
-        <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
+        <TableCell className="font-medium max-w-xs truncate">
           {tema.codigo}
         </TableCell>
         {/* Title */}
-        <TableCell className="font-medium max-w-xs truncate">
+        <TableCell className="font-medium max-w-[200px] truncate" title={tema.titulo}>
           {tema.titulo}
         </TableCell>
 
         {/* Area */}
-        <TableCell>{tema.area?.[0]?.nombre ?? "-"}</TableCell>
+        {/*<TableCell>{tema.area?.[0]?.nombre ?? "-"}</TableCell>*/}
+        <TableCell className="font-medium max-w-[200px] truncate" title = {Array.from(
+            new Set(tema.area.map((area) => area?.nombre).filter(Boolean)),
+          ).join(", ")}>
+          {Array.from(
+            new Set(tema.area.map((area) => area?.nombre).filter(Boolean)),
+          ).join(", ")}
+        </TableCell>
 
         {/* Asesor */}
         <TableCell>
@@ -270,8 +277,8 @@ export function TemasTable({
               <TableHead>Título</TableHead>
               <TableHead>
                 <div className="flex items-center gap-1">
-                  Área
-                  <InfoTooltip content="Área de conocimiento relacionada al tema" />
+                  Área(s)
+                  <InfoTooltip content="Áreas de conocimiento relacionadas al tema" />
                 </div>
               </TableHead>
               <TableHead>Coasesor(es)</TableHead>
