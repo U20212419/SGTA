@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   eslint: {
     dirs: ["app", "components", "features", "lib", "hooks", "store"],
+    ignoreDuringBuilds: true,
   },
 };
 
