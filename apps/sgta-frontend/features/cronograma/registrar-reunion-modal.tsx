@@ -161,7 +161,7 @@ export const RegistrarReunionModal: React.FC<RegistrarReunionModalProps> = ({
     try {
       // Solo enviar el asesorId como query param
       await axiosInstance.post(
-        `/api/reuniones/crearReunionConUsuarios?usuarioIds=${asesorId}`,
+        `/reuniones/crearReunionConUsuarios?usuarioIds=${asesorId}`,
         {
           ...formData,
         fechaHoraInicio: toOffsetDateTime(formData.fechaHoraInicio),
