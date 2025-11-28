@@ -1,21 +1,20 @@
 "use client";
 
-import type React from "react";
-import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import axiosInstance from "@/lib/axios/axios-instance";
+import type React from "react";
+import { useEffect, useState } from "react";
 
 export interface ReunionFormData {
   titulo: string;
@@ -79,7 +78,7 @@ export const RegistrarReunionModal: React.FC<RegistrarReunionModalProps> = ({
     const fetchAsesores = async () => {
       try {
         const response = await axiosInstance.get(
-          "/api/reuniones/getasesorxalumno",
+          "/reuniones/getasesorxalumno",
         );
         setAsesores(response.data);
         if (response.data.length > 0) setAsesorId(response.data[0].id);
