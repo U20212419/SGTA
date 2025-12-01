@@ -72,7 +72,7 @@ export default function PropuestasSimilaresCard({
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
                       <Badge variant="outline" className={`${getSimilarityColor(sim.similarityScore)} font-medium`}>
                         {getSimilarityIcon(sim.similarityScore)}
-                        Similitud: {sim.similarityScore}%
+                        Similitud: {sim.similarityScore.toFixed(2)}%
                       </Badge>
                       {sim.tema.codigo && (
                         <Badge variant="secondary" className="text-xs">
