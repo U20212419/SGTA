@@ -218,6 +218,7 @@ build/
 # Archivos de entorno
 .env
 .env.*
+!.env.example
 
 # CloudFront Private Keys
 private_key.pem
