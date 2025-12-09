@@ -81,6 +81,11 @@ const NuevoTemaDialog: React.FC<NuevoTemaDialogProps> = ({
   const [tipoRegistro, setTipoRegistro] = useState(TipoRegistro.NONE);
   const [coasesorSeleccionado, setCoasesorSeleccionado] =
     useState<Coasesor | null>(null);
+  // nota: ahora soportamos múltiples áreas
+  const [areaConocimientoSeleccionada, setAreaConocimientoSeleccionada] =
+    useState<AreaConocimiento | null>(null); // item temporal para agregar a selectedAreas
+  const [selectedAreas, setSelectedAreas] = useState<AreaConocimiento[]>([]); // áreas seleccionadas (múltiples)
+
   const [areaSeleccionada, setAreaSeleccionada] =
     useState<AreaDeInvestigacion | null>(null); // en realidad es la subarea
   const [carreraSeleccionada, setCarreraSeleccionada] =
@@ -107,8 +112,6 @@ const NuevoTemaDialog: React.FC<NuevoTemaDialogProps> = ({
   >([]);
 
   // Datos de temas libres
-  const [areaConocimientoSeleccionada, setAreaConocimientoSeleccionada] =
-    useState<AreaConocimiento | null>(null);
   const [subAreas, setSubAreas] = useState<Subareas[]>([]);
   const [loading, setLoading] = useState(false);
   const [temaSimilitud, setTemaSimilitud] = useState<TemaSimilitud[]>([]);
@@ -155,7 +158,7 @@ const NuevoTemaDialog: React.FC<NuevoTemaDialogProps> = ({
   useEffect(() => {
     validarCampos();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [temaData]);
+  }, [temaData, selectedAreas]);
 
   const handleChange = (field: keyof Tema, value: unknown) => {
     setTemaData((prev) => ({
@@ -164,17 +167,35 @@ const NuevoTemaDialog: React.FC<NuevoTemaDialogProps> = ({
     }));
   };
 
+  // Cuando cambian las áreas seleccionadas, cargamos las subáreas de todas ellas y unificamos
   useEffect(() => {
     const cargarSubAreas = async () => {
-      if (areaConocimientoSeleccionada?.id) {
-        const subAreas = await fetchSubareasPorAreaConocimiento(
-          areaConocimientoSeleccionada?.id,
-        );
-        setSubAreas(subAreas);
+      if (selectedAreas.length > 0) {
+        try {
+          const promises = selectedAreas.map((a) =>
+            fetchSubareasPorAreaConocimiento(a.id),
+          );
+          const resultados = await Promise.all(promises);
+          const merged = resultados.flat();
+          // Unificar por id
+          const unique: Subareas[] = merged.reduce<Subareas[]>(
+            (acc, cur) => {
+              if (!acc.some((s) => s.id === cur.id)) acc.push(cur);
+              return acc;
+            },
+            [],
+          );
+          setSubAreas(unique);
+        } catch (e) {
+          console.error("Error al cargar subáreas:", e);
+          setSubAreas([]);
+        }
+      } else {
+        setSubAreas([]);
       }
     };
     cargarSubAreas();
-  }, [areaConocimientoSeleccionada]);
+  }, [selectedAreas]);
 
   const handleAgregarCoasesor = () => {
     if (
@@ -208,6 +229,19 @@ const NuevoTemaDialog: React.FC<NuevoTemaDialogProps> = ({
       }));
 
       setAreaSeleccionada(null);
+    }
+  };
+
+  // Nuevo: agregar área (múltiples)
+  const handleAgregarArea = () => {
+    if (
+      areaConocimientoSeleccionada &&
+      !selectedAreas.some((a) => a.id === areaConocimientoSeleccionada.id)
+    ) {
+      setSelectedAreas((prev) => [...prev, areaConocimientoSeleccionada]);
+      setAreaConocimientoSeleccionada(null);
+      // al cambiar áreas, limpiamos subáreas seleccionadas ya que las subáreas pertenecen a las áreas
+      setTemaData((prev) => ({ ...prev, subareas: [] }));
     }
   };
 
@@ -245,6 +279,13 @@ const NuevoTemaDialog: React.FC<NuevoTemaDialogProps> = ({
     }));
   };
 
+  // Nuevo: eliminar área seleccionada
+  const handleEliminarArea = (id: number) => {
+    setSelectedAreas((prev) => prev.filter((a) => a.id !== id));
+    // Al eliminar un área, también limpiamos subáreas seleccionadas porque podrían pertenecer a esa área
+    setTemaData((prev) => ({ ...prev, subareas: [] }));
+  };
+
   const handleEliminarEstudiante = (id: number) => {
     setTemaData((prev) => ({
       ...prev,
@@ -273,6 +314,8 @@ const NuevoTemaDialog: React.FC<NuevoTemaDialogProps> = ({
 
       // Reinicia el formulario y cierra el modal
       setTemaData(temaVacio);
+      setSelectedAreas([]);
+      setAreaConocimientoSeleccionada(null);
       setIsNuevoTemaDialogOpen(false);
       onTemaGuardado();
     } catch (error) {
@@ -346,6 +389,7 @@ const NuevoTemaDialog: React.FC<NuevoTemaDialogProps> = ({
       // Reinicia el formulario y cierra el modal
       setTemaData(temaVacio);
       setAreaConocimientoSeleccionada(null);
+      setSelectedAreas([]);
       setCarreraSeleccionada(null);
       setIsNuevoTemaDialogOpen(false);
       onTemaGuardado();
@@ -360,6 +404,7 @@ const NuevoTemaDialog: React.FC<NuevoTemaDialogProps> = ({
   const handleCancelar = () => {
     setTemaData(temaVacio);
     setAreaConocimientoSeleccionada(null);
+    setSelectedAreas([]);
     setCarreraSeleccionada(null);
     setIsNuevoTemaDialogOpen(false);
   };
@@ -374,6 +419,12 @@ const NuevoTemaDialog: React.FC<NuevoTemaDialogProps> = ({
   const onSelectSubarea = (nombre: string) => {
     const selectedArea = subAreas.find((a) => a.nombre === nombre);
     setAreaSeleccionada(selectedArea || null);
+  };
+
+  // Nuevo: selección temporal de área para agregar a selectedAreas
+  const onSelectArea = (nombre: string) => {
+    const selected = areasFiltradas.find((a) => a.nombre === nombre);
+    setAreaConocimientoSeleccionada(selected || null);
   };
 
   const onEstudianteSeleccionado = (id: number) => {
@@ -417,11 +468,9 @@ const NuevoTemaDialog: React.FC<NuevoTemaDialogProps> = ({
     if (carreraSeleccionada === null || carreraSeleccionada === undefined) {
       nuevosErrores.carrera = "Debe seleccionar una carrera.";
     }
-    if (
-      areaConocimientoSeleccionada === null ||
-      areaConocimientoSeleccionada === undefined
-    ) {
-      nuevosErrores.area = "Debe seleccionar una área.";
+    // Ahora se valida que exista al menos una área seleccionada
+    if (!selectedAreas || selectedAreas.length === 0) {
+      nuevosErrores.area = "Debe seleccionar al menos una área.";
     }
     setErrores(nuevosErrores);
     return Object.keys(nuevosErrores).length === 0;
@@ -468,6 +517,7 @@ const NuevoTemaDialog: React.FC<NuevoTemaDialogProps> = ({
       // Reinicia el formulario y cierra el modal
       setTemaData(temaVacio);
       setAreaConocimientoSeleccionada(null);
+      setSelectedAreas([]);
       setCarreraSeleccionada(null);
       setIsNuevoTemaDialogOpen(false);
       onTemaGuardado();
@@ -503,6 +553,7 @@ const NuevoTemaDialog: React.FC<NuevoTemaDialogProps> = ({
                 setTipoRegistro(tipo as TipoRegistro);
                 setTemaData(temaVacio);
                 setAreaConocimientoSeleccionada(null);
+                setSelectedAreas([]);
               }}
             >
               <SelectTrigger className="w-full">
@@ -531,7 +582,8 @@ const NuevoTemaDialog: React.FC<NuevoTemaDialogProps> = ({
                     if (carreraSeleccionada) {
                       setCarreraSeleccionada(carreraSeleccionada);
                       setAreaConocimientoSeleccionada(null);
-                      temaData.subareas = [];
+                      setSelectedAreas([]);
+                      setTemaData((prev) => ({ ...prev, subareas: [] }));
                     }
                   }}
                 >
@@ -564,31 +616,19 @@ const NuevoTemaDialog: React.FC<NuevoTemaDialogProps> = ({
                 )}
               </div>
 
-              {/* Área de Investigación */}
+              {/* Áreas de Conocimiento - ahora permite múltiples selecciones */}
               <div className="space-y-2">
-                <Label>Áreas de Conocimiento</Label>
-                <Select
-                  onValueChange={(value) => {
-                    const areaSeleccionada = areasFiltradas.find(
-                      (area) => String(area.id) === value,
-                    );
-                    if (areaSeleccionada) {
-                      setAreaConocimientoSeleccionada(areaSeleccionada);
-                      temaData.subareas = [];
-                    }
-                  }}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Seleccione un área" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {areasFiltradas.map((area) => (
-                      <SelectItem key={area.id} value={String(area.id)}>
-                        {area.nombre}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ItemSelector
+                  label="Áreas de Conocimiento"
+                  itemsDisponibles={areasFiltradas}
+                  itemsSeleccionados={selectedAreas}
+                  itemKey="id"
+                  itemLabel="nombre"
+                  selectedItem={areaConocimientoSeleccionada}
+                  onSelectItem={onSelectArea}
+                  onAgregarItem={handleAgregarArea}
+                  onEliminarItem={handleEliminarArea}
+                />
                 {errores.area && (
                   <p className="text-red-500 text-xs mt-1">{errores.area}</p>
                 )}
