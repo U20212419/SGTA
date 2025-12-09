@@ -178,9 +178,8 @@ const ExposicionesProyectoPage = ({
       );
 
     // Filtro por periodo (añadir lógica según tus datos)
-
     const cicloFiltrado = ciclos.filter((c) => c.id == exposicion.ciclo_id)[0];
-    const periodoExposicion = `${cicloFiltrado.anio}-${cicloFiltrado.semestre}`;
+    const periodoExposicion = `${cicloFiltrado?.anio}-${cicloFiltrado?.semestre}`;
 
     const matchesPeriodo =
       periodoSeleccionado === "" || // Si no hay selección
