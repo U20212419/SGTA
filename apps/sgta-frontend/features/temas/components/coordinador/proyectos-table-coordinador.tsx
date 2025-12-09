@@ -19,6 +19,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { getBadgeClass, getTooltipText } from "@/features/temas/components/temas-utils";
 import { EliminarTema } from "@/features/temas/types/temas/data";
 import { joinUsers } from "@/lib/temas/lib";
 import { titleCase } from "@/lib/utils";
@@ -172,10 +173,11 @@ export function ProyectosTableCoordinador({
         {showEstado && (
           <TableCell>
             <Badge
-              variant="outline"
-              className="bg-green-100 text-green-800 hover:bg-green-100"
+              variant="outline" 
+              className={getBadgeClass(tema.estadoTemaNombre)}
+              title={getTooltipText(tema.estadoTemaNombre)}
             >
-              {titleCase((tema.estadoTemaNombre || "Registrado").replace(/_/g, " "))}
+              {titleCase((tema?.estadoTemaNombre ?? "").replace(/_/g, " "))}
             </Badge>
           </TableCell>
         )}
