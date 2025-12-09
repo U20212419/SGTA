@@ -506,8 +506,15 @@ export default function SolicitudDetalle({
     );
 
   return (
-    <div className="w-full max-w-[1100px] mx-auto flex flex-col md:flex-row gap-4">
-      <div className="flex flex-col gap-4 md:w-3/5">
+    
+    <div
+      className={`w-full mx-auto flex flex-col md:flex-row gap-4 ${
+        rol === "comite" || rol === "coordinador"
+        ? "max-w-[1100px]"
+        : "max-w-[700px]"
+      }`}
+    >
+      <div className="flex flex-col gap-4 md:w-full">
         <Card>
           <CardHeader>
             {/* Header con navegación */}
@@ -810,6 +817,7 @@ export default function SolicitudDetalle({
           </DialogContent>
         </Dialog>
       </div>
+      {(rol === "comite" || rol === "coordinador") &&
       <div className="flex flex-col gap-4 md:w-2/5">
         {/* Acciones Disponibles */}
         <AccionesDisponiblesSolicitud
@@ -824,6 +832,7 @@ export default function SolicitudDetalle({
           handleRechazar={handleRechazar}
           onEnviarRecordatorio={handleEnviarRecordatorio}
         />
+        
         <RevisionesComiteSolicitud
           solicitudId={idSolicitud!}
           revissions={revisions}
@@ -831,7 +840,9 @@ export default function SolicitudDetalle({
           canRegisterComment={solicitudData?.estadoGlobal.includes("PENDIENTE") ?? false}
           loadingRevissions={loadingRevissions}
         />
+ 
       </div>
+      }
     </div>
   );
 }

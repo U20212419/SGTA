@@ -99,6 +99,10 @@ interface Props {
   ) => Promise<void>;
 }
 
+type TranslationObject = {
+  [key: string]: string | TranslationObject;
+};
+
 export default function FormularioPropuesta({ loading, onSubmit }: Props) {
   const router = useRouter();
   const today = new Date().toISOString().split("T")[0];
@@ -160,17 +164,21 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
 
   const t = (key: string): string => {
     const keys = key.split(".");
-    let result: any = formNewTopicProposal.es;
+    let result: TranslationObject | string = formNewTopicProposal.es;
 
     for (const k of keys) {
-      result = result?.[k];
+      if (typeof result === "string") {
+        console.warn(`La clave "${key}" no se encontró.`);
+        return key;
+      }
+      result = result[k] as TranslationObject | string;
       if (result === undefined) {
         console.warn(`La clave "${key}" no se encontró.`);
         return key; 
       }
     }
 
-    return result;
+    return typeof result === "string" ? result : key;
   };
 
 
@@ -210,7 +218,10 @@ export default function FormularioPropuesta({ loading, onSubmit }: Props) {
         if (!res.data) throw new Error("Error loading subáreas");
         const data: Array<{ id: number; nombre: string }> = res.data;
         if (Array.isArray(data)) {
-          setSubareas(data.map((a) => ({ id: a.id, nombre: a.nombre })));
+          const subareasUnicas = Array.from(
+          new Map(data.map(item => [item.id, item])).values()
+        );
+        setSubareas(subareasUnicas);
         } else {
           setSubareas([]);
           console.error("La respuesta de subáreas no es un array:", data);

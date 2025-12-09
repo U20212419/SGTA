@@ -122,7 +122,27 @@ export const ModalAtencionSolicitud: React.FC<
         }
       }
 
-      toast.success(`Solicitud ${requestType.toLowerCase()} exitosamente.`);
+      switch(requestType){
+        case "observar tema":
+          toast.success("Tema observado exitosamente.");
+          break;
+        case "aprobar tema":
+          toast.success("Tema aprobado exitosamente."
+          );
+          break;
+        case "rechazar tema":
+            toast.success("Tema rechazado exitosamente.");
+            break;
+        case "aprobar solicitud":
+          toast.success("Solicitud aprobada exitosamente.");
+          break;
+        case "rechazar solicitud":
+          toast.success("Solicitud rechazada exitosamente.");
+          break;
+        default:
+          toast.success("Solicitud procesada exitosamente.");
+          break;
+      }
       setBlockForceActionOptions(true);
       setUpdateRequest(true);
     } catch (error) {

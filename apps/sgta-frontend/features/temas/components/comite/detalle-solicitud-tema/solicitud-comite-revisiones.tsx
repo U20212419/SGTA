@@ -6,6 +6,7 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { registrarComentarionComite } from "@/features/temas/types/solicitudes/data";
 import { RequestRevission } from "@/features/temas/types/solicitudes/entities";
+import { AvatarImage } from "@radix-ui/react-avatar";
 import { ChevronLeft, ChevronRight, MessageSquare, Plus } from "lucide-react";
 import React, { JSX, useEffect, useMemo, useState, useCallback } from "react";
 
@@ -25,8 +26,9 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, loa
   // Estados de filtros y paginación
   const [paginaActual, setPaginaActual] = useState<number>(1);
   const pageSize = 5;
+  const maxCharacterLength = 1500;
 
-  const caracteresRestantes = 1500 - nuevoComentario.length;
+  const caracteresRestantes = maxCharacterLength - nuevoComentario.length;
 
   // Memoizar cálculos de paginación
   const { totalPaginas, comentariosPaginados } = useMemo(() => {
@@ -62,7 +64,7 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, loa
   async function handleSubmitComentario() {
     const texto = nuevoComentario.trim();
     if (!texto) return;
-    if (texto.length > 1500) return;
+    if (texto.length > maxCharacterLength) return;
     await registrarComentarionComite(solicitudId, texto);
     
     // Después de agregar, aseguramos que la página muestre el comentario recién agregado
@@ -106,7 +108,7 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, loa
                       <DialogHeader>
                         <DialogTitle>Registrar Nueva Revisión</DialogTitle>
                         <DialogDescription>
-                          Agregue su comentario sobre esta solicitud (máximo 1500 caracteres)
+                          Agregue su comentario sobre esta solicitud (máximo {maxCharacterLength} caracteres)
                         </DialogDescription>
                       </DialogHeader>
 
@@ -120,11 +122,11 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, loa
                               setNuevoComentario(e.target.value)
                             }
                             className="min-h-[100px] max-h-[300px] w-full"
-                            maxLength={1500}
+                            maxLength={maxCharacterLength}
                           />
 
                           <div className="flex justify-end text-xs text-muted-foreground">
-                            <span>{nuevoComentario.length} / 1500</span>
+                            <span>{nuevoComentario.length} / {maxCharacterLength}</span>
                           </div>
                         </div>
                       </div>
@@ -162,27 +164,39 @@ export default function RevisionesComiteSolicitud({ solicitudId, revissions, loa
               comentariosPaginados.map((comentario) => (
                 <div
                   key={comentario.id}
-                  className="rounded-lg border bg-card p-4 space-y-3 [overflow-wrap:anywhere]"
+                  className="rounded-lg border bg-card p-4 space-y-3"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="[overflow-wrap:anywhere]">
-                        <p className="font-semibold text-sm">{comentario.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {new Date(comentario.registerDateTime).toLocaleString("es-ES", {
-                            hour12: false,
-                            day: "2-digit",
-                            month: "2-digit",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          }).replace(",", "")}
-                        </p>
-                      </div>
+                  <div className="flex items-start gap-3">
+                    {/* Avatar */}
+                    <Avatar className="h-10 w-10 flex-shrink-0">
+                      <AvatarImage
+                        src={comentario.photoUrl ?? undefined}
+                        alt={comentario.name}
+                      />
+                      <AvatarFallback className="text-lg">
+                        {comentario.name
+                          .split(" ")
+                          .map((n) => n[0])
+                          .join("")}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col min-w-0">
+                      <p className="font-semibold text-sm break-words">
+                        {comentario.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(comentario.registerDateTime).toLocaleString("es-ES", {
+                          hour12: false,
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        }).replace(",", "")}
+                      </p>
                     </div>
                   </div>
-
-                  <p className="text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+                  <p className="text-sm leading-relaxed text-muted-foreground break-words">
                     {comentario.comment}
                   </p>
                 </div>

@@ -2975,6 +2975,7 @@ BEGIN
                   AND uc.activo = TRUE
             )
         )
+        AND NOT (EXISTS (SELECT 1 FROM usuario_tema ustem where ustem.usuario_id = v_usuario_id and ustem.tema_id = t.tema_id))
 
     GROUP BY
         t.tema_id,
@@ -3067,16 +3068,19 @@ BEGIN
         RAISE EXCEPTION 'El tesista ya está postulado a este tema';
     END IF;
 
-    -- 5. Verificar si el tesista ya tiene un tema asignado (asignado = TRUE)
+    -- 5. Verificar si el tesista ya tiene un tema asignado (asignado = TRUE) y que el tema no se haya deshabilitado
     SELECT COUNT(*)
     INTO   v_existing_count
     FROM   usuario_tema ut
     JOIN   rol r
       ON   ut.rol_id = r.rol_id
+    JOIN   tema t
+      ON   t.tema_id = ut.tema_id
     WHERE  ut.usuario_id = v_usuario_id
       AND  r.nombre = 'Tesista'
       AND  ut.asignado = TRUE
-      AND  ut.activo   = TRUE;
+      AND  ut.activo   = TRUE
+      AND  t.activo    = TRUE;
 
     IF v_existing_count > 0 THEN
         RAISE EXCEPTION 'El tesista ya tiene un tema asignado';
@@ -7957,8 +7961,9 @@ BEGIN
 	-- Actualizar estado de asignado de usuario_tema para el tesista
     UPDATE usuario_tema
        SET asignado = FALSE,
-           fecha_modificacion = NOW()
-     WHERE tema_id = v_tema_id
+           fecha_modificacion = NOW(),
+           activo = FALSE
+    WHERE tema_id = v_tema_id
 	 	AND rol_id = v_rol_tesista_id;
 
     UPDATE solicitud

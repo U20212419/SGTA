@@ -126,8 +126,6 @@ const DetalleSolicitudPage: React.FC<ListaSolicitudesProps> = ({rolename, idSoli
     }
 
     return (
-    <>
-        <Toaster position="top-right" richColors />
         <form className="min-h-screen bg-gray-50 p-4 md:p-6">
             <div className="max-w-6xl mx-auto space-y-6 flex flex-col md:flex-row gap-6">
                 {/* Detalles del tema */}
@@ -157,8 +155,6 @@ const DetalleSolicitudPage: React.FC<ListaSolicitudesProps> = ({rolename, idSoli
                 </div>
             </div>
         </form>
-    
-    </>
     );
 };
 

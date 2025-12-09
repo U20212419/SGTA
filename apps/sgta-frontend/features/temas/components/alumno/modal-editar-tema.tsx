@@ -133,10 +133,6 @@ export function EditTemaModal({ open, onOpenChange, onTemaUpdated, tema, bloqueo
     fetchSubareas();
   }, [open, idToken, selectedAreaId]);
 
-  useEffect(() => {
-    setSelectedSubareas([]);
-  }, [selectedAreaId]);
-
   const fields = ["titulo", "resumen", "objetivos", "area"];
 
   const handleFieldEdit = (field: string) => {

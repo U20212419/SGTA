@@ -574,7 +574,7 @@ const NuevoTemaDialog: React.FC<NuevoTemaDialogProps> = ({
                     );
                     if (areaSeleccionada) {
                       setAreaConocimientoSeleccionada(areaSeleccionada);
-                      temaData.subareas = [];
+                      
                     }
                   }}
                 >

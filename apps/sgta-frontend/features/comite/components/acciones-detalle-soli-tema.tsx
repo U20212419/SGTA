@@ -25,15 +25,15 @@ interface AccionesDetalleSoliTemaProps {
 
 const tooltipsSolicitudTema: Record<AccionKeySolicitudTema, string> = {
   ["observar tema"]:
-    "Para observar el tema debe crear una solicitud de cambio de título o resumen.",
+    "Registra observaciones de cambio de título o resumen del tema.",
   ["aprobar tema"]:
-    "Aprueba el tema para que que sea registrado.",
+    "Aprueba la solicitud de inscripción del tema.",
   ["rechazar tema"]:
-    "Rechaza la solicitud",
+    "Rechaza la solicitud de inscripción del tema e indique el motivo de rechazo de la solicitud",
   ["aprobar solicitud"]:
-    "Aprueba la solicitud y el cambio en el tema será efectuado.",
+    "Aprueba la solicitud para que el cambio solicitado sea efectuado.",
   ["rechazar solicitud"]:
-    "Rechaza la solicitud e indica el motivo de rechazo de la solicitud.",
+    "Rechaza la solicitud e indique el motivo de rechazo de la solicitud.",
 };
 
 

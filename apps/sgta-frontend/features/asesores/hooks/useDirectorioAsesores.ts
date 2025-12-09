@@ -51,16 +51,23 @@ export function useDirectorioAsesores() {
           tesisJuradoCount?: number; // <-- NUEVO
           
         }>;
-        console.log("Profesores desde API:", data);
         const mapped: Profesor[] = data.map((dto) => {
-          const roles = (dto.rolesConcat || "")
+          let roles = (dto.rolesConcat || "")
             .toLowerCase()
             .split(",")
             .map((r: string) => r.trim())
-            .filter((r): r is "asesor" | "jurado" | "miembro de comité" | "responsable de comité" => r === "asesor" || r === "jurado" || r === "miembro de comité" || r === "responsable de comité");
+            .filter((r): r is "asesor" | "jurado" | "miembro de comité" | "responsable de comité" => 
+              r === "asesor" || r === "jurado" || r === "miembro de comité" || r === "responsable de comité"
+          );
+
+          if (roles.includes("responsable de comité") && !roles.includes("miembro de comité")) {
+            roles = roles.filter(r => r !== "responsable de comité");
+          }
+
           if (roles.includes("miembro de comité") && dto.usuario.esCoordinador && !roles.includes("responsable de comité")) {
             roles.push("responsable de comité");
           }
+          
           return {
             id: dto.usuario.id,
             nombres: dto.usuario.nombres,
@@ -69,12 +76,11 @@ export function useDirectorioAsesores() {
             correo: dto.usuario.correoElectronico,
             codigo: dto.usuario.codigoPucp,
             rolesAsignados: roles,
-            tesisAsesor: Number(dto.tesisAsesorCount ?? 0), // <-- NUEVO
-            tesisJurado: Number(dto.tesisJuradoCount ?? 0), // <-- NUEVO
+            tesisAsesor: Number(dto.tesisAsesorCount ?? 0),
+            tesisJurado: Number(dto.tesisJuradoCount ?? 0),
             estado: "activo"
           };
         });
-        
         setProfesores(mapped);
       } catch (error: unknown) {
         console.error("Error al obtener profesores:", error);
@@ -119,6 +125,10 @@ export function useDirectorioAsesores() {
         mensaje = await assignCommitteeMemberRole(id);
       }
       if (rolesActuales.includes("miembro de comité") && !nuevosRoles.includes("miembro de comité")) {
+        // Si se desactiva como miembro de comité, primero se desactivara el rol de responsable de comité si se le fue asignado
+        if (rolesActuales.includes("responsable de comité")) {
+          await removeCommitteeResponsibleRole(id);
+        }
         mensaje = await removeCommitteeMemberRole(id);
       }
 
@@ -129,7 +139,6 @@ export function useDirectorioAsesores() {
       if (rolesActuales.includes("responsable de comité") && !nuevosRoles.includes("responsable de comité")) {
         mensaje = await removeCommitteeResponsibleRole(id);
       }
-
 
       // Actualiza el estado local solo si todo salió bien
       setProfesores((prev) =>

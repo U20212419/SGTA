@@ -59,10 +59,12 @@ export interface DetalleSolicitudCeseTema {
 
 interface SolicitudCeseDetalleProps {
   idSolicitud: number;
+  rol: "asesor" | "coordinador" | "alumno" | "comite";
 }
 
 export default function SolicitudCeseDetalle({
-  idSolicitud,
+  rol,
+  idSolicitud
 }: Readonly<SolicitudCeseDetalleProps>) {
   const [solicitudData, setSolicitudData] =
     useState<DetalleSolicitudCeseTema | null>(null);
@@ -389,7 +391,7 @@ export default function SolicitudCeseDetalle({
   };
 
   // Condición para mostrar el panel lateral
-  const mostrarPanelLateral = solicitudData?.canReviewAsCommitteeMember;
+  const mostrarPanelLateral = solicitudData?.canReviewAsCommitteeMember && (rol === "comite" || rol === "coordinador");
 
   if (loading) {
     return (

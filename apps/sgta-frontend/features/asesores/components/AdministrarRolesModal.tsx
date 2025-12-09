@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Profesor } from "@/features/asesores/types";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Info } from "lucide-react";
 
 interface Props {
   profesor: Profesor | null;
@@ -24,7 +26,14 @@ export default function AdministrarRolesModal({ profesor, isOpen, onClose, onSav
   // Sincroniza el estado de los roles con el profesor seleccionado
   useEffect(() => {
     if (profesor) {
-      setRoles(profesor.rolesAsignados);
+      let rolesIniciales = [...profesor.rolesAsignados];
+      
+      // Si no tiene el rol de miembro de comité, se remmueve el rol de responsable de comité
+      if (!rolesIniciales.includes("miembro de comité") && rolesIniciales.includes("responsable de comité")) {
+        rolesIniciales = rolesIniciales.filter(r => r !== "responsable de comité");
+      }
+      
+      setRoles(rolesIniciales);
     }
   }, [profesor]);
 
@@ -37,9 +46,20 @@ export default function AdministrarRolesModal({ profesor, isOpen, onClose, onSav
   }, [isOpen]);
 
   const toggleRole = (rol: "asesor" | "jurado" | "miembro de comité" | "responsable de comité") => {
-    setRoles((prev) =>
-      prev.includes(rol) ? prev.filter((r) => r !== rol) : [...prev, rol]
-    );
+    if (rol === "miembro de comité") {
+      // Si se desactiva el rol de miembro de comité, también se desactivara el rol de responsable de comité
+      setRoles((prev) => {
+        if (prev.includes("miembro de comité")) {
+          return prev.filter((r) => r !== "miembro de comité" && r !== "responsable de comité");
+        } else {
+          return [...prev, "miembro de comité"];
+        }
+      });
+    } else {
+      setRoles((prev) =>
+        prev.includes(rol) ? prev.filter((r) => r !== rol) : [...prev, rol]
+      );
+    }
     // Limpia la alerta si el usuario realiza un cambio, dándole la oportunidad de corregir.
     setAlerta(null);
   };
@@ -68,6 +88,8 @@ export default function AdministrarRolesModal({ profesor, isOpen, onClose, onSav
     onSave(profesor.id, roles);
     onClose();
   };
+
+  const isResponsableDisabled = !roles.includes("miembro de comité");
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -119,19 +141,37 @@ export default function AdministrarRolesModal({ profesor, isOpen, onClose, onSav
               aria-label="Activar o desactivar rol de miembro de comité"
             />
           </div>
-          { (roles.includes("miembro de comité")) &&
           <div className="flex items-center justify-between rounded-lg border p-3">
-            <Label htmlFor="responsable de comité" className="font-medium">
+            <Label 
+              htmlFor="responsable-de-comite" 
+              className={`font-medium ${isResponsableDisabled ? "text-muted-foreground" : ""}`}
+            >
               Rol: Responsable de Comité
             </Label>
-            <Switch
-              id="responsable de comité"
-              checked={roles.includes("responsable de comité")}
-              onCheckedChange={() => toggleRole("responsable de comité")}
-              aria-label="Activar o desactivar rol de responsable de comité"
-            />
+            <div className="flex items-center gap-1">
+              {isResponsableDisabled && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div className="flex items-center">
+                        <Info className="w-4 h-4 text-muted-foreground cursor-help" />
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p className="max-w-xs">Primero debe seleccionar el rol de miembro de comité</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+              <Switch
+                id="responsable-de-comite"
+                checked={roles.includes("responsable de comité")}
+                onCheckedChange={() => toggleRole("responsable de comité")}
+                disabled={isResponsableDisabled}
+                aria-label="Activar o desactivar rol de responsable de comité"
+              />
+            </div>
           </div>
-          }
         </div>
 
         <DialogFooter>

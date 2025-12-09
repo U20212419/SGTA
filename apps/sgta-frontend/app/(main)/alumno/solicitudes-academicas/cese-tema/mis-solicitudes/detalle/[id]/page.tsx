@@ -9,7 +9,7 @@ const Page: React.FC = () => {
   if (id === null || isNaN(id)) {
     return <div>Error: ID de solicitud inválido.</div>;
   }
-  return <SolicitudCeseDetalle idSolicitud={id} />;
+  return <SolicitudCeseDetalle rol="alumno" idSolicitud={id} />;
 };
 
 export default Page;
