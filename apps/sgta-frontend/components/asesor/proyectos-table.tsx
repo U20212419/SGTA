@@ -16,7 +16,7 @@ import { Tipo } from "@/features/temas/types/inscripcion/enums";
 import { Tema } from "@/features/temas/types/temas/entidades";
 import { EstadoTemaNombre } from "@/features/temas/types/temas/enums";
 import { titleCase } from "@/lib/utils";
-import { FileText, MessageSquare, Trash2 } from "lucide-react";
+import { FileText, MessageSquare } from "lucide-react";
 
 import { Carrera } from "@/features/temas/types/inscripcion/entities";
 import { AreaConocimiento } from "@/features/temas/types/postulaciones/entidades";
@@ -25,7 +25,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { InfoTooltip } from "../custom/info-tooltip";
-import DeleteSolicitudTemaPopUp from "./delete-solicitud-tema-pop-up";
 import { TemaDetailsDialog } from "./tema-details-modal";
 
 interface PropuestasTableProps {
@@ -214,7 +213,7 @@ export function ProyectosTable({
             </Tooltip>
 
             {/* Solicitar eliminación */}
-            <DeleteSolicitudTemaPopUp
+            {/*<DeleteSolicitudTemaPopUp
               temaName={tema.titulo}
               onConfirmar={() => {solicitarEliminarTema(tema.id);}}
               trigger={
@@ -222,7 +221,7 @@ export function ProyectosTable({
                   <Trash2 className="h-4 w-4" />
                 </Button>
               }
-            />
+            />*/}
           </div>
         </TableCell>
       </TableRow>

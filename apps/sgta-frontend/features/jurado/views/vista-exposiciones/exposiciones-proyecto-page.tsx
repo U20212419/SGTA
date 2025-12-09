@@ -178,9 +178,8 @@ const ExposicionesProyectoPage = ({
       );
 
     // Filtro por periodo (añadir lógica según tus datos)
-
     const cicloFiltrado = ciclos.filter((c) => c.id == exposicion.ciclo_id)[0];
-    const periodoExposicion = `${cicloFiltrado.anio}-${cicloFiltrado.semestre}`;
+    const periodoExposicion = `${cicloFiltrado?.anio}-${cicloFiltrado?.semestre}`;
 
     const matchesPeriodo =
       periodoSeleccionado === "" || // Si no hay selección
@@ -216,27 +215,32 @@ const ExposicionesProyectoPage = ({
       </div>
 
       <FilterExposicionJurado control={control} onSearch={handleSearch} />
+      {isLoading ? (
+        <div className="text-center py-8 text-gray-500">Cargando exposiciones...</div>
+      ) : (
+      /* Opcionalmente, añade un mensaje cuando no hay resultados */
+      <div>
+        {filteredExposiciones.length === 0 && (
+          <div className="text-center py-8 text-gray-500">
+            No se encontraron exposiciones que coincidan con los criterios de
+            búsqueda.
+          </div>
+        )}
 
-      {/* Opcionalmente, añade un mensaje cuando no hay resultados */}
-      {filteredExposiciones.length === 0 && (
-        <div className="text-center py-8 text-gray-500">
-          No se encontraron exposiciones que coincidan con los criterios de
-          búsqueda.
+        <div className="space-y-4">
+          {filteredExposiciones.map((exposicion) => (
+            <ExposicionCard
+              id_jurado={token} // Reemplazar con el ID del jurado logueado
+              key={exposicion.id_exposicion}
+              exposicion={exposicion}
+              onClick={() => handleOpenModal(exposicion)}
+              onStatusChange={fetchExposiciones}
+            />
+          ))}
         </div>
-      )}
-
-      <div className="space-y-4">
-        {filteredExposiciones.map((exposicion) => (
-          <ExposicionCard
-            id_jurado={token} // Reemplazar con el ID del jurado logueado
-            key={exposicion.id_exposicion}
-            exposicion={exposicion}
-            onClick={() => handleOpenModal(exposicion)}
-            onStatusChange={fetchExposiciones}
-          />
-        ))}
       </div>
-
+      )}
+      
       <ModalDetallesExposicion
         open={modalOpen}
         onOpenChange={setModalOpen}

@@ -239,11 +239,7 @@ export async function EliminarTema(idTema: number, comment: string = "") {
 
 export async function SolicitarEliminarTema(idTema: number) {
   try {
-    const response = await axiosInstance.post("/solicitudes/solicitarDeleteTema", idTema);
-
-    if (!response.data) {
-      throw new Error("Error al solicitar la eliminación del tema.");
-    }
+    await axiosInstance.post("/solicitudes/solicitarDeleteTema", idTema);
 
     return true;
   } catch (error) {

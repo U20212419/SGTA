@@ -70,7 +70,7 @@ export const TemaDetailsDialog: React.FC<TemaDetailsDialogProps> = ({
       toast.error("Error al inscribir el tema.");
     }
   };
-  console.log("Tema seleccionado:", temaSeleccionado);
+  //console.log("Tema seleccionado:", temaSeleccionado);
 
   return (
     <>

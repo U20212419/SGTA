@@ -40,12 +40,12 @@ export const tableTexts = {
     tabLabel: "Finalizado",
     show: true,
   },
-  [EstadoTemaNombre.PENDIENTE_ELIMINACION]: {
+  /*[EstadoTemaNombre.PENDIENTE_ELIMINACION]: {
     title: "Temas pendientes de eliminación",
     description: "Temas de tesis que se han solicitado para eliminación",
     tabLabel: "Por Eliminar",
     show: true,
-  },
+  },*/
 };
 
 export const initialPagination: PagesList = {
