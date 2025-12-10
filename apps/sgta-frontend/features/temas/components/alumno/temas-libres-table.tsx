@@ -24,9 +24,18 @@ import { useAuthStore } from "@/features/auth/store/auth-store";
 import axiosInstance from "@/lib/axios/axios-instance";
 import { cleanErrorMessage } from "@/lib/utils";
 import { Eye, Send } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { EnviarPropuestaCard } from "./postular-card";
+
+interface AxiosErrorResponse {
+  response?: {
+    data?: {
+      message?: string;
+    };
+  };
+  message?: string;
+}
 
 interface TemaAPI {
   id: number;
@@ -59,65 +68,67 @@ interface PropuestasTableProps {
   filtroTitulo?: string;
   filtroAsesor?: string;
   filtroArea?: string;
+  refreshTrigger?: number;
 }
 
 export function PropuestasTable({
   filtroTitulo = "",
   filtroAsesor = "",
   filtroArea = "",
+  refreshTrigger = 0,
 }: PropuestasTableProps) {
   const [temas, setTemas] = useState<TemaDisponible[]>([]);
   const [selected, setSelected] = useState<TemaDisponible | null>(null);
   const [openPostularDialog, setOpenPostularDialog] = useState(false);
   const [comentario, setComentario] = useState("");
 
-  useEffect(() => {
-    const fetchTemas = async () => {
-      try {
-        const { idToken } = useAuthStore.getState();
+  const fetchTemas = useCallback(async () => {
+    try {
+      const { idToken } = useAuthStore.getState();
 
-        if (!idToken) {
-          console.error("No authentication token available");
-          return;
-        }
-
-        const res = await axiosInstance.get(
-          "/temas/listarTemasLibres"
-        );
-
-        if (!res.data) throw new Error("Error al obtener temas libres");
-
-        const data = res.data;
-
-        const temasMapeados: TemaDisponible[] = (data as TemaAPI[]).map((tema) => {
-          const asesor = tema.coasesores?.[0];
-          const coasesores = tema.coasesores?.slice(1) ?? [];
-          return {
-            id: tema.id,
-            titulo: tema.titulo,
-            area: tema.area?.[0]?.nombre ?? "No especificada",
-            subareas: tema.subareas?.map((sa) => sa.nombre) ?? [],
-            asesor: asesor
-              ? `${asesor.nombres} ${asesor.primerApellido ?? ""}`
-              : "No asignado",
-            coasesores: coasesores.map(
-              (c) => `${c.nombres} ${c.primerApellido ?? ""}`
-            ),
-            fechaLimite: tema.fechaLimite,
-            resumen: tema.resumen,
-            objetivos: tema.objetivos,
-            codigo: tema.codigo
-          };
-        });
-
-        setTemas(temasMapeados);
-      } catch (error) {
-        console.error("Error al cargar temas libres:", error);
+      if (!idToken) {
+        console.error("No authentication token available");
+        return;
       }
-    };
 
-    fetchTemas();
+      const res = await axiosInstance.get(
+        "/temas/listarTemasLibres"
+      );
+
+      if (!res.data) throw new Error("Error al obtener temas libres");
+
+      const data = res.data;
+
+      const temasMapeados: TemaDisponible[] = (data as TemaAPI[]).map((tema) => {
+        const asesor = tema.coasesores?.[0];
+        const coasesores = tema.coasesores?.slice(1) ?? [];
+        return {
+          id: tema.id,
+          titulo: tema.titulo,
+          area: tema.area?.[0]?.nombre ?? "No especificada",
+          subareas: tema.subareas?.map((sa) => sa.nombre) ?? [],
+          asesor: asesor
+            ? `${asesor.nombres} ${asesor.primerApellido ?? ""}`
+            : "No asignado",
+          coasesores: coasesores.map(
+            (c) => `${c.nombres} ${c.primerApellido ?? ""}`
+          ),
+          fechaLimite: tema.fechaLimite,
+          resumen: tema.resumen,
+          objetivos: tema.objetivos,
+          codigo: tema.codigo
+        };
+      });
+
+      setTemas(temasMapeados);
+    } catch (error) {
+      console.error("Error al cargar temas libres:", error);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchTemas();
+  }, [fetchTemas, refreshTrigger]);
 
   const temasFiltrados = temas.filter((tema) => {
     const matchTitulo = tema.titulo
@@ -399,15 +410,17 @@ export function PropuestasTable({
                     toast.success("Postulación enviada exitosamente", {
                       position: "bottom-right",
                     });
+                    await fetchTemas();
                     setOpenPostularDialog(false);
                     setSelected(null);
                     setComentario("");
-                  } catch (error: any) {
+                  } catch (error) {
                     console.error("Error en la postulación:", error);
                     /*toast.error("Ya has postulado a un tema.", {
                       position: "bottom-right",
                     });*/
-                    const message = error.response?.data?.message || "Error al enviar la postulación";
+                    const axiosError = error as AxiosErrorResponse;
+                    const message = axiosError.response?.data?.message || "Error al enviar la postulación";
                     toast.error(cleanErrorMessage(message), {
                       position: "bottom-right",
                     });

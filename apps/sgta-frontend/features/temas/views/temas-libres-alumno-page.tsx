@@ -24,6 +24,7 @@ export default function TemasLibresAlumnoPage() {
   const [searchAsesor, setSearchAsesor] = useState("");
   const [selectedArea, setSelectedArea] = useState("");
   const [subareas, setSubareas] = useState<string[]>([]);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
   useEffect(() => {
     const fetchSubareas = async () => {
       try {
@@ -101,6 +102,7 @@ export default function TemasLibresAlumnoPage() {
             filtroTitulo={searchTitulo}
             filtroAsesor={searchAsesor}
             filtroArea={selectedArea}
+            refreshTrigger={refreshTrigger}
           />
         </CardContent>
       </Card>

@@ -302,7 +302,7 @@ BEGIN
     FROM tema t
     INNER JOIN estado_tema et ON et.estado_tema_id = t.estado_tema_id
     WHERE t.tema_id = p_tema_id
-      AND et.nombre IN ('INSCRITO', 'REGISTRADO', 'EN_PROGRESO', 'PAUSADO')
+      AND et.nombre IN ('INSCRITO', 'REGISTRADO', 'EN_PROGRESO', 'PAUSADO', 'OBSERVADO')
 	  AND t.activo = TRUE;
 
     RETURN v_existe;
@@ -1837,7 +1837,7 @@ SELECT
 		ut1.tema_id = t.tema_id
 		and creador = true
   ) tabla_creador on true
-  WHERE et.nombre IN ('INSCRITO', 'REGISTRADO', 'EN_PROGRESO', 'PAUSADO')
+  WHERE et.nombre IN ('INSCRITO', 'REGISTRADO', 'EN_PROGRESO', 'PAUSADO', 'OBSERVADO')
   AND uta.usuario_id = p_id_alumno
   AND uta.rol_id = 4
   AND uta.activo = TRUE
@@ -1845,6 +1845,7 @@ SELECT
   GROUP BY t.tema_id, t.titulo, et.nombre, tabla_creador.usuario_id;
 END;
 $$ LANGUAGE plpgsql;
+
 --
 CREATE OR REPLACE FUNCTION obtener_perfil_usuario(p_usuario_id INTEGER)
 RETURNS TABLE (
@@ -2663,7 +2664,8 @@ BEGIN
         WHERE tema_id = p_id_tema;
 
         UPDATE usuario_tema
-        SET activo = false
+        SET activo = false,
+        asignado = false
         WHERE usuario_id = p_id_alumno AND tema_id = p_id_tema;
 
     -- CASO 2: único alumno y ES creador
@@ -2677,19 +2679,22 @@ BEGIN
         WHERE tema_id = p_id_tema;
 
         UPDATE usuario_tema
-        SET activo = false
+        SET activo = false,
+        asignado = false
         WHERE usuario_id != p_id_alumno AND tema_id = p_id_tema;
 
     -- CASO 3: varios alumnos y NO es creador
     ELSIF v_num_alumnos > 1 AND p_id_alumno != p_id_creador THEN
         UPDATE usuario_tema
-        SET activo = false
+        SET activo = false,
+        asignado = false
         WHERE usuario_id = p_id_alumno AND tema_id = p_id_tema;
 
     -- CASO 4: varios alumnos y ES creador
     ELSIF v_num_alumnos > 1 AND p_id_alumno = p_id_creador THEN
         UPDATE usuario_tema
-        SET activo = false
+        SET activo = false,
+        asignado = false
         WHERE usuario_id = p_id_alumno AND tema_id = p_id_tema;
     END IF;
 END;
