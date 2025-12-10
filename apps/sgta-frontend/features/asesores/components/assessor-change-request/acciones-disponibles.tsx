@@ -13,7 +13,6 @@ interface AccionesDisponiblesSolicitudProps {
   coordinador: UsuarioSolicitud | undefined;
   nuevoAsesor: UsuarioSolicitud | undefined;
   anteriorAsesor: UsuarioSolicitud | undefined;
-  estadoGlobal: string;
   handleAprobar: () => void;
   handleRechazar: () => void;
   onEnviarRecordatorio: () => void;
@@ -26,30 +25,12 @@ export default function AccionesDisponiblesSolicitud({
   coordinador,
   nuevoAsesor,
   anteriorAsesor,
-  estadoGlobal,
   handleAprobar,
   handleRechazar,
   onEnviarRecordatorio,
 }: Readonly<AccionesDisponiblesSolicitudProps>) {
   
-  // Determinar si la solicitud está en estado pendiente según el tipo
-  const esPendiente = (): boolean => {
-    if (tipoSolicitud === "CAMBIO_ASESOR") {
-      return estadoGlobal === "PENDIENTE_ACEPTACION_ASESOR" || estadoGlobal === "PENDIENTE";
-    }
-    // Para CESE_ASESORIA solo considerar PENDIENTE
-    return estadoGlobal === "PENDIENTE";
-  };
 
-  // No mostrar nada si no está pendiente, es remitente, no tiene rol o no tiene acción pendiente
-  if (
-    !esPendiente() ||
-    rol === "REMITENTE" ||
-    !rol ||
-    accionActual !== "PENDIENTE_ACCION"
-  ) {
-    return null;
-  }
 
   // Lógica para CAMBIO DE ASESOR
   if (tipoSolicitud === "CAMBIO_ASESOR") {

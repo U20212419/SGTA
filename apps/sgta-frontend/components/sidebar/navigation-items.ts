@@ -154,7 +154,7 @@ export const navigationItems: Record<string, NavigationItem[]> = {
           icon: Users,
         },
         {
-          name: "Cese de asesoria",
+          name: "Cese de asesoría",
           href: "/asesor/asesores/cese-de-asesoria",
           icon: UserX2,
         },
@@ -210,7 +210,7 @@ export const navigationItems: Record<string, NavigationItem[]> = {
           icon: UserX2,
         },
         {
-          name: "Cese de asesoria",
+          name: "Cese de asesoría",
           href: "/coordinador/asesores/cese-de-asesoria",
           icon: UserX2,
         },
@@ -246,8 +246,8 @@ export const navigationItems: Record<string, NavigationItem[]> = {
   comite: [
     { name: "Temas", href: "/comite/temas", icon: FileText },
     { name: "Aprobaciones", href: "/comite/aprobaciones", icon: CheckSquare },
-    { name: "Reasignaciones Pendientes", href: "/comite/reasignaciones-pendientes", icon: Shuffle },
-    { name: "Exposiciones", href: "/comite/exposiciones", icon: MessageSquare },
+    // { name: "Reasignaciones Pendientes", href: "/comite/reasignaciones-pendientes", icon: Shuffle },
+    // { name: "Exposiciones", href: "/comite/exposiciones", icon: MessageSquare },
     {
       name: "Asesores",
       href: "/comite/asesores",
@@ -255,13 +255,13 @@ export const navigationItems: Record<string, NavigationItem[]> = {
       children: [
         { name: "Directorio de asesores", href: "/comite/asesores/directorio-de-asesores", icon: Users },
         { name: "Cese de tema", href: "/comite/asesores/cese-tema", icon: UserX2 },
-        { name: "Cese de asesoria", href: "/comite/asesores/cese-de-asesoria", icon: UserX2 },
+        { name: "Cese de asesoría", href: "/comite/asesores/cese-de-asesoria", icon: UserX2 },
         { name: "Cambio de asesor", href: "/comite/asesores/cambio-asesor", icon: RefreshCcw },
-        { name: "Reuniones", href: "/comite/asesores/reuniones", icon: CalendarIcon },
+        // { name: "Reuniones", href: "/comite/asesores/reuniones", icon: CalendarIcon },
       ],
     },
-    { name: "Jurados", href: "/comite/jurados", icon: Users },
-    { name: "Reportes", href: "/comite/reportes", icon: BarChart3 },
-    { name: "Configuración", href: "/comite/configuracion", icon: Settings },
+    // { name: "Jurados", href: "/comite/jurados", icon: Users },
+    // { name: "Reportes", href: "/comite/reportes", icon: BarChart3 },
+    // { name: "Configuración", href: "/comite/configuracion", icon: Settings },
   ],
 };

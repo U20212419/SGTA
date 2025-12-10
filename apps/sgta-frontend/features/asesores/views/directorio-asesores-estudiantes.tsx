@@ -30,6 +30,8 @@ import type {
   Asesor,
   TemaInteres,
 } from "../types/perfil/entidades";
+import { RolesList } from "@/features/configuracion/components/configuracion/roles-list";
+import { AssessorDirectoryViewRole } from "../types/assessordirectoryViewRole";
 
 // Tipos de datos
 
@@ -360,6 +362,7 @@ export default function DirectorioAsesoresEstudiantes() {
         soloDisponible={filters.soloDisponible}
         renderPaginationItems={renderPaginationItems}
         isLoadingResults={isLoadingResults}
+        roleName={"alumno"}
       />
     </div>
   );

@@ -505,16 +505,25 @@ export default function SolicitudDetalle({
       </div>
     );
 
+  // Determinar si la solicitud está en estado pendiente según el tipo
+  const esPendiente = (): boolean => {
+    const estadoGlobal = solicitudData?.estadoGlobal ?? "PENDIENTE";
+    if (tipoSolicitud === "CAMBIO_ASESOR") {
+      return estadoGlobal === "PENDIENTE_ACEPTACION_ASESOR" || estadoGlobal === "PENDIENTE";
+    }
+    // Para CESE_ASESORIA solo considerar PENDIENTE
+    return estadoGlobal === "PENDIENTE";
+  };
+
+  const showActions = !(!esPendiente() || rol as string === "REMITENTE" || !rol || accionActual !== "PENDIENTE_ACCION");
+  const showRevisions = (rol === "coordinador" || rol === "comite");
+  const showRightPanel = showActions || showRevisions;
+
+
+
   return (
-    
-    <div
-      className={`w-full mx-auto flex flex-col md:flex-row gap-4 ${
-        rol === "comite" || rol === "coordinador"
-        ? "max-w-[1100px]"
-        : "max-w-[700px]"
-      }`}
-    >
-      <div className="flex flex-col gap-4 md:w-full">
+    <div className="w-full max-w-[1100px] mx-auto flex flex-col md:flex-row gap-4">
+      <div className={`flex flex-col gap-4 ${showRightPanel ? "md:w-3/5" : "md:w-full"}`}>
         <Card>
           <CardHeader>
             {/* Header con navegación */}
@@ -817,32 +826,33 @@ export default function SolicitudDetalle({
           </DialogContent>
         </Dialog>
       </div>
-      {(rol === "comite" || rol === "coordinador") &&
-      <div className="flex flex-col gap-4 md:w-2/5">
-        {/* Acciones Disponibles */}
-        <AccionesDisponiblesSolicitud
-          tipoSolicitud={tipoSolicitud}
-          rol={rolSolicitud}
-          accionActual={accionActual}
-          coordinador={solicitudData?.coordinador}
-          nuevoAsesor={solicitudData?.asesorNuevo}
-          anteriorAsesor={solicitudData?.asesorActual}
-          estadoGlobal={solicitudData?.estadoGlobal ?? "PENDIENTE"}
-          handleAprobar={handleAprobar}
-          handleRechazar={handleRechazar}
-          onEnviarRecordatorio={handleEnviarRecordatorio}
-        />
-        
-        <RevisionesComiteSolicitud
-          solicitudId={idSolicitud!}
-          revissions={revisions}
-          setUpdateRevissions={setUpdateRevissions}
-          canRegisterComment={solicitudData?.estadoGlobal.includes("PENDIENTE") ?? false}
-          loadingRevissions={loadingRevissions}
-        />
- 
-      </div>
-      }
+      {showRightPanel && (
+        <div className="flex flex-col gap-4 md:w-2/5">
+          {showActions && (
+            <AccionesDisponiblesSolicitud
+              tipoSolicitud={tipoSolicitud}
+              rol={rolSolicitud}
+              accionActual={accionActual}
+              coordinador={solicitudData?.coordinador}
+              nuevoAsesor={solicitudData?.asesorNuevo}
+              anteriorAsesor={solicitudData?.asesorActual}
+              handleAprobar={handleAprobar}
+              handleRechazar={handleRechazar}
+              onEnviarRecordatorio={handleEnviarRecordatorio}
+            />
+          )}
+
+          {showRevisions && (
+            <RevisionesComiteSolicitud
+              solicitudId={idSolicitud!}
+              revissions={revisions}
+              setUpdateRevissions={setUpdateRevissions}
+              canRegisterComment={solicitudData?.estadoGlobal.includes("PENDIENTE") ?? false}
+              loadingRevissions={loadingRevissions}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }

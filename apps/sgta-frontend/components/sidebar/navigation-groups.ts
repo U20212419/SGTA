@@ -1,3 +1,4 @@
+import { UserRole } from "@/features/auth";
 import { NavigationItem, navigationItems } from "./navigation-items";
 
 interface NavigationGroup {
@@ -14,11 +15,20 @@ export function getNavigationGroups(userRoles: string[]): NavigationGroup[] {
     });
   }
 
+  const mapDisplayRol = (rol: UserRole): string => {
+      if (rol === "comite"){
+        return "comité";
+      }
+      else{
+        return rol;
+      }
+    };
+
   userRoles.forEach((role) => {
     const roleItems = navigationItems[role as keyof typeof navigationItems];
     if (roleItems && roleItems.length > 0) {
       groups.push({
-        label: `Como ${role}`,
+        label: `Como ${mapDisplayRol(role)}`,
         items: roleItems,
       });
     }

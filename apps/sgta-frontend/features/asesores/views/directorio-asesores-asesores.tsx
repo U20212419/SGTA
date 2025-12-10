@@ -360,6 +360,7 @@ export default function DirectorioAsesoresAsesores() {
         soloDisponible={filters.soloDisponible}
         renderPaginationItems={renderPaginationItems}
         isLoadingResults={isLoadingResults}
+        roleName={"asesor"}
       />
     </div>
   );

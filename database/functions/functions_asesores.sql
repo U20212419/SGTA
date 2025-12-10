@@ -1276,6 +1276,10 @@ DECLARE
     v_accion_id INTEGER;
     v_rol_id INTEGER;
     v_estado_solicitud_pendiente_id INTEGER;
+	v_rol_solicitud_asesor_actual INTEGER;
+	v_rol_solicitud_asesor_entrada INTEGER;
+	v_accion_sin_accion_id INTEGER;
+	v_accion_pendiente_accion_id INTEGER;
 BEGIN
     -- Obtener usuario_id desde id_cognito
     SELECT usuario_id INTO v_usuario_id
@@ -1291,7 +1295,23 @@ BEGIN
     FROM rol_solicitud
     WHERE nombre = p_rol;
 
+	SELECT rol_solicitud_id INTO v_rol_solicitud_asesor_actual
+    FROM rol_solicitud
+    WHERE nombre = 'ASESOR_ACTUAL';
+
+	SELECT rol_solicitud_id INTO v_rol_solicitud_asesor_entrada
+    FROM rol_solicitud
+    WHERE nombre = 'ASESOR_ENTRADA';
+
     SELECT estado_solicitud_id INTO v_estado_solicitud_pendiente_id FROM estado_solicitud WHERE nombre = 'PENDIENTE';
+
+	SELECT accion_solicitud_id INTO v_accion_sin_accion_id
+    FROM accion_solicitud
+    WHERE nombre = 'SIN_ACCION';
+	
+	SELECT accion_solicitud_id INTO v_accion_pendiente_accion_id
+    FROM accion_solicitud
+    WHERE nombre = 'PENDIENTE_ACCION';
 
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Rol % no encontrado', P_ROL;
@@ -1314,13 +1334,40 @@ BEGIN
     IF NOT FOUND THEN
         RAISE EXCEPTION 'No se encontró registro en usuario_solicitud para el usuario %, solicitud %, y rol %', v_usuario_id, p_solicitud_id, p_rol;
     END IF;
-    
+	-- Verifica si el usuario (asesor) no es creador del tema
+	IF (SELECT COUNT(*) from usuario_tema ustem where ustem.usuario_id = v_usuario_id AND creador = TRUE) = 0 THEN
+		-- Verificar si ASESOR_ENTRADA y ASESOR_ACTUAL ya han respondido en caso de que el asesor no haya propuesto el tema
+		IF (
+		    SELECT COUNT(*)
+		    FROM usuario_solicitud
+		    WHERE solicitud_id = p_solicitud_id
+		      AND rol_solicitud IN (v_rol_solicitud_asesor_actual, v_rol_solicitud_asesor_entrada)
+		      AND accion_solicitud IN (v_accion_sin_accion_id, v_accion_pendiente_accion_id)
+		) = 0 THEN
+		
+		    UPDATE solicitud
+		    SET estado_solicitud = v_estado_solicitud_pendiente_id
+		    WHERE solicitud_id = p_solicitud_id;
+		END IF;
+	ELSE
+		-- Verificar si ASESOR_ENTRADA ya ha respondido en caso de que el asesor haya propuesto el tema
+		IF (
+		    SELECT COUNT(*)
+		    FROM usuario_solicitud
+		    WHERE solicitud_id = p_solicitud_id
+		      AND rol_solicitud = v_rol_solicitud_asesor_entrada
+		      AND accion_solicitud IN (v_accion_sin_accion_id, v_accion_pendiente_accion_id)
+		) = 0 THEN
+		
+		    UPDATE solicitud
+		    SET estado_solicitud = v_estado_solicitud_pendiente_id
+		    WHERE solicitud_id = p_solicitud_id;
+		END IF;
+	END IF;
     -- Actualizacion del estado de la solicitud
     UPDATE solicitud
-    SET fecha_modificacion = CURRENT_TIMESTAMP,
-        estado_solicitud = v_estado_solicitud_pendiente_id
+    SET fecha_modificacion = CURRENT_TIMESTAMP
     WHERE solicitud_id = p_solicitud_id;
-
 END;
 $$;
 --

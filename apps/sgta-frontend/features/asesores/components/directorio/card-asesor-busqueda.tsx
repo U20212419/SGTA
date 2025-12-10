@@ -4,9 +4,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
 import { FC } from "react";
 import { Asesor } from "../../types/perfil/entidades"; // Ajusta esta importación según tu estructura
+import { AssessorDirectoryViewRole } from "../../types/assessordirectoryViewRole";
 
 interface CardAsesorBusquedaProps {
   advisor: Asesor;
+  roleName: AssessorDirectoryViewRole;
 }
 
 const truncateText = (text: string, maxLength: number) => {
@@ -15,10 +17,23 @@ const truncateText = (text: string, maxLength: number) => {
 
 export const CardAsesorBusqueda: FC<CardAsesorBusquedaProps> = ({
   advisor,
+  roleName
 }) => {
+  let defineLinkDetailView = "";
+  switch (roleName){
+    case "alumno":
+      defineLinkDetailView = `/alumno/directorio-de-asesores/perfil/${advisor.id}`;
+      break;
+      
+    case "asesor":
+      defineLinkDetailView = `/asesor/asesores/directorio-de-asesores/perfil/${advisor.id}`;
+      break;
+    default:
+      defineLinkDetailView = `/alumno/directorio-de-asesores/perfil/${advisor.id}`;
+  }
   return (
     <Link
-      href={`/alumno/directorio-de-asesores/perfil/${advisor.id}`}
+      href={defineLinkDetailView}
       key={advisor.id}
     >
       <Card className="w-full hover:bg-muted/50 transition-colors cursor-pointer">

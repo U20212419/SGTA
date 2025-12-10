@@ -306,7 +306,8 @@ BEGIN
     WHERE
       ut.tema_id = p_tema_id
       AND r.nombre ILIKE p_rol_nombre
-      AND u.activo = TRUE;
+      AND u.activo = TRUE
+      AND ut.activo = TRUE;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -314,8 +315,8 @@ CREATE OR REPLACE FUNCTION listar_subareas_por_tema(
   p_tema_id INT
 )
 RETURNS TABLE (
-  sub_area_conocimiento_id INT,
-  nombre                   TEXT
+  sub_area_conocimiento_id 			INT,
+  nombre                   			TEXT
 ) AS $$
 BEGIN
   RETURN QUERY
@@ -327,7 +328,8 @@ BEGIN
     ON sac.sub_area_conocimiento_id = sact.sub_area_conocimiento_id
   WHERE
     sact.tema_id = p_tema_id
-    AND sac.activo = TRUE;
+    AND sac.activo = TRUE
+	AND sact.activo = TRUE;
 END;
 $$ LANGUAGE plpgsql;
 

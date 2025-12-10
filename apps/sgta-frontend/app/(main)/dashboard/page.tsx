@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/card";
 
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/features/auth";
+import { useAuth, UserRole } from "@/features/auth";
 import { Carrera, carreraService } from "@/features/configuracion/services/carrera-service";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -272,36 +272,36 @@ const estadisticas = [
         href: "/comite/aprobaciones",
         icon: CheckSquare,
       },
-      { title: "Reasignaciones Pendientes", 
-        description: "Gestiona las solicitudes de cese aprobadas ", 
-        href: "/comite/reasignaciones-pendientes",
-        icon: Shuffle, 
-      },
-      { title: "Exposiciones", 
-        description: "Consulta y planifica las exposiciones", 
-        href: "/comite/exposiciones",
-        icon: MessageSquare, 
-      },
+      // { title: "Reasignaciones Pendientes", 
+      //   description: "Gestiona las solicitudes de cese aprobadas ", 
+      //   href: "/comite/reasignaciones-pendientes",
+      //   icon: Shuffle, 
+      // },
+      // { title: "Exposiciones", 
+      //   description: "Consulta y planifica las exposiciones", 
+      //   href: "/comite/exposiciones",
+      //   icon: MessageSquare, 
+      // },
       { title: "Asesores", 
         description: "Consulta y gestiona el directorio de asesores", 
         href: "/comite/asesores/directorio-de-asesores",
         icon: Users, 
       },
-      { title: "Jurados", 
-        description: "Consulta y gestiona el directorio de jurados", 
-        href: "/comite/jurados",
-        icon: Users, 
-      },
-      { title: "Reportes", 
-        description: "Visualiza estadísticas y reportes sobre el progreso de las tesis", 
-        href: "/comite/reportes",
-        icon: BarChart3, 
-      },
-      { title: "Configuración", 
-        description: "Configura los parámetros generales del sistema", 
-        href: "/comite/configuracion",
-        icon: Settings, 
-      },
+      // { title: "Jurados", 
+      //   description: "Consulta y gestiona el directorio de jurados", 
+      //   href: "/comite/jurados",
+      //   icon: Users, 
+      // },
+      // { title: "Reportes", 
+      //   description: "Visualiza estadísticas y reportes sobre el progreso de las tesis", 
+      //   href: "/comite/reportes",
+      //   icon: BarChart3, 
+      // },
+      // { title: "Configuración", 
+      //   description: "Configura los parámetros generales del sistema", 
+      //   href: "/comite/configuracion",
+      //   icon: Settings, 
+      // },
     ]
   };
 
@@ -351,6 +351,16 @@ export default function DashboardPage() {
     );
   }
 
+  const mapDisplayRol = (rol: UserRole): string => {
+    if (rol === "comite"){
+      return "comité";
+    }
+    else{
+      return rol;
+    }
+  };
+
+
   return (
     <div className="p-6 space-y-8">
       <div>
@@ -371,7 +381,7 @@ export default function DashboardPage() {
               rolActivo === rol ? "bg-primary text-white" : "hover:bg-muted cursor-pointer"
             }`}
           >
-            {rol}
+            {mapDisplayRol(rol)}
           </Button>
         ))}
       </div>

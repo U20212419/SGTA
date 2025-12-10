@@ -53,6 +53,8 @@ interface PropuestasTableProps {
   setSearchTerm?: (searchTerm: string) => void;
   subAreasData?: SubAreaConocimiento[];
   isLoading?: boolean;
+  areaFilter?: string | null;
+  setAreaFilter?: (areaFilter: string | null) => void;
 };
 
 export function PropuestasTable({
@@ -63,8 +65,9 @@ export function PropuestasTable({
   setSearchTerm,
   subAreasData,
   isLoading,
+  areaFilter,
+  setAreaFilter,
 }: PropuestasTableProps) {
-  const [areaFilter, setAreaFilter] = useState<string | null>(null);
   const [selectedPropuesta, setSelectedPropuesta] = useState<Proyecto_M | null>(
     null,
   );
@@ -84,18 +87,7 @@ export function PropuestasTable({
 
   const router = useRouter();
 
-  const propuestasFiltradas = propuestasData?.filter((propuesta) => {
-    // Filtrar por área si hay un filtro de área seleccionado
-    if (
-      areaFilter &&
-      !propuesta.subareas.some(
-        (subArea) => subArea.areaConocimiento.nombre === areaFilter,
-      )
-    ) {
-      return false;
-    }
-    return true;
-  });
+
 
   // Lógica de la API para enviar correo
   const handleEnviarConsulta = async (comentarioModal: string) => {
@@ -273,9 +265,7 @@ export function PropuestasTable({
           <div className="w-full md:w-64">
             <Select
               value={areaFilter || "all"}
-              onValueChange={(value) =>
-                setAreaFilter(value === "all" ? null : value)
-              }
+              onValueChange={(value) => setAreaFilter?.(value === "all" ? null : value)}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Filtrar por área" />
@@ -291,7 +281,7 @@ export function PropuestasTable({
             </Select>
           </div>
         </div>
-        {isLoading && propuestasData ? (
+        {isLoading  ? (
           <p className="text-sm text-muted-foreground">
             Cargando propuestas...
           </p>
@@ -335,7 +325,7 @@ export function PropuestasTable({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {propuestasFiltradas?.length === 0 ? (
+                {propuestasData?.length === 0 ? (
                   <TableRow>
                     <TableCell
                       colSpan={7}
@@ -345,7 +335,9 @@ export function PropuestasTable({
                     </TableCell>
                   </TableRow>
                 ) : (
-                  propuestasFiltradas?.map((propuesta) => (
+                  propuestasData?.map((propuesta) => {
+                    
+                    return (
                     <TableRow key={propuesta.id}>
                       <TableCell className="font-medium min-w-[100px] max-w-[200px] truncate">
                         {propuesta.codigo}
@@ -569,7 +561,7 @@ export function PropuestasTable({
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))
+                  );})
                 )}
               </TableBody>
             </Table>

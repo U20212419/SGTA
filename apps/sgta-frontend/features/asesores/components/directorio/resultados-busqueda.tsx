@@ -10,6 +10,7 @@ import {
 import { CardAsesorBusqueda } from "@/features/asesores/components/directorio/card-asesor-busqueda";
 import type { Asesor } from "@/features/asesores/types/perfil/entidades";
 import type React from "react";
+import { AssessorDirectoryViewRole as AssessorDirectoryViewRole } from "../../types/assessordirectoryViewRole";
 
 interface Props {
   asesores: Asesor[];
@@ -20,6 +21,7 @@ interface Props {
   soloDisponible: boolean;
   renderPaginationItems: () => React.ReactNode;
   isLoadingResults: boolean;
+  roleName: AssessorDirectoryViewRole
 }
 
 export default function ResultadosAsesores({
@@ -31,6 +33,7 @@ export default function ResultadosAsesores({
   soloDisponible,
   renderPaginationItems,
   isLoadingResults,
+  roleName
 }: Readonly<Props>) {
   if (isLoadingResults) {
     return (
@@ -64,7 +67,7 @@ export default function ResultadosAsesores({
 
       <div className="space-y-4">
         {asesores.map((advisor) => (
-          <CardAsesorBusqueda key={advisor.id} advisor={advisor} />
+          <CardAsesorBusqueda key={advisor.id} advisor={advisor} roleName={roleName}/>
         ))}
 
         {totalPages > 1 && (

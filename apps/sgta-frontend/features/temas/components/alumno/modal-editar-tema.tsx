@@ -152,6 +152,11 @@ export function EditTemaModal({ open, onOpenChange, onTemaUpdated, tema, bloqueo
             ? tema.area.id
             : "",
       }));
+      if (field === "area") {
+        setSelectedSubareas(tema.subareas || []);
+        setSelectedAreaId(null);
+      }
+
       const newJustificaciones = { ...justificaciones };
       delete newJustificaciones[field];
       setJustificaciones(newJustificaciones);
@@ -199,6 +204,9 @@ export function EditTemaModal({ open, onOpenChange, onTemaUpdated, tema, bloqueo
       if (!isFieldChanged(field) || !justificaciones[field]?.trim()) {
         return false;
       }
+      if (field === "area" && selectedSubareas.length === 0) {
+        return false;
+      }
     }
     return editingFields.size > 0;
   };
@@ -211,10 +219,18 @@ export function EditTemaModal({ open, onOpenChange, onTemaUpdated, tema, bloqueo
         newErrores[field] = true;
         hasError = true;
       }
+      if (field === "area" && selectedSubareas.length === 0) {
+        newErrores[field] = true;
+        hasError = true;
+      }
     });
     setErrores(newErrores);
     if (hasError) {
-      toast.error("Debes agregar justificación en todos los campos editados.");
+      if (editingFields.has("area") && selectedSubareas.length === 0) {
+        toast.error("Debes seleccionar al menos una subárea para el cambio de área.");
+      } else {
+        toast.error("Debes agregar justificación en todos los campos editados.");
+      }
       return;
     }
 
@@ -327,6 +343,7 @@ export function EditTemaModal({ open, onOpenChange, onTemaUpdated, tema, bloqueo
   const handleSubareaSelect = (id: number, nombre: string) => {
     if (!selectedSubareas.some((s) => s.id === id)) {
       setSelectedSubareas([...selectedSubareas, { id, nombre }]);
+      setErrores((prev) => ({ ...prev, area: false }));
     }
   };
 
@@ -482,7 +499,11 @@ export function EditTemaModal({ open, onOpenChange, onTemaUpdated, tema, bloqueo
                                   );
                                 }}
                               />
-                              <div className="flex flex-wrap gap-2 mb-2">
+                              <div className={`flex flex-wrap gap-2 mb-2 min-h-[40px] p-2 rounded border ${
+                                selectedSubareas.length === 0 && errores.area 
+                                  ? "border-red-500 bg-red-50" 
+                                  : "border-gray-200"
+                              }`}>
                                 {selectedSubareas.map((s) => (
                                   <Badge
                                     key={s.id}
@@ -528,7 +549,9 @@ export function EditTemaModal({ open, onOpenChange, onTemaUpdated, tema, bloqueo
                       />
                       {errores[field] && (
                         <div className="text-xs text-red-600 mt-1">
-                          Debes agregar una justificación para este campo.
+                          {field === "area" && selectedSubareas.length === 0
+                            ? "Debes seleccionar al menos una subárea para este cambio."
+                            : "Debes agregar una justificación para este campo."}
                         </div>
                       )}
                     </div>

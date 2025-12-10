@@ -32,9 +32,13 @@ const PropuestasAsesorPage = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage] = useState(1);
   const limit = 50;
+  const debounceTime = 1500;
   //const limiteTotal = 50;
   const [areasData, setAreasData] = useState<Area[]>([]);
   const [subAreasData, setSubAreasData] = useState<SubAreaConocimiento[]>([]);
+  const [areaFilterDirectas, setAreaFilterDirectas] = useState<string | null>(null);
+  const [areaFilterGenerales, setAreaFilterGenerales] = useState<string | null>(null);
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   //const [totalPropuestasGenerales, setTotalPropuestasGenerales] = useState(0);
   //const [totalPropuestasDirectas, setTotalPropuestasDirectas] = useState(0);
   const [usuarioLoggeado, setUsuarioLoggueado] = useState<Usuario>();
@@ -53,48 +57,89 @@ const PropuestasAsesorPage = () => {
     obtenerUsuario();
   }, []);
 
+  // Debounce para el searchTerm
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+    }, debounceTime);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
   useEffect(() => {
     if (!usuarioLoggeado) return;
     const cargarAreasYSubareas = async () => {
-      const areas = await fetchAreaConocimientoFindByUsuarioId(
-        usuarioLoggeado.id,
-      );
-      const subareas = await fetchSubAreaConocimientoFindByUsuarioId(
-        usuarioLoggeado.id,
-      );
-      setAreasData(areas);
-      setSubAreasData(subareas);
+      try {
+        const areas = await fetchAreaConocimientoFindByUsuarioId(usuarioLoggeado.id);
+        const subareas = await fetchSubAreaConocimientoFindByUsuarioId(usuarioLoggeado.id);
+        setAreasData(areas || []);
+        setSubAreasData(subareas || []);
+      } catch (error) {
+        console.error("Error al cargar áreas y subáreas:", error);
+      }
     };
     cargarAreasYSubareas();
-    console.log("Todos los basicos cargados");
   }, [usuarioLoggeado]);
 
+  // Cargar propuestas directas
   useEffect(() => {
     if (subAreasData.length === 0) return;
-
-    const cargarPropuestas = async () => {
+    
+    const cargarPropuestasDirectas = async () => {
       setIsLoading(true);
-      const offset = (currentPage - 1) * limit;
-
-      const dataDirecta = await fetchTemasPropuestosAlAsesor(
-        searchTerm,
-        limit,
-        offset,
-      );
-      setPropuestasDirectas(dataDirecta);
-
-      const dataGeneral = await fetchTemasPropuestosPorSubAreaConocimiento(
-        subAreasData,
-        searchTerm,
-        limit,
-        0,
-      );
-      setPropuestasGenerales(dataGeneral);
-      setIsLoading(false);
+      try {
+        const offset = (currentPage - 1) * limit;
+        const dataDirecta = await fetchTemasPropuestosAlAsesor(debouncedSearchTerm, limit, offset);
+        setPropuestasDirectas(dataDirecta || []);
+      } catch (error) {
+        console.error("Error al cargar propuestas directas:", error);
+        setPropuestasDirectas([]);
+      } finally {
+        setIsLoading(false);
+      }
     };
+    
+    cargarPropuestasDirectas();
+  }, [currentPage, debouncedSearchTerm, subAreasData, areaFilterDirectas]);
 
-    cargarPropuestas();
-  }, [currentPage, searchTerm, subAreasData]);
+  // Cargar propuestas generales
+  useEffect(() => {
+    if (subAreasData.length === 0) return;
+    
+    const cargarPropuestasGenerales = async () => {
+      setIsLoading(true);
+      try {
+        let subAreasFiltradas = subAreasData.filter(
+          (subArea) => subArea?.areaConocimiento?.nombre != null
+        );
+        
+        if (areaFilterGenerales) {
+          subAreasFiltradas = subAreasFiltradas.filter(
+            (subArea) => subArea.areaConocimiento.nombre === areaFilterGenerales
+          );
+        }
+        const ids = subAreasFiltradas.map(s => s.id);
+        if (ids.length === 0) {
+          setPropuestasGenerales([]);
+          setIsLoading(false);
+          return;
+        }
+        const dataGeneral = await fetchTemasPropuestosPorSubAreaConocimiento(
+          subAreasFiltradas,
+          debouncedSearchTerm,
+          limit,
+          0,
+        );
+        setPropuestasGenerales(dataGeneral || []);
+      } catch (error) {
+        console.error("Error al cargar propuestas generales:", error);
+        setPropuestasGenerales([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    cargarPropuestasGenerales();
+  }, [currentPage, debouncedSearchTerm, subAreasData, areaFilterGenerales]);
 
   return (
     <div className="space-y-8 mt-4">
@@ -127,6 +172,8 @@ const PropuestasAsesorPage = () => {
                 setSearchTerm={setSearchTerm}
                 subAreasData={subAreasData}
                 isLoading={isLoading}
+                areaFilter={areaFilterDirectas}
+                setAreaFilter={setAreaFilterDirectas}
               />
             </CardContent>
           </Card>
@@ -148,6 +195,8 @@ const PropuestasAsesorPage = () => {
                 setSearchTerm={setSearchTerm}
                 subAreasData={subAreasData}
                 isLoading={isLoading}
+                areaFilter={areaFilterGenerales}
+                setAreaFilter={setAreaFilterGenerales}
               />
             </CardContent>
           </Card>
