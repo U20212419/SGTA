@@ -311,6 +311,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+
 CREATE OR REPLACE FUNCTION listar_subareas_por_tema(
   p_tema_id INT
 )
@@ -2939,8 +2940,8 @@ BEGIN
         ) AS usuarios,
 
         et.nombre::text          AS estado_tema_nombre,
-        ac.area_conocimiento_id  AS area_id,
-        ac.nombre::text          AS area_nombre,
+         MAX(ac.area_conocimiento_id)  AS area_id,
+         MAX(ac.nombre::text)          AS area_nombre,
 
         -- Conteo de postulaciones: solo rol = 'Tesista' y asignado = FALSE
         (
@@ -2978,6 +2979,7 @@ BEGIN
             )
         )
         AND NOT (EXISTS (SELECT 1 FROM usuario_tema ustem where ustem.usuario_id = v_usuario_id and ustem.tema_id = t.tema_id))
+		AND t.fecha_limite > CURRENT_TIMESTAMP
 
     GROUP BY
         t.tema_id,
@@ -2993,9 +2995,7 @@ BEGIN
         t.fecha_modificacion,
         c.carrera_id,
         c.nombre,
-        et.nombre,
-        ac.area_conocimiento_id,
-        ac.nombre
+        et.nombre
 
     ORDER BY t.fecha_creacion DESC
     LIMIT p_limit
@@ -7965,7 +7965,7 @@ BEGIN
        SET asignado = FALSE,
            fecha_modificacion = NOW(),
            activo = FALSE
-    WHERE tema_id = v_tema_id
+     WHERE tema_id = v_tema_id
 	 	AND rol_id = v_rol_tesista_id;
 
     UPDATE solicitud
