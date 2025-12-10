@@ -126,6 +126,9 @@ public class UsuarioServiceImpl implements UsuarioService {
                 }
                 if (dto.getRolesIds() != null) {
                     for (Integer idRol : dto.getRolesIds()) {
+                        if (idRol == null) {
+                            continue;
+                        }
                         Optional<Rol> rolOpt = rolRepository.findById(idRol);
                         rolOpt.ifPresent(rol -> gruposCognito.add(rol.getNombre().toLowerCase()));
                     }
@@ -142,6 +145,9 @@ public class UsuarioServiceImpl implements UsuarioService {
             // guardar usuario_carreras
             if (dto.getCarreras() != null) {
                 for (UsuarioRegistroDto.CarreraAsignadaDto carreraDto : dto.getCarreras()) {
+                    if (carreraDto.getCarreraId() == null) {
+                        continue;
+                    }
                     Carrera carrera = carreraRepository.findById(carreraDto.getCarreraId())
                             .orElseThrow(() -> new IllegalArgumentException("Carrera no válida con ID: " + carreraDto.getCarreraId()));
                     UsuarioXCarrera relacion = new UsuarioXCarrera();
