@@ -965,7 +965,7 @@ public class SolicitudServiceImpl implements SolicitudService {
         if (!validarExistenEstadosAccionesRoles())
             throw new RuntimeException("Faltan registrar estados, roles o acciones");
         boolean validacion;
-        // Validar que el tema exista y se pueda cambiar de asesor 'INSCRITO', 'REGISTRADO', 'EN_PROGRESO', 'PAUSADO'
+        // Validar que el tema exista y se pueda cambiar de asesor 'INSCRITO', 'REGISTRADO', 'EN_PROGRESO', 'PAUSADO', 'OBSERVADO'
         validacion = Utils.validarTrueOrFalseDeQuery(
                 temaRepository.validarTemaExisteYSePuedeCambiarAsesor(solicitud.getTemaId()));
         if (!validacion)
@@ -1139,7 +1139,7 @@ public class SolicitudServiceImpl implements SolicitudService {
                                         .orElseThrow(()-> new RuntimeException("No se encontró el tipo de solicitud"));
         //Obtenemos el estado de la solicitud
         EstadoSolicitud estadoSolicitud;
-        if(estado == EstadoTemaEnum.INSCRITO){
+        if(estado == EstadoTemaEnum.INSCRITO || estado == EstadoTemaEnum.OBSERVADO){
             //Cuando el estado es inscrito la solicitud se auto aprueba
             estadoSolicitud = estadoSolicitudRepository
                     .findByNombre(EstadoSolicitudEnum.ACEPTACION_AUTOMATICA.name())
@@ -1157,7 +1157,7 @@ public class SolicitudServiceImpl implements SolicitudService {
         solicitud.setDescripcion(registroDto.getMotivo());
         solicitud.setEstadoSolicitud(estadoSolicitud);
         //Si el tema es inscrito la aprobación es automática
-        if(estado == EstadoTemaEnum.INSCRITO){
+        if(estado == EstadoTemaEnum.INSCRITO || estado == EstadoTemaEnum.OBSERVADO){
             solicitud.setFechaResolucion(OffsetDateTime.now(ZoneId.of("America/Lima")));
         }
 
@@ -1170,7 +1170,7 @@ public class SolicitudServiceImpl implements SolicitudService {
         usuarioXSolicitudServiceImp.agregarUsuarioSolicitud(alumno, solicitud,AccionSolicitudEnum.SIN_ACCION,RolSolicitudEnum.REMITENTE);
 
         //Si el tema es incrito luego de registrar se procede al retiro
-        if(estado == EstadoTemaEnum.INSCRITO){
+        if(estado == EstadoTemaEnum.INSCRITO || estado == EstadoTemaEnum.OBSERVADO){
             solicitudRepository.procesarRetiroAlumnoAutomatico(alumno.getId(), registroDto.getTemaId(), registroDto.getCreadorId());
         }
 
