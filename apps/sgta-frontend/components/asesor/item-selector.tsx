@@ -8,12 +8,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  AreaConocimiento,
   AreaDeInvestigacion,
   Coasesor,
 } from "@/features/temas/types/inscripcion/entities";
 import React from "react";
 
-type Item = Coasesor | AreaDeInvestigacion;
+type Item = Coasesor | AreaDeInvestigacion | AreaConocimiento;
 
 /**
  * Renderiza un selector combobox y un botón para agregar elementos a una lista visual.
