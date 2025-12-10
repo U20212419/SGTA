@@ -33,7 +33,7 @@ const cards = [
 export default function AlumnoTemasDashboard() {
   return (
     <div className="bg-background min-h-screen">
-      <div className="container mx-auto py-8 px-4 max-w-6xl">
+      <div className="container mx-auto py-8 px-4 fullwidth">
         <div className="mb-8">
           <h1 className="text-3xl font-bold tracking-tight mb-2">
             Gestión de Temas
@@ -51,11 +51,12 @@ export default function AlumnoTemasDashboard() {
                   <div className="bg-muted p-2 rounded-md">
                     <Icon className="w-6 h-6 text-primary" />
                   </div>
-                  <div>
-                    <CardTitle className="group-hover:text-primary">
-                      {title}
-                    </CardTitle>
-                    <CardDescription>{description}</CardDescription>
+
+                  <div className="min-w-0 flex-1">
+                    <CardTitle className="text-base md:truncate">{title}</CardTitle>
+                    <CardDescription className="md:truncate" title={description}>
+                      {description}
+                    </CardDescription>
                   </div>
                 </CardHeader>
               </Card>
