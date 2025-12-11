@@ -134,7 +134,7 @@ export default function RegistrarSolicitudCeseTemaAlumno() {
       if (resultado.success) {
         const estadoTema = temaActual.estadoTema?.toLowerCase();
 
-        if (estadoTema === "inscrito" || estadoTema === "preinscrito") {
+        if (estadoTema === "inscrito" || estadoTema === "observado" || estadoTema === "preinscrito") {
           setRegistroEstado("already_processed");
           setMensajeRegistro(
             "Ya se ha procedido con el cese del tema. Ya no está asociado al tema que indicó y puede ver el detalle de su solicitud.",
@@ -195,7 +195,7 @@ export default function RegistrarSolicitudCeseTemaAlumno() {
     switch (registroEstado) {
       case "idle":
         const estadoTema = temaActual?.estadoTema?.toLowerCase();
-        if (estadoTema === "inscrito" || estadoTema === "preinscrito") {
+        if (estadoTema === "inscrito" || estadoTema === "preinscrito" || estadoTema === "observado") {
           return `¿Estás seguro que deseas dejar el tema "${temaActual?.titulo}"? Nota: El tema está en estado ${temaActual?.estadoTema}, por lo que el cese será procesado inmediatamente.`;
         } else {
           return `¿Estás seguro que deseas dejar el tema "${temaActual?.titulo}"? La solicitud deberá ser aceptada por el coordinador / responsable de comité.`;
