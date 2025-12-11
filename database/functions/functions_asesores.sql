@@ -302,7 +302,7 @@ BEGIN
     FROM tema t
     INNER JOIN estado_tema et ON et.estado_tema_id = t.estado_tema_id
     WHERE t.tema_id = p_tema_id
-      AND et.nombre IN ('INSCRITO', 'REGISTRADO', 'EN_PROGRESO', 'PAUSADO')
+      AND et.nombre IN ('INSCRITO', 'REGISTRADO', 'EN_PROGRESO', 'PAUSADO', 'OBSERVADO')
 	  AND t.activo = TRUE;
 
     RETURN v_existe;
@@ -802,9 +802,9 @@ DECLARE
     v_fecha_inicio_ciclo_seleccionado DATE DEFAULT NULL;
     v_fecha_fin_ciclo_seleccionado DATE DEFAULT NULL;
     v_estados_temas_validos_pendiente_ids INTEGER[];
-    v_estados_temas_validos_ids INTEGER[];
     v_rol_solicitud_id_asesor_entrada INTEGER;
 	v_accion_solicitud_id_aprobado INTEGER;
+	v_rol_comite_id INTEGER;
 BEGIN
     SELECT fecha_inicio, fecha_fin
     INTO v_fecha_inicio_ciclo_seleccionado, v_fecha_fin_ciclo_seleccionado
@@ -820,9 +820,7 @@ BEGIN
     FROM estado_tema
     WHERE nombre IN ('INSCRITO', 'REGISTRADO', 'OBSERVADO', 'EN_PROGRESO', 'PAUSADO', 'PENDIENTE_ELIMINACION');
 
-    SELECT ARRAY_AGG(estado_tema_id) INTO v_estados_temas_validos_ids
-    FROM estado_tema
-    WHERE nombre IN ('INSCRITO', 'REGISTRADO', 'RECHAZADO', 'OBSERVADO', 'EN_PROGRESO', 'PAUSADO', 'FINALIZADO', 'PENDIENTE_ELIMINACION');
+	SELECT rol_id FROM rol INTO v_rol_comite_id WHERE nombre = 'Miembro de Comité';
 
     RETURN QUERY
     SELECT
@@ -897,9 +895,9 @@ BEGIN
             FROM usuario u
             JOIN usuario_carrera uc ON uc.usuario_id = u.usuario_id
             WHERE u.id_cognito = p_cognito_id
-              AND uc.es_coordinador = TRUE
+              AND (uc.es_coordinador = TRUE
+			  OR EXISTS (SELECT 1 FROM usuario_rol usrol where usrol.usuario_id = u.usuario_id AND rol_id = v_rol_comite_id AND usrol.activo = TRUE))
         )
-        AND t.estado_tema_id = ANY(v_estados_temas_validos_ids)
         AND (
             p_criterio_busqueda = ''
             OR (
@@ -1837,7 +1835,7 @@ SELECT
 		ut1.tema_id = t.tema_id
 		and creador = true
   ) tabla_creador on true
-  WHERE et.nombre IN ('INSCRITO', 'REGISTRADO', 'EN_PROGRESO', 'PAUSADO')
+  WHERE et.nombre IN ('INSCRITO', 'REGISTRADO', 'EN_PROGRESO', 'PAUSADO', 'OBSERVADO')
   AND uta.usuario_id = p_id_alumno
   AND uta.rol_id = 4
   AND uta.activo = TRUE
@@ -1845,6 +1843,7 @@ SELECT
   GROUP BY t.tema_id, t.titulo, et.nombre, tabla_creador.usuario_id;
 END;
 $$ LANGUAGE plpgsql;
+
 --
 CREATE OR REPLACE FUNCTION obtener_perfil_usuario(p_usuario_id INTEGER)
 RETURNS TABLE (
@@ -2243,7 +2242,6 @@ DECLARE
     v_fecha_inicio_ciclo_seleccionado DATE DEFAULT NULL;
   	v_fecha_fin_ciclo_seleccionado DATE DEFAULT NULL;
 	v_estados_temas_validos_pendiente_ids INTEGER[];
-	v_estados_temas_validos_ids INTEGER[];
 BEGIN
     SELECT fecha_inicio, fecha_fin
     FROM ciclo
@@ -2253,10 +2251,6 @@ BEGIN
     SELECT ARRAY_AGG(estado_tema_id) INTO v_estados_temas_validos_pendiente_ids
     FROM estado_tema
     WHERE nombre IN ('INSCRITO', 'REGISTRADO', 'OBSERVADO', 'EN_PROGRESO', 'PAUSADO', 'PENDIENTE_ELIMINACION');
-
-    SELECT ARRAY_AGG(estado_tema_id) INTO v_estados_temas_validos_ids
-    FROM estado_tema
-    WHERE nombre IN ('INSCRITO', 'REGISTRADO', 'RECHAZADO', 'OBSERVADO', 'EN_PROGRESO', 'PAUSADO', 'FINALIZADO', 'PENDIENTE_ELIMINACION');
 
     RETURN QUERY
     WITH solicitudes_filtradas AS (
@@ -2275,7 +2269,6 @@ BEGIN
       LEFT JOIN tema t ON t.tema_id = s.tema_id
       LEFT JOIN carrera carr ON carr.carrera_id = t.carrera_id
       WHERE ts.nombre = 'Cese de tema'
-        AND t.estado_tema_id = ANY(v_estados_temas_validos_ids)
 		AND (
           (p_estado_solicitud = ''
 		  AND ((es.nombre = 'ACEPTACION_AUTOMATICA' OR es.nombre = 'ACEPTADA')
@@ -2641,6 +2634,7 @@ AS $$
 DECLARE
     v_estado_id INTEGER;
     v_num_alumnos INTEGER;
+    v_estado_solicitud_pendiente_id INTEGER;
 BEGIN
     -- Contar cuántos alumnos/tesistas hay en el tema
     SELECT COUNT(*) INTO v_num_alumnos
@@ -2656,6 +2650,9 @@ BEGIN
     IF v_num_alumnos = 1 AND p_id_alumno != p_id_creador THEN
         SELECT estado_tema_id INTO v_estado_id
         FROM estado_tema WHERE nombre = 'PROPUESTO_LIBRE';
+        
+        SELECT estado_solicitud_id INTO v_estado_solicitud_pendiente_id
+        FROM estado_solicitud WHERE nombre = 'PENDIENTE';
 
         UPDATE tema
         SET estado_tema_id = v_estado_id,
@@ -2663,8 +2660,14 @@ BEGIN
         WHERE tema_id = p_id_tema;
 
         UPDATE usuario_tema
-        SET activo = false
+        SET activo = false,
+        asignado = false
         WHERE usuario_id = p_id_alumno AND tema_id = p_id_tema;
+
+        UPDATE solicitud
+        SET activo = false
+        WHERE estado_solicitud = v_estado_solicitud_pendiente_id
+		AND tema_id = p_id_tema;
 
     -- CASO 2: único alumno y ES creador
     ELSIF v_num_alumnos = 1 AND p_id_alumno = p_id_creador THEN
@@ -2677,19 +2680,22 @@ BEGIN
         WHERE tema_id = p_id_tema;
 
         UPDATE usuario_tema
-        SET activo = false
+        SET activo = false,
+        asignado = false
         WHERE usuario_id != p_id_alumno AND tema_id = p_id_tema;
 
     -- CASO 3: varios alumnos y NO es creador
     ELSIF v_num_alumnos > 1 AND p_id_alumno != p_id_creador THEN
         UPDATE usuario_tema
-        SET activo = false
+        SET activo = false,
+        asignado = false
         WHERE usuario_id = p_id_alumno AND tema_id = p_id_tema;
 
     -- CASO 4: varios alumnos y ES creador
     ELSIF v_num_alumnos > 1 AND p_id_alumno = p_id_creador THEN
         UPDATE usuario_tema
-        SET activo = false
+        SET activo = false,
+        asignado = false
         WHERE usuario_id = p_id_alumno AND tema_id = p_id_tema;
     END IF;
 END;
