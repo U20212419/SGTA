@@ -349,16 +349,16 @@ export default function ModalDetalleSolicitudJurado({
               <button
                 onClick={handleRechazar}
                 disabled={procesando}
-                className="px-6 py-2.5 bg-red-50 text-red-700 rounded-lg border border-red-200 hover:bg-red-100 hover:border-red-300 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors"
+                className="px-6 py-2.5 bg-gray-100 text-gray-700 rounded-lg border border-gray-300 hover:bg-gray-200 hover:border-gray-400 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors"
               >
-                {procesando ? "Procesando..." : "RECHAZAR"}
+                {procesando ? "Procesando..." : "Rechazar"}
               </button>
               <button
                 onClick={handleAceptar}
                 disabled={procesando}
-                className="px-6 py-2.5 bg-green-50 text-green-700 rounded-lg border border-green-200 hover:bg-green-100 hover:border-green-300 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors"
+                className="px-6 py-2.5 bg-blue-600 text-white rounded-lg border border-blue-600 hover:bg-blue-700 hover:border-blue-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors"
               >
-                {procesando ? "Procesando..." : "ACEPTAR"}
+                {procesando ? "Procesando..." : "Aceptar"}
               </button>
             </div>
           )}
