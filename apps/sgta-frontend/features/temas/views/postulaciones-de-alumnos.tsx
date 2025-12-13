@@ -11,11 +11,12 @@ import { PostulacionesTable } from "@/features/temas/components/asesor/postulaci
 export default function PostulacionesDeAlumnosPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-pucp-blue">Postulaciones</h1>
-        <p className="text-muted-foreground">
-          Postulaciones realizadas por estudiantes a mis temas
-        </p>
+
+      <div className="w-4/5 mt-4">
+        <h1 className="text-3xl font-bold text-[#042354]">
+          Postulaciones
+        </h1>
+        <p className="text-muted-foreground">Postulaciones realizadas por estudiantes a mis temas</p>
       </div>
 
       <Card>
