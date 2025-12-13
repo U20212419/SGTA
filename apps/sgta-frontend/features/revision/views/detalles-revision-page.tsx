@@ -299,7 +299,15 @@ export default function RevisionDetailPage({ params }: { params: { id: string; r
                         )
                       ).toLocaleDateString()}
                     </span>
-                  ) : (
+                  ) : revision.fechaEntrega ? (
+                    <span>
+                      {new Date(
+                        new Date(revision.fechaEntrega).setDate(
+                          new Date(revision.fechaEntrega).getDate() + 10
+                        )
+                      ).toLocaleDateString()}
+                    </span>
+                  ): (
                     <span className="text-muted-foreground">Sin límite</span>
                   )}
                 </div>
