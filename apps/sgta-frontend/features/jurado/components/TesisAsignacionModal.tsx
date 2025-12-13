@@ -1,29 +1,13 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Search, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
-import { ListaTesisJuradoCard } from "./TesisCard";
-import { MultiSelectCheckbox } from "./EspecialiadMultiSelect";
-import {
-  ModalAsignarTesisProps,
-  JuradoTemasDetalle,
-  SelectOption,
-} from "@/features/jurado/types/juradoDetalle.types"; // Asegúrate de que la ruta sea correcta
 import {
   Pagination,
   PaginationContent,
@@ -31,7 +15,16 @@ import {
   PaginationItem,
   PaginationLink,
 } from "@/components/ui/pagination";
+import {
+  JuradoTemasDetalle,
+  ModalAsignarTesisProps,
+  SelectOption,
+} from "@/features/jurado/types/juradoDetalle.types"; // Asegúrate de que la ruta sea correcta
+import { ChevronLeft, ChevronRight, Loader2, Search } from "lucide-react";
+import React, { useEffect, useState } from "react";
 import { AreaEspecialidad } from "../types/jurado.types";
+import { MultiSelectCheckbox } from "./EspecialiadMultiSelect";
+import { ListaTesisJuradoCard } from "./TesisCard";
 
 import { getAllAreasEspecialidad } from "../services/jurado-service";
 
@@ -263,7 +256,7 @@ export const ModalAsignarTesis: React.FC<ModalAsignarTesisProps> = ({
               </p>
             </div>
           ) : (
-            <div className="max-h-[300px] overflow-y-auto">
+            <div className="p-2 overflow-y-auto">
               <ListaTesisJuradoCard
                 data={filteredData}
                 onSelect={handleSelectCard}
