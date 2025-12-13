@@ -297,7 +297,13 @@ const GeneralPlanificationExpo: React.FC<Props> = ({
 
       if (origen == "terminar") {
         await finishPlanning(exposicionId);
-        await reunionesZoom(exposicionId);
+        
+        // Intentar crear reuniones de Zoom, pero no fallar si hay error
+        const zoomResult = await reunionesZoom(exposicionId);
+        if (!zoomResult.success) {
+          console.warn("Las reuniones de Zoom no se crearon, pero la planificación se completó exitosamente.");
+        }
+        
         /*await crearCalendar(exposicionId);*/
         const newEstadoPlanificacion =
           await listarEstadoPlanificacionPorExposicion(exposicionId);
