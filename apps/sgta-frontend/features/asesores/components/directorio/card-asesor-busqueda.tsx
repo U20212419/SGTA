@@ -3,8 +3,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
 import { FC } from "react";
-import { Asesor } from "../../types/perfil/entidades"; // Ajusta esta importación según tu estructura
 import { AssessorDirectoryViewRole } from "../../types/assessordirectoryViewRole";
+import { Asesor } from "../../types/perfil/entidades"; // Ajusta esta importación según tu estructura
 
 interface CardAsesorBusquedaProps {
   advisor: Asesor;
@@ -36,8 +36,8 @@ export const CardAsesorBusqueda: FC<CardAsesorBusquedaProps> = ({
       href={defineLinkDetailView}
       key={advisor.id}
     >
-      <Card className="w-full hover:bg-muted/50 transition-colors cursor-pointer">
-        <CardContent className="p-6">
+      <Card className="w-full hover:bg-muted/50 transition-colors cursor-pointer my-6">
+        <CardContent className="px-6">
           <div className="flex gap-6">
             {/* Avatar */}
             <Avatar className="h-20 w-20 flex-shrink-0">
