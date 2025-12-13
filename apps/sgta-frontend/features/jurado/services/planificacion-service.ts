@@ -100,9 +100,12 @@ export async function reunionesZoom(idExposicion: number) {
     const response = await axiosInstance.get(url);
 
     console.log("Respuesta de creación de reunión:", response.data);
+    return { success: true, data: response.data };
   } catch (error) {
-    const err = error as unknown;
-    throw err;
+    // No lanzar error, solo loguearlo - las credenciales de Zoom pueden estar mal configuradas
+    // pero la planificación ya se guardó correctamente
+    console.warn("No se pudieron crear las reuniones de Zoom (esto no afecta la planificación):", error);
+    return { success: false, error };
   }
 }
 
