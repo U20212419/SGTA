@@ -26,22 +26,21 @@ import {
   subYears,
 } from "date-fns";
 import { enUS } from "date-fns/locale/en-US";
+import { es } from "date-fns/locale/es"; // Opcional: para mostrar la fecha en español
 import {
   ReactNode,
   createContext,
   forwardRef,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
-  useState,
-  useEffect
+  useState
 } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
-import { es } from "date-fns/locale/es"; // Opcional: para mostrar la fecha en español
 
 import {
-  EditarReunionModal,
-  type ReunionFormData,
+  EditarReunionModal
 } from "@/features/cronograma/editar-reunion-modal";
 
 //type TipoEvento = "ENTREGABLE" | "REUNION" | "EXPOSICION";
@@ -542,25 +541,26 @@ const CalendarMonthView = () => {
           return (
             <div
               className={cn(
-                "ring-1 p-2 text-sm text-muted-foreground ring-border overflow-auto",
+                "ring-1 p-2 text-sm text-muted-foreground ring-border flex flex-col",
                 !isSameMonth(date, _date) && "text-muted-foreground/50"
               )}
               key={_date.toString()}
             >
               <span
                 className={cn(
-                  "size-6 grid place-items-center rounded-full mb-1 sticky top-0",
+                  "size-6 grid place-items-center rounded-full mb-1 sticky top-0 z-10 bg-background",
                   isToday(_date) && "bg-primary text-primary-foreground"
                 )}
               >
                 {format(_date, "d")}
               </span>
 
-              {currentEvents.map((event) => {
-                return (
+              <div className="flex-1 overflow-auto space-y-1">
+                {currentEvents.map((event) => (
                   <div
                     key={event.id}
                     className="px-1 rounded text-sm flex items-center gap-1"
+                    title={event.title}
                   >
                     <div
                       className={cn(
@@ -570,11 +570,15 @@ const CalendarMonthView = () => {
                     ></div>
                     <span className="flex-1 truncate">{event.title}</span>
                     <time className="tabular-nums text-muted-foreground/50 text-xs">
-                      {format((event.type === "ENTREGABLE" ? event.end : event.start) ?? event.end, "HH:mm")}
+                      {format(
+                        (event.type === "ENTREGABLE" ? event.end : event.start) ??
+                          event.end,
+                        "HH:mm"
+                      )}
                     </time>
                   </div>
-                );
-              })}
+                ))}
+              </div>
             </div>
           );
         })}
@@ -831,5 +835,6 @@ export {
   CalendarTodayTrigger,
   CalendarViewTrigger,
   CalendarWeekView,
-  CalendarYearView,
+  CalendarYearView
 };
+
