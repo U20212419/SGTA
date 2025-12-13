@@ -2,6 +2,7 @@ package pucp.edu.pe.sgta.service.imp;
 
 import kong.unirest.HttpResponse;
 import kong.unirest.Unirest;
+import lombok.extern.slf4j.Slf4j;
 import pucp.edu.pe.sgta.service.inter.S3DownloadService;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -25,6 +26,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 public class PlagiarismServiceImpl {
 
@@ -95,21 +97,34 @@ public class PlagiarismServiceImpl {
             offset += pageText.length();
         }
 
-        // Paso 2: Recorrer sources y plagiarismFound
-        ArrayNode sources = (ArrayNode) root.path("sources");
-        for (JsonNode source : sources) {
-            ArrayNode plagiarismFound = (ArrayNode) source.path("plagiarismFound");
-            for (JsonNode pf : plagiarismFound) {
-                int start = pf.get("startIndex").asInt();
-                int page = 1;
-                for (int i = 0; i < pageOffsets.size(); i++) {
-                    if (i == pageOffsets.size() - 1 || (start >= pageOffsets.get(i) && start < pageOffsets.get(i + 1))) {
-                        page = i + 1;
-                        break;
+        // Step 2: Iterate through sources and plagiarismFound SAFELY
+        JsonNode sourcesNode = root.path("sources");
+        
+        // FIX: Check if "sources" exists and is an Array before casting
+        if (sourcesNode.isArray()) {
+            for (JsonNode source : sourcesNode) {
+                JsonNode plagiarismFoundNode = source.path("plagiarismFound");
+                
+                // FIX: Check if "plagiarismFound" exists and is an Array
+                if (plagiarismFoundNode.isArray()) {
+                    for (JsonNode pf : plagiarismFoundNode) {
+                        int start = pf.path("startIndex").asInt(0); // Use path().asInt(default) for safety
+                        int page = 1;
+                        for (int i = 0; i < pageOffsets.size(); i++) {
+                            if (i == pageOffsets.size() - 1 || (start >= pageOffsets.get(i) && start < pageOffsets.get(i + 1))) {
+                                page = i + 1;
+                                break;
+                            }
+                        }
+                        if (pf.isObject()) {
+                            ((ObjectNode) pf).put("page", page);
+                        }
                     }
                 }
-                ((ObjectNode) pf).put("page", page);
             }
+        } else {
+            // Log if sources is missing (could be 0 plagiarism or API error)
+            log.warn("No sources found or invalid JSON structure for Plagiarism check.");
         }
         //String newJson = mapper.writeValueAsString(root);
         
@@ -163,30 +178,41 @@ public class PlagiarismServiceImpl {
         ObjectMapper mapper2 = new ObjectMapper();
         JsonNode root = mapper2.readTree(report.toString());
 
-        ArrayNode sentences = (ArrayNode) root.path("sentences");
-
-        // Paso 1: Obtener los offsets de página
-        List<Integer> pageOffsets = new ArrayList<>();
-        int offset = 0;
-        for (String pageText : pages) {
-            pageOffsets.add(offset);
-            offset += pageText.length();
-        }
-        // Paso 2: Asignar página a cada sentence
-        for (JsonNode sentence : sentences) {
-            JsonNode startNode = sentence.get("start_position");
-            if (startNode == null || startNode.isNull()) {
-                continue; // o maneja el caso como prefieras
+        // FIX: Check if "sentences" exists and is an Array before casting
+        JsonNode sentencesNode = root.path("sentences");
+        
+        if (sentencesNode.isArray()) {
+            // Step 1: Get page offsets
+            List<Integer> pageOffsets = new ArrayList<>();
+            int offset = 0;
+            for (String pageText : pages) {
+                pageOffsets.add(offset);
+                offset += pageText.length();
             }
-            int start = startNode.asInt();
-            int page = 1;
-            for (int i = 0; i < pageOffsets.size(); i++) {
-                if (i == pageOffsets.size() - 1 || (start >= pageOffsets.get(i) && start < pageOffsets.get(i + 1))) {
-                    page = i + 1;
-                    break;
+            
+            // Step 2: Assign page to each sentence
+            for (JsonNode sentence : sentencesNode) {
+                JsonNode startNode = sentence.get("start_position");
+                
+                // Use isMissingNode() or isNull() check
+                if (startNode == null || startNode.isNull() || startNode.isMissingNode()) {
+                    continue; 
+                }
+                
+                int start = startNode.asInt();
+                int page = 1;
+                for (int i = 0; i < pageOffsets.size(); i++) {
+                    if (i == pageOffsets.size() - 1 || (start >= pageOffsets.get(i) && start < pageOffsets.get(i + 1))) {
+                        page = i + 1;
+                        break;
+                    }
+                }
+                if (sentence.isObject()) {
+                    ((ObjectNode) sentence).put("page", page);
                 }
             }
-            ((ObjectNode) sentence).put("page", page);
+        } else {
+             log.warn("No sentences found or invalid JSON structure for AI check.");
         }
         //aca se tiene que guardar el porcentaje de IA en version documento
         // Si quieres el JSON como String:
