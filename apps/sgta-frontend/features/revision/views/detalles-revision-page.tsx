@@ -289,7 +289,19 @@ export default function RevisionDetailPage({ params }: { params: { id: string; r
                 </div>
                 <div>
                   <h4 className="text-sm font-medium mb-2">Fecha Límite de Revisión</h4>
-                  <span>{new Date(revision.fechaLimiteRevision).toLocaleDateString()}</span>
+                  {revision.fechaLimiteRevision ? (
+                    <span>{new Date(revision.fechaLimiteRevision).toLocaleDateString()}</span>
+                  ) : revision.fechaLimiteEntrega ? (
+                    <span>
+                      {new Date(
+                        new Date(revision.fechaLimiteEntrega).setDate(
+                          new Date(revision.fechaLimiteEntrega).getDate() + 10
+                        )
+                      ).toLocaleDateString()}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">Sin límite</span>
+                  )}
                 </div>
               </div>
             </CardContent>
